@@ -1,0 +1,90 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Notification &amp; WhatsApp</div>
+      <h1>Send Notification</h1>
+      <p>Queue an in-app notification for a member group. Messages are stored in the local outbox; no push provider is connected.</p>
+    </div>
+    <a class="btn" href="/improvised-unofficial-whatsapp-history/"><i class="fa fa-history" aria-hidden="true"></i> Outbox history</a>
+  </div>
+
+  <div class="grid grid-2">
+    <form method="post" action="/send-notification/">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-section">
+        <div class="form-section-head"><span class="step">1</span><h2>Audience</h2></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="group">Select group of users <span class="req">*</span></label>
+            <select id="group" name="group" required>
+              <option value="all_enquiries">All Enquiries</option>
+              <option value="male_enquiries">All Male Enquiries</option>
+              <option value="female_enquiries">All Female Enquiries</option>
+              <option value="all_members" selected>All Members</option>
+              <option value="male_members">All Male Members</option>
+              <option value="female_members">All Female Members</option>
+              <option value="expired">Expired Membership</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="service_id">Fitness category</label>
+            <select id="service_id" name="service_id">
+              <option value="">All categories</option>
+              <% services.forEach((service) => { %><option value="<%= service.id %>"><%= service.name %></option><% }) %>
+            </select>
+            <span class="hint">Filters members whose active plan includes this service.</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-head"><span class="step">2</span><h2>Message</h2></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="title">Message title <span class="req">*</span></label>
+            <input id="title" name="title" required maxlength="120" placeholder="e.g. Holiday schedule change">
+          </div>
+          <div class="field full">
+            <label for="body">Message body <span class="req">*</span></label>
+            <textarea id="body" name="body" rows="6" required placeholder="Hi {{name}}, our gym will open at 6 AM tomorrow."></textarea>
+            <span class="hint"><code>{{name}}</code> is replaced with each member's first name.</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="btn" href="/send-notification/">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i class="fa fa-bell" aria-hidden="true"></i> Send notification</button>
+      </div>
+    </form>
+
+    <div class="card"><div class="card-body">
+      <h2>How delivery works</h2>
+      <p class="small muted">This app has no notification provider configured, so nothing is pushed to a phone. Every recipient gets one row in the local outbox with status <strong>queued</strong>. Once a provider is connected, the same rows can be picked up and delivered.</p>
+      <p class="small muted">WhatsApp and SMS pages use the same outbox. Delivery is never reported as successful unless a provider confirms it.</p>
+      <div class="grid grid-2 mt-2">
+        <div class="stat-card compact"><div class="stat-label">Recipients</div><div class="stat-value"><%= recent.length %></div><div class="small muted">recent notifications</div></div>
+        <div class="stat-card compact"><div class="stat-label">Provider</div><div class="stat-value">None</div><div class="small muted">local outbox only</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="section-title mt-3"><h2>Recently queued</h2><a class="small" href="/improvised-unofficial-whatsapp-history/">View all</a></div>
+  <% if (!recent.length) { %>
+    <div class="empty"><i class="fa fa-bell-o" aria-hidden="true"></i><p>No notifications queued yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Title</th><th scope="col">Recipient</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% recent.forEach((row) => { %>
+          <tr>
+            <td><%= dateTime(row.created_at) %></td>
+            <td><strong><%= row.subject || '—' %></strong><div class="small muted"><%= row.body %></div></td>
+            <td><%= row.recipient || '—' %></td>
+            <td><%- statusBadge(row.status) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

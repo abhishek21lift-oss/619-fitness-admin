@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Fitness Center</div><h1>Fitness Center DLT OTP Manager</h1><p>Store OTP sender details and templates. Registration and delivery happen with a DLT operator, not this app.</p></div>
+    <a class="btn" href="/dlt-sms-settings/">SMS settings</a>
+  </div>
+  <div class="alert alert-warning">No OTP is sent by this build. Saved values are a reference for connecting an operator later. Never put live API secrets in a settings page.</div>
+  <form method="post" action="/fitness-centers/dlt-otp-manager/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Operator</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="operator">DLT operator</label><select id="operator" name="operator"><% ['VIL POWER','AIRTEL DLT','BSNL DLT','MTNL DLT','TRUE CONNECT - JIO DLT'].forEach((v) => { %><option <%= settings.operator === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+        <div class="field"><label for="entity_id">Principal entity ID</label><input id="entity_id" name="entity_id" value="<%= settings.entity_id %>"></div>
+        <div class="field"><label for="header_id">SMS header ID</label><input id="header_id" name="header_id" value="<%= settings.header_id %>"></div>
+        <div class="field"><label for="template_id">SMS template ID</label><input id="template_id" name="template_id" value="<%= settings.template_id %>"></div>
+        <div class="field"><label for="sender_id">Sender ID</label><input id="sender_id" name="sender_id" value="<%= settings.sender_id %>"></div>
+        <div class="field"><label for="vendor_otp_template_id">Vendor OTP template ID</label><input id="vendor_otp_template_id" name="vendor_otp_template_id" value="<%= settings.vendor_otp_template_id %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>OTP policy</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="otp_length">OTP length</label><input id="otp_length" name="otp_length" type="number" min="4" max="8" value="<%= settings.otp_length %>"></div>
+        <div class="field"><label for="otp_expiry_minutes">Expiry (minutes)</label><input id="otp_expiry_minutes" name="otp_expiry_minutes" type="number" min="1" max="60" value="<%= settings.otp_expiry_minutes %>"></div>
+        <div class="field full"><label for="otp_message">OTP message</label><textarea id="otp_message" name="otp_message" rows="2"><%= settings.otp_message %></textarea></div>
+        <% [['whatsapp_otp','Send OTP on WhatsApp'],['firebase_otp','Use Firebase phone verification'],['truecaller','Allow Truecaller verification'],['allow_abroad_otp','Allow OTP for international numbers']].forEach(([key,label]) => { %>
+          <label class="check-line"><input type="checkbox" name="<%= key %>" value="1" <%= settings[key] ? 'checked' : '' %>> <%= label %></label>
+        <% }) %>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">3</span><h2>App verification</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="customer_app_name">Customer app name</label><input id="customer_app_name" name="customer_app_name" value="<%= settings.customer_app_name %>"></div>
+        <div class="field"><label for="customer_app_hash">Customer app hash</label><input id="customer_app_hash" name="customer_app_hash" value="<%= settings.customer_app_hash %>"></div>
+        <div class="field"><label for="trainer_app_name">Trainer app name</label><input id="trainer_app_name" name="trainer_app_name" value="<%= settings.trainer_app_name %>"></div>
+        <div class="field"><label for="trainer_app_hash">Trainer app hash</label><input id="trainer_app_hash" name="trainer_app_hash" value="<%= settings.trainer_app_hash %>"></div>
+        <div class="field"><label for="vendor_api_key">Vendor API key</label><input id="vendor_api_key" name="vendor_api_key" value="<%= settings.vendor_api_key %>"><span class="hint">Stored as plain text for local reference. Use environment variables in production.</span></div>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save OTP settings</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

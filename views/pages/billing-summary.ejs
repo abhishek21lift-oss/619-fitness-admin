@@ -1,0 +1,73 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Quick Billing / Summary</div>
+      <h1>Bill Summary</h1>
+      <p>Receipt <%= payment.receipt_no %> · <%= client.first_name %> <%= client.last_name || "" %></p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="/fitness-center/customer/quick-add-customer-subscription/">New sale</a>
+      <a class="btn btn-blue" href="/fitness-center/receipt/<%= payment.id %>/" target="_blank"><i class="fa fa-print" aria-hidden="true"></i> Print receipt</a>
+      <a class="btn btn-green" href="/fitness-center/customer/Customer-<%= client.id %>/">Open member</a>
+    </div>
+  </div>
+
+  <div class="quick-billing-head">
+    <div class="step-bubble done"><span class="circle"></span><span class="label">Member Details</span><span class="state">Completed</span></div>
+    <div class="step-line done"></div>
+    <div class="step-bubble active"><span class="circle">2</span><span class="label">Bill Summary</span><span class="state">Completed</span></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><h2>Member</h2><span class="badge badge-green">Active</span></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Name</dt><dd><%= client.first_name %> <%= client.last_name || "" %></dd>
+          <dt>Member code</dt><dd><%= client.code %></dd>
+          <dt>Mobile</dt><dd><%= client.phone %></dd>
+          <dt>Email</dt><dd><%= client.email || "—" %></dd>
+          <dt>Trainer</dt><dd><%= client.trainer?.name || "—" %></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Payment</h2><%- statusBadge(balance > 0 ? "partial" : "paid") %></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Receipt</dt><dd><%= payment.receipt_no %></dd>
+          <dt>Invoice</dt><dd><%= payment.invoice_no || "—" %></dd>
+          <dt>Date</dt><dd><%= date(payment.paid_at) %></dd>
+          <dt>Mode</dt><dd><%= payment.mode %></dd>
+          <dt>Bill total</dt><dd><%= money(payment.total_paise) %></dd>
+          <dt>Paid</dt><dd><%= money(payment.amount_paise) %></dd>
+          <dt>Balance</dt><dd><strong><%= money(balance) %></strong></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header"><h2>Membership</h2><span class="badge badge-blue">Active</span></div>
+    <div class="card-body">
+      <dl class="kv">
+        <dt>Plan</dt><dd><%= subscription.plan_name %></dd>
+        <dt>Subscription</dt><dd><%= subscription.code %></dd>
+        <dt>Start</dt><dd><%= date(subscription.start_date) %></dd>
+        <dt>End</dt><dd><%= date(subscription.end_date) %></dd>
+        <dt>Selling price</dt><dd><%= money(subscription.selling_price_paise) %></dd>
+        <% if (subscription.discount_paise) { %><dt>Manual discount</dt><dd>− <%= money(subscription.discount_paise) %></dd><% } %>
+        <% if (subscription.coupon_discount_paise) { %><dt>Coupon<%= subscription.coupon_code ? ` (${subscription.coupon_code})` : '' %></dt><dd>− <%= money(subscription.coupon_discount_paise) %></dd><% } %>
+        <dt>CGST + SGST</dt><dd><%= money(subscription.cgst_paise + subscription.sgst_paise) %></dd>
+        <dt>Total</dt><dd><strong><%= money(subscription.total_amount_paise) %></strong></dd>
+      </dl>
+      <div class="table-wrap mt-2">
+        <table class="data-table"><thead><tr><th scope="col">Receipt</th><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
+          <tbody><% payments.forEach((p) => { %><tr><td><%= p.receipt_no %></td><td><%= date(p.paid_at) %></td><td><%= p.mode %></td><td><%= money(p.amount_paise) %></td><td><%- statusBadge(p.status) %></td></tr><% }) %></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

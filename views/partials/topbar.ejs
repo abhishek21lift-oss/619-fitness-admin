@@ -1,0 +1,44 @@
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <a class="brand" href="/fitness-center/dashboard/">
+      <span class="brand-mark" aria-hidden="true"><i class="fa fa-heartbeat"></i></span>
+      <span>
+        <span class="full">Your Digital Lift</span>
+        <small>Fitness Centre Admin</small>
+      </span>
+    </a>
+    <form class="global-search" action="/merchant/fitness-centers/search/" method="get" role="search">
+      <label class="sr-only" for="globalSearch">Search members by name, mobile, email or code</label>
+      <input id="globalSearch" type="search" name="q" placeholder="Search for Name, Mobile number or Email..." autocomplete="off">
+      <button type="submit" aria-label="Search">Go!</button>
+    </form>
+    <div class="topbar-actions">
+      <div class="branch-chip">
+        <span class="branch-logo" aria-hidden="true">619</span>
+        <span>
+          <strong><%= branch ? branch.name : "Your Digital Lift" %></strong>
+          <span><%= branch && branch.city ? branch.city + ", " + branch.state : "Fitness Centre" %></span>
+        </span>
+      </div>
+      <a class="icon-btn" href="/merchant/fitness-center/notification/" aria-label="Notifications">
+        <i class="fa fa-bell-o" aria-hidden="true"></i>
+        <% if (locals.openFollowups && openFollowups > 0) { %><span class="badge-dot"></span><% } %>
+      </a>
+      <details class="user-menu">
+        <summary>
+          <span class="avatar" aria-hidden="true"><%= initials(currentUser?.name) %></span>
+          <span class="name">Hi, <%= currentUser ? currentUser.name.split(" ").slice(-1)[0] : "Guest" %></span>
+          <i class="fa fa-angle-down" aria-hidden="true"></i>
+        </summary>
+        <div class="user-menu-panel">
+          <div class="small muted" style="padding:6px 11px 8px"><%= currentUser?.email || "" %></div>
+          <a href="/fitness-center/reset-password/">Reset Password</a>
+          <form method="post" action="/fitness-center/logout/">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit">Log Out</button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>

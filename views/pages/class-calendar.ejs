@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<%
+  const monthName = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)) - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' });
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+  for (let d = 1; d <= lastDay; d += 1) cells.push(d);
+  const prev = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)) - 2, 1);
+  const next = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 1);
+  const fmtMonth = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Classes Calendar</h1><p><%= monthName %> · <%= sessions.length %> class<%= sessions.length === 1 ? '' : 'es' %> scheduled.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?month=<%= fmtMonth(prev) %>">← Previous</a>
+      <a class="btn" href="?month=<%= fmtMonth(next) %>">Next →</a>
+      <a class="btn btn-green" href="/fitness-center/batch/add-batch/">Add Batch</a>
+    </div>
+  </div>
+
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Schedule a class</strong>
+    <form method="post" action="/fitness-center/class/session/add/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="batch_id">Batch</label><select id="batch_id" name="batch_id" required><% batches.forEach((b) => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select></div>
+      <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" required value="<%= today %>"></div>
+      <div class="field"><label for="start_time">Start</label><input id="start_time" name="start_time" type="time" required value="18:00"></div>
+      <div class="field"><label for="end_time">End</label><input id="end_time" name="end_time" type="time" required value="19:00"></div>
+      <div class="field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="0" placeholder="Batch default"></div>
+      <button class="btn btn-sm btn-green" type="submit">Schedule</button>
+    </form>
+  </div></div>
+
+  <div class="calendar">
+    <div class="calendar-head"><% ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach((d) => { %><div><%= d %></div><% }) %></div>
+    <div class="calendar-grid">
+      <% cells.forEach((day) => { %>
+        <div class="calendar-cell <%= day === Number(today.slice(8,10)) && month === today.slice(0,7) ? 'today' : '' %>">
+          <% if (day) { %>
+            <div class="calendar-day"><%= day %></div>
+            <% (byDay[day] || []).forEach((s) => { %>
+              <a class="session-chip <%= s.status %>" href="/fitness-center/class/customer-list/0/?session=<%= s.id %>">
+                <strong><%= time12(s.start_time) %></strong>
+                <span><%= s.batch_name %></span>
+                <span class="small"><%= s.booked %><%= s.capacity ? "/" + s.capacity : "" %><%= s.waiting ? " · " + s.waiting + " wait" : "" %></span>
+              </a>
+            <% }) %>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header"><h2>This month's sessions</h2><a class="btn btn-sm" href="/fitness-center/class/class-list/">Capacity info</a></div>
+    <div class="card-body">
+      <% if (!sessions.length) { %><div class="empty"><p>No classes scheduled this month.</p></div><% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Batch</th><th scope="col">Time</th><th scope="col">Trainer</th><th scope="col">Booked</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody><% sessions.forEach((s) => { %>
+            <tr>
+              <td><%= date(s.date) %></td><td><%= s.batch_name %></td><td><%= time12(s.start_time) %>–<%= time12(s.end_time) %></td><td><%= s.trainer_name || "—" %></td>
+              <td><%= s.booked %><%= s.capacity ? " / " + s.capacity : "" %><% if (s.waiting) { %> <span class="badge badge-orange"><%= s.waiting %> waiting</span><% } %></td>
+              <td><%- statusBadge(s.status) %></td>
+              <td><div class="actions">
+                <a class="btn btn-xs" href="/fitness-center/class/customer-list/0/?session=<%= s.id %>">Bookings</a>
+                <% if (s.status === 'scheduled') { %><form method="post" action="/fitness-center/class/session/<%= s.id %>/status/" onsubmit="return confirm('Cancel this class?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="cancelled"><button class="btn btn-xs btn-red" type="submit">Cancel</button></form><% } %>
+              </div></td>
+            </tr>
+          <% }) %></tbody>
+        </table></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

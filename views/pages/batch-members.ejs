@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/batch/batch-list/">Batches</a> / Members</div><h1><%= batch.name %></h1><p><%= members.length %> member<%= members.length === 1 ? '' : 's' %> assigned<%= batch.capacity ? " · capacity " + batch.capacity : "" %>.</p></div>
+    <a class="btn" href="/fitness-center/batch/batch-list/">Back to batches</a>
+  </div>
+
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Add members to this batch</strong>
+    <form method="post" action="/fitness-center/batch/<%= batch.id %>/member/add/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field grow"><label for="client_ids">Active members</label>
+        <select id="client_ids" name="client_ids" multiple size="5"><% available.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %> · <%= c.phone %></option><% }) %></select>
+      </div>
+      <button class="btn btn-green" type="submit">Add selected</button>
+    </form>
+    <p class="hint mt-1">Hold Ctrl (or Cmd) to select more than one member.</p>
+  </div></div>
+
+  <% if (!members.length) { %>
+    <div class="empty"><i class="fa fa-user-plus" aria-hidden="true"></i><p>No members in this batch yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col">Mobile</th><th scope="col">Joined</th><th scope="col">Member status</th><th scope="col"></th></tr></thead>
+      <tbody><% members.forEach((m) => { %>
+        <tr>
+          <td><strong><%= m.first_name %> <%= m.last_name || "" %></strong></td><td><%= m.code %></td><td><%= m.phone %></td>
+          <td><%= date(m.joined_at.slice(0, 10)) %></td><td><%- statusBadge(m.status) %></td>
+          <td><div class="actions">
+            <a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= m.client_id %>/">Open</a>
+            <form method="post" action="/fitness-center/batch/<%= batch.id %>/member/<%= m.client_id %>/remove/" onsubmit="return confirm('Remove this member from the batch?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-red" type="submit">Remove</button></form>
+          </div></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

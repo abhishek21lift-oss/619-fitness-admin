@@ -1,0 +1,17 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Memberships</div><h1>Add Combo Offer</h1><p>Bundle plans at one price. The bundle price is recorded in rupees and stored in paise.</p></div>
+    <a class="btn" href="/merchant/fitness-center/combo-offer-list/">Back to combos</a>
+  </div>
+  <form method="post" action="<%= action %>" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="name">Combo name <span class="req">*</span></label><input id="name" name="name" required value="<%= record.name || '' %>"></div>
+    <div class="field"><label for="price">Combo price (₹)</label><input id="price" name="price" type="number" step="0.01" min="0" value="<%= record.id ? (record.price_paise / 100).toFixed(2) : '' %>"></div>
+    <div class="field"><label for="valid_from">Valid from</label><input id="valid_from" name="valid_from" type="date" value="<%= record.valid_from || '' %>"></div>
+    <div class="field"><label for="valid_to">Valid to</label><input id="valid_to" name="valid_to" type="date" value="<%= record.valid_to || '' %>"></div>
+    <div class="field span-2"><label>Plans in this combo</label><div class="check-row"><% plans.forEach((p) => { %><label><input type="checkbox" name="plan_ids" value="<%= p.id %>"> <%= p.name %> · <%= money(p.discount_price_paise) %></label><% }) %><% if (!plans.length) { %><span class="muted small">Create a membership plan first.</span><% } %></div></div>
+    <div class="form-actions span-2"><a class="btn" href="/merchant/fitness-center/combo-offer-list/">Cancel</a><button class="btn btn-primary" type="submit">Save combo offer</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,345 @@
+<%- include('../partials/head') %>
+<%
+  const balanceTotal = subscriptions.reduce((sum, s) => sum + s.balance_paise, 0);
+  const tabs = [
+    ["information", "Information"],
+    ["subscriptions", "Subscriptions"],
+    ["attendance", "Attendance"],
+    ["workout", "Workout & Diet"],
+    ["followups", "Follow Up History"],
+    ["documents", "Client Document"],
+    ["referrals", "Client Referrals"],
+    ["appointments", "Appointments"]
+  ];
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <a href="/merchant/fitness-centers/customers/">Members</a> / <%= client.code %></div>
+      <h1>Member Profile</h1>
+      <p><%= client.first_name %> <%= client.last_name || "" %> · joined <%= date(client.created_at.slice(0, 10)) %></p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="/fitness-center/customer/Customer-<%= client.id %>/edit/"><i class="fa fa-pencil" aria-hidden="true"></i> Edit</a>
+      <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/check-in/">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-green" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Check in</button>
+      </form>
+      <button class="btn btn-blue" type="button" data-open-dialog="notifyDialog"><i class="fa fa-bell-o" aria-hidden="true"></i> Send Notification</button>
+      <button class="btn btn-green" type="button" data-open-dialog="whatsappDialog"><i class="fa fa-whatsapp" aria-hidden="true"></i> WhatsApp</button>
+      <a class="btn btn-orange" href="/fitness-center/customer/quick-add-customer-subscription/?client=<%= client.id %>"><i class="fa fa-plus" aria-hidden="true"></i> Add Subscription</a>
+      <a class="btn btn-purple" href="/book-appoinment/?client=<%= client.id %>"><i class="fa fa-calendar" aria-hidden="true"></i> Book Appointment</a>
+    </div>
+  </div>
+
+  <div class="split">
+    <aside class="profile-rail">
+      <div class="avatar-lg"><%= initials(client.first_name + " " + (client.last_name || "")) %></div>
+      <h2 style="font-size:16px"><%= client.first_name %> <%= client.last_name || "" %></h2>
+      <div class="mb-1"><%- statusBadge(client.status) %> <% if (client.app_installed) { %><span class="badge badge-purple">App installed</span><% } %></div>
+      <div class="small muted"><%= client.code %></div>
+      <div class="mt-2" style="font-size:13px"><strong>Balance: <span class="<%= balanceTotal ? 'text-red' : '' %>"><%= money(balanceTotal) %></span></strong></div>
+      <div class="meta">
+        <div><span>Mobile</span><strong><%= client.phone %></strong></div>
+        <div><span>Email</span><strong><%= client.email || "—" %></strong></div>
+        <div><span>Client rep</span><strong><%= client.rep?.name || "—" %></strong></div>
+        <div><span>Trainer</span><strong><%= client.trainer?.name || "—" %></strong></div>
+        <div><span>Source</span><strong><%= client.source_promo || "—" %></strong></div>
+        <div><span>Tags</span><strong><%= [client.primary_tag, client.secondary_tag].filter(Boolean).join(", ") || "—" %></strong></div>
+        <div><span>Emergency</span><strong><%= client.emergency?.phone || "—" %></strong></div>
+      </div>
+      <nav class="profile-nav" aria-label="Member sections">
+        <% tabs.forEach(([key, label]) => { %><a class="<%= tab === key ? 'active' : '' %>" href="?tab=<%= key %>"><%= label %></a><% }) %>
+      </nav>
+    </aside>
+
+    <section>
+      <% if (tab === "information") { %>
+        <div class="card mb-2">
+          <div class="card-header"><h2>Subscriptions</h2><a class="btn btn-sm" href="?tab=subscriptions">Manage subscriptions</a></div>
+          <div class="card-body">
+            <% if (!subscriptions.length) { %>
+              <div class="empty"><p>No membership yet. This person is still an enquiry.</p><a class="btn btn-orange" href="/fitness-center/customer/quick-add-customer-subscription/?client=<%= client.id %>">Sell a membership</a></div>
+            <% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Plan</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Total</th><th scope="col">Balance</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  <% subscriptions.slice(0, 4).forEach((s) => { %>
+                    <tr>
+                      <td><%= s.plan_name %></td><td><%= date(s.start_date) %></td><td><%= date(s.end_date) %></td>
+                      <td><%= money(s.total_amount_paise) %></td><td><%= money(s.balance_paise) %></td>
+                      <td><%- statusBadge(s.end_date < today && s.status === 'active' ? 'expired' : s.status) %> <%- statusBadge(s.payment_status) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="card mb-2">
+          <div class="card-header"><h2>Basic Information</h2></div>
+          <div class="card-body">
+            <div class="grid grid-2">
+              <dl class="kv">
+                <dt>Date of birth</dt><dd><%= client.dob ? date(client.dob) : "—" %></dd>
+                <dt>Gender</dt><dd><%= client.gender || "—" %></dd>
+                <dt>Reference no.</dt><dd><%= client.code %></dd>
+                <dt>Aadhaar</dt><dd><%= client.aadhaar || "—" %></dd>
+                <dt>PAN</dt><dd><%= client.pan || "—" %></dd>
+                <dt>GST</dt><dd><%= client.gst_no || "—" %></dd>
+                <dt>Company</dt><dd><%= client.company || "—" %></dd>
+              </dl>
+              <dl class="kv">
+                <dt>Employment</dt><dd><%= client.employment_status || "—" %></dd>
+                <dt>Occupation</dt><dd><%= client.occupation || "—" %></dd>
+                <dt>Source</dt><dd><%= client.source_promo || "—" %></dd>
+                <dt>Source enquiry</dt><dd><%= client.source_enquiry || "—" %></dd>
+                <dt>Member since</dt><dd><%= date(client.created_at.slice(0, 10)) %></dd>
+                <dt>Referral</dt><dd><%= client.referral_name || "—" %></dd>
+                <dt>Notes</dt><dd><%= client.notes || "—" %></dd>
+              </dl>
+            </div>
+            <div class="section-title">Address</div>
+            <p class="mb-0"><%= [client.address1, client.address2, client.city, client.state, client.country, client.pincode].filter(Boolean).join(", ") || "No address recorded." %></p>
+            <div class="section-title">Emergency Contact</div>
+            <% if (client.emergency) { %>
+              <p class="mb-0"><strong><%= client.emergency.name || "Unnamed" %></strong> · <%= client.emergency.relationship || "relationship not recorded" %><br><%= client.emergency.phone || "No phone" %> · <%= client.emergency.email || "No email" %></p>
+            <% } else { %><p class="muted mb-0">No emergency contact recorded.</p><% } %>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Medical History</h2><span class="pill">Health screening</span></div>
+          <div class="card-body">
+            <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/medical/">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="check-row">
+                <% medicalQuestions.forEach(([key, label]) => { %>
+                  <label><input type="checkbox" name="<%= key %>" value="1" <%= medical[key]?.answer ? 'checked' : '' %>> <%= label %></label>
+                <% }) %>
+              </div>
+              <div class="field mt-2"><label for="medNotes">Medical notes</label><textarea id="medNotes" name="notes"><%= medicalNotes %></textarea></div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Save medical history</button></div>
+            </form>
+          </div>
+        </div>
+
+      <% } else if (tab === "subscriptions") { %>
+        <div class="card">
+          <div class="card-header"><h2>Subscriptions &amp; Payments</h2><a class="btn btn-sm btn-orange" href="/fitness-center/customer/quick-add-customer-subscription/?client=<%= client.id %>">Add subscription</a></div>
+          <div class="card-body">
+            <% if (!subscriptions.length) { %><div class="empty"><p>No subscriptions yet.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">#</th><th scope="col">Membership</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Price</th><th scope="col">Paid</th><th scope="col">Balance</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+                <tbody>
+                  <% subscriptions.forEach((s, index) => { %>
+                    <tr>
+                      <td><%= subscriptions.length - index %></td>
+                      <td><strong><%= s.plan_name %></strong><div class="small muted"><%= s.code %></div></td>
+                      <td><%= date(s.start_date) %></td>
+                      <td><%= date(s.end_date) %></td>
+                      <td><%= money(s.total_amount_paise) %></td>
+                      <td><%= money(s.paid_paise) %></td>
+                      <td><%= money(s.balance_paise) %></td>
+                      <td><%- statusBadge(s.end_date < today && s.status === 'active' ? 'expired' : s.status) %> <%- statusBadge(s.payment_status) %></td>
+                      <td><%- include('../partials/sub-actions.ejs', { s, plans, client, today, csrfToken }) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+            <datalist id="clientCodes"><% clients.slice(0, 200).forEach((c) => { %><option value="<%= c.code %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.phone %></option><% }) %></datalist>
+          </div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-header"><h2>Receipts</h2><a class="btn btn-sm" href="/merchant/fitness-center/customers/payments/?q=<%= client.code %>">Receipt register</a></div>
+          <div class="card-body">
+            <% if (!payments.length) { %><p class="muted">No payments recorded.</p><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Receipt</th><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+                <tbody>
+                  <% payments.forEach((p) => { %>
+                    <tr><td><%= p.receipt_no %></td><td><%= date(p.paid_at) %></td><td><%= p.mode %></td><td><%= money(p.amount_paise) %></td><td><%- statusBadge(p.status) %></td><td><a class="btn btn-xs" href="/fitness-center/receipt/<%= p.id %>/" target="_blank">Print</a></td></tr>
+                  <% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+      <% } else if (tab === "attendance") { %>
+        <div class="card">
+          <div class="card-header"><h2>Attendance</h2>
+            <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/check-in/">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-sm btn-green" type="submit">Check in now</button>
+            </form>
+          </div>
+          <div class="card-body">
+            <% if (!attendance.length) { %><div class="empty"><p>No check-ins yet.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Date</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Batch</th><th scope="col">Source</th><th scope="col">Duration</th></tr></thead>
+                <tbody>
+                  <% attendance.forEach((a) => { %>
+                    <% const mins = a.checkout_at ? Math.max(0, Math.round((new Date(a.checkout_at) - new Date(a.checkin_at)) / 60000)) : null; %>
+                    <tr><td><%= date(a.checkin_at.slice(0, 10)) %></td><td><%= dateTime(a.checkin_at).split(", ")[1] || "" %></td><td><%= a.checkout_at ? (dateTime(a.checkout_at).split(", ")[1] || "") : "Open" %></td><td><%= a.batch_name || "—" %></td><td><%= a.source %></td><td><%= mins === null ? "—" : mins + " min" %></td></tr>
+                  <% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+      <% } else if (tab === "workout") { %>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-header"><h2>Workout Plans</h2></div>
+            <div class="card-body">
+              <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/workout/" class="inline-form mb-2">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="field grow"><label for="workout_plan_id">Assign plan</label>
+                  <select id="workout_plan_id" name="workout_plan_id" required><% workoutPlans.forEach((w) => { %><option value="<%= w.id %>"><%= w.name %></option><% }) %></select>
+                </div>
+                <button class="btn btn-sm btn-blue" type="submit">Assign</button>
+              </form>
+              <ul class="summary-list">
+                <% workouts.forEach((w) => { %><li><span><strong><%= w.name %></strong><span class="small muted"><br>Assigned <%= date(w.assigned_at.slice(0,10)) %></span></span></li><% }) %>
+                <% if (!workouts.length) { %><li class="muted">No workout plan assigned.</li><% } %>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Diet Plans</h2></div>
+            <div class="card-body">
+              <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/diet/" class="inline-form mb-2">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="field grow"><label for="diet_plan_id">Assign diet</label>
+                  <select id="diet_plan_id" name="diet_plan_id" required><% dietPlans.forEach((d) => { %><option value="<%= d.id %>"><%= d.name %></option><% }) %></select>
+                </div>
+                <button class="btn btn-sm btn-blue" type="submit">Assign</button>
+              </form>
+              <ul class="summary-list">
+                <% diets.forEach((d) => { %><li><span><strong><%= d.name %></strong><span class="small muted"><br>Assigned <%= date(d.assigned_at.slice(0,10)) %></span></span></li><% }) %>
+                <% if (!diets.length) { %><li class="muted">No diet plan assigned.</li><% } %>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      <% } else if (tab === "followups") { %>
+        <div class="card mb-2">
+          <div class="card-header"><h2>Schedule a Follow-up</h2></div>
+          <div class="card-body">
+            <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/follow-up/" class="form-grid">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="field"><label for="type">Type</label><select id="type" name="type"><% ["Enquiry", "Membership Renewal", "Irregular Member", "Balance Due", "Freeze"].forEach((t) => { %><option><%= t %></option><% }) %></select></div>
+              <div class="field"><label for="assigned_to">Assign to</label><select id="assigned_to" name="assigned_to"><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+              <div class="field"><label for="response">Response</label><select id="response" name="response"><% ["Follow up Again", "Successful", "Not Interested", "Busy", "No Answer", "Switch Off"].forEach((r) => { %><option><%= r %></option><% }) %></select></div>
+              <div class="field"><label for="convertibility">Convertibility</label><select id="convertibility" name="convertibility"><% ["Hot", "Warm", "Maybe", "Cold", "Not interested"].forEach((r) => { %><option><%= r %></option><% }) %></select></div>
+              <div class="field"><label for="due_date">Next follow-up date</label><input id="due_date" name="due_date" type="date" required value="<%= today %>"></div>
+              <div class="field"><label for="contact_type">Contact type</label><select id="contact_type" name="contact_type"><% ["Phone", "In Person", "Email", "WhatsApp", "SMS"].forEach((c) => { %><option><%= c %></option><% }) %></select></div>
+              <div class="field span-2"><label for="fnotes">Notes</label><textarea id="fnotes" name="notes"></textarea></div>
+              <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Schedule follow-up</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Follow Up History</h2></div>
+          <div class="card-body">
+            <% if (!followups.length) { %><div class="empty"><p>No follow-ups recorded.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Due</th><th scope="col">Type</th><th scope="col">Assigned</th><th scope="col">Response</th><th scope="col">Convertibility</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
+                <tbody>
+                  <% followups.forEach((f) => { %><tr><td><%= date(f.due_date) %></td><td><%= f.type %></td><td><%= f.assigned_name || "—" %></td><td><%= f.response || "—" %></td><td><%= f.convertibility || "—" %></td><td><%- statusBadge(f.status) %></td><td><%= f.notes || "—" %></td></tr><% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+      <% } else if (tab === "documents") { %>
+        <div class="card mb-2">
+          <div class="card-header"><h2>Upload Document</h2></div>
+          <div class="card-body">
+            <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/documents/" enctype="multipart/form-data" class="inline-form">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="field grow"><label for="docname">Document name</label><input id="docname" name="name" placeholder="e.g. Aadhaar card"></div>
+              <div class="field grow"><label for="document">File (JPG, PNG, WebP, PDF · max 5 MB)</label><input id="document" type="file" name="document" accept="image/jpeg,image/png,image/webp,application/pdf" required></div>
+              <button class="btn btn-blue" type="submit">Upload</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Client Documents</h2></div>
+          <div class="card-body">
+            <% if (!documents.length) { %><div class="empty"><p>No documents uploaded.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Name</th><th scope="col">Uploaded by</th><th scope="col">Date</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                  <% documents.forEach((d) => { %><tr><td><%= d.name %></td><td><%= d.uploaded_name || "—" %></td><td><%= date(d.created_at.slice(0,10)) %></td><td><div class="actions"><a class="btn btn-xs" href="<%= d.path %>" target="_blank" rel="noopener">View</a><form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/documents/<%= d.id %>/delete/" onsubmit="return confirm('Remove this document?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-red" type="submit">Delete</button></form></div></td></tr><% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+      <% } else if (tab === "referrals") { %>
+        <div class="card">
+          <div class="card-header"><h2>Clients Referred by <%= client.first_name %></h2></div>
+          <div class="card-body">
+            <% if (!referrals.length) { %><div class="empty"><p>No clients have been referred by this member yet.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col">Mobile</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+                <tbody>
+                  <% referrals.forEach((r) => { %><tr><td><%= r.first_name %> <%= r.last_name || "" %></td><td><%= r.code %></td><td><%= r.phone %></td><td><%- statusBadge(r.status) %></td><td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= r.id %>/">Open</a></td></tr><% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+
+      <% } else if (tab === "appointments") { %>
+        <div class="card">
+          <div class="card-header"><h2>Appointments</h2><a class="btn btn-sm btn-blue" href="/book-appoinment/?client=<%= client.id %>">New appointment</a></div>
+          <div class="card-body">
+            <% if (!appointments.length) { %><div class="empty"><p>No appointments for this member.</p></div><% } else { %>
+              <div class="table-wrap"><table class="data-table">
+                <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Purpose</th><th scope="col">Staff</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  <% appointments.forEach((a) => { %><tr><td><%= date(a.date) %></td><td><%= time12(a.start_time) %>–<%= time12(a.end_time) %></td><td><%= a.purpose %></td><td><%= a.staff_name || "—" %></td><td><%- statusBadge(a.status) %></td></tr><% }) %>
+                </tbody>
+              </table></div>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<dialog class="modal" id="notifyDialog">
+  <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/notify/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-head"><h2>Send Notification</h2><button class="modal-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="notifyTitle">Title</label><input id="notifyTitle" name="title" required value="Update from 619 Fitness Studio"></div>
+      <div class="field"><label for="notifyBody">Message</label><textarea id="notifyBody" name="body" required></textarea></div>
+      <p class="hint">Notifications are queued in the local outbox. No external push provider is configured.</p>
+    </div>
+    <div class="modal-foot"><button class="btn" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Queue notification</button></div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="whatsappDialog">
+  <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/whatsapp/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-head"><h2>Send WhatsApp Message</h2><button class="modal-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="waBody">Message</label><textarea id="waBody" name="body" required placeholder="Hi <%= client.first_name %>, ..."></textarea></div>
+      <p class="hint">The WhatsApp channel is not configured. This message is recorded as simulated so the history stays honest.</p>
+    </div>
+    <div class="modal-foot"><button class="btn" type="button" data-close-dialog>Cancel</button><button class="btn btn-green" type="submit">Record message</button></div>
+  </form>
+</dialog>
+<%- include('../partials/foot') %>

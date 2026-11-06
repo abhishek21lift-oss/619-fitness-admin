@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/app/settings/">Fitness Center Settings</a> / Currency</div><h1>Currency Support</h1><p>Store the preferred currency and tax percentage for this branch.</p></div>
+    <a class="btn" href="/fitness-center/app/settings/">Back</a>
+  </div>
+  <div class="alert alert-info">
+    Amounts are always stored as integer paise. This build formats totals in INR. Changing the currency here stores the preference but does not convert existing values.
+  </div>
+  <form method="post" action="/fitness-centers/change-currency/" class="form-grid mt-2">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field">
+      <label for="currency">Choose currency <span class="req">*</span></label>
+      <select id="currency" name="currency" required>
+        <% currencies.forEach((currency) => { %><option value="<%= currency.code %>" <%= current === currency.code ? 'selected' : '' %>><%= currency.label %></option><% }) %>
+      </select>
+    </div>
+    <div class="field"><label for="tax">Tax percentage</label><input id="tax" name="tax" type="number" min="0" step="0.01" value="<%= tax %>"><span class="hint">Stored for reference and future invoice calculations.</span></div>
+    <div class="form-actions span-2"><button class="btn btn-primary" type="submit">Apply currency</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

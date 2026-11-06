@@ -1,0 +1,17 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Anniversaries</div><h1>Client Anniversaries</h1><p>Members who joined this month in an earlier year.</p></div>
+  </div>
+  <% if (!rows.length) { %><div class="empty"><i class="fa fa-calendar-check-o" aria-hidden="true"></i><p>No anniversaries this month.</p></div><% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Joined</th><th scope="col">Years</th><th scope="col">Mobile</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <% rows.forEach((c) => { const years = new Date().getFullYear() - Number(c.created_at.slice(0,4)); %>
+          <tr><td><%= c.first_name %> <%= c.last_name || "" %></td><td><%= date(c.created_at.slice(0,10)) %></td><td><%= years > 0 ? years : 0 %></td><td><%= c.phone %></td><td><%- statusBadge(c.status) %></td><td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= c.id %>/">Open</a></td></tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

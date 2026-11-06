@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Memberships</div><h1>Subscriptions</h1><p><%= total %> subscription<%= total === 1 ? '' : 's' %> in this branch.</p></div>
+    <div class="action-grid">
+      <a class="btn btn-green" href="/fitness-center/customer/quick-add-customer-subscription/"><i class="fa fa-bolt" aria-hidden="true"></i> Quick Billing</a>
+      <a class="btn" href="/merchant/fitness-center/membership-plan/">Membership plans</a>
+    </div>
+  </div>
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field" style="min-width:240px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Member name, mobile or subscription code"></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status"><option value="">All statuses</option><% ["active","frozen","expired","cancelled"].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="plan">Plan</label><select id="plan" name="plan"><option value="">All plans</option><% plans.forEach((p) => { %><option value="<%= p.id %>" <%= String(filters.plan) === String(p.id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
+      <button class="btn btn-sm" type="submit">Filter</button>
+      <% if (filters.q || filters.status || filters.plan) { %><a class="btn btn-sm" href="/merchant/fitness-center/customers/subscriptions/">Clear</a><% } %>
+    </div>
+  </form>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-id-card-o" aria-hidden="true"></i><p>No subscriptions match this filter.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Subscription</th><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Total</th><th scope="col">Paid</th><th scope="col">Balance</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <% rows.forEach((s) => { const balance = Math.max(0, s.total_amount_paise - s.paid_paise); %>
+          <tr>
+            <td><%= s.code %></td>
+            <td><div class="name-cell"><span class="avatar"><%= initials(s.first_name + " " + (s.last_name || "")) %></span><span><strong><%= s.first_name %> <%= s.last_name || "" %></strong><span><%= s.client_code %> · <%= s.phone %></span></span></div></td>
+            <td><%= s.plan_name %></td>
+            <td><%= date(s.start_date) %></td>
+            <td><%= date(s.end_date) %></td>
+            <td><%= money(s.total_amount_paise) %></td>
+            <td><%= money(s.paid_paise) %></td>
+            <td class="<%= balance ? 'text-red' : '' %>"><%= money(balance) %></td>
+            <td><%- statusBadge(s.status) %> <%- statusBadge(s.payment_status) %></td>
+            <td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= s.client_id %>/?tab=subscriptions">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <div class="pagination"><span>Page <%= page %> · <%= total %> total</span>
+      <div class="pages">
+        <% const pages = Math.max(1, Math.ceil(total / limit)); const qs = new URLSearchParams({ q: filters.q || "", status: filters.status || "", plan: filters.plan || "" }); %>
+        <% for (let p = Math.max(1, page - 2); p <= Math.min(pages, page + 2); p += 1) { qs.set("page", p); %>
+          <a class="<%= p === page ? 'current' : '' %>" href="?<%= qs.toString() %>"><%= p %></a>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

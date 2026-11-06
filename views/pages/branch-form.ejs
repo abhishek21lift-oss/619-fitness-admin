@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/merchant/fitness-centers/">Fitness Centers</a> / <%= isEdit ? 'Edit' : 'Add' %></div><h1><%= isEdit ? 'Edit Fitness Center' : 'Add Fitness Center' %></h1></div>
+    <a class="btn" href="/merchant/fitness-centers/">Back</a>
+  </div>
+  <form method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Identity</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="name">Fitness center name <span class="req">*</span></label><input id="name" name="name" required value="<%= record.name || '' %>"></div>
+        <div class="field"><label for="code">Code <span class="req">*</span></label><input id="code" name="code" required value="<%= record.code || '' %>" placeholder="e.g. 619FS"><span class="hint">Short unique code used in exports.</span></div>
+        <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" value="<%= record.phone || '' %>"></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="<%= record.email || '' %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>Address</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="address1">Address line 1</label><input id="address1" name="address1" value="<%= record.address1 || '' %>"></div>
+        <div class="field"><label for="address2">Address line 2</label><input id="address2" name="address2" value="<%= record.address2 || '' %>"></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" value="<%= record.city || '' %>"></div>
+        <div class="field"><label for="state">State</label><input id="state" name="state" value="<%= record.state || '' %>"></div>
+        <div class="field"><label for="pincode">Pincode</label><input id="pincode" name="pincode" value="<%= record.pincode || '' %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">3</span><h2>Regional</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="currency">Currency</label><select id="currency" name="currency"><% ['INR','USD','EUR','AED','GBP'].forEach((c) => { %><option <%= (record.currency || 'INR') === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+        <div class="field"><label for="timezone">Timezone</label><input id="timezone" name="timezone" value="<%= record.timezone || 'Asia/Kolkata' %>"></div>
+      </div>
+    </div>
+    <div class="form-actions"><a class="btn" href="/merchant/fitness-centers/">Cancel</a><button class="btn btn-primary" type="submit"><%= isEdit ? 'Save changes' : 'Add fitness center' %></button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

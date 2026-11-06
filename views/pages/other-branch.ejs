@@ -1,0 +1,15 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Other Branch Members</div><h1>Other Branch Members</h1><p>Members recorded against fitness centres other than <%= branch.name %>.</p></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-building-o" aria-hidden="true"></i><p>No members in other branches. This workspace currently has <%= branches.length %> branch<%= branches.length === 1 ? '' : 'es' %>.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Branch</th><th scope="col">Code</th><th scope="col">Mobile</th><th scope="col">Status</th></tr></thead>
+      <tbody><% rows.forEach((c) => { %><tr><td><%= c.first_name %> <%= c.last_name || "" %></td><td><%= c.branch_name %></td><td><%= c.code %></td><td><%= c.phone %></td><td><%- statusBadge(c.status) %></td></tr><% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

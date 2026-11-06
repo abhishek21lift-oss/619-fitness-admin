@@ -1,0 +1,14 @@
+node_modules/
+data/*.sqlite
+data/*.sqlite-*
+public/uploads/*
+!public/uploads/.gitkeep
+.playwright-mcp/
+inspection/screens/
+inspection/full/
+inspection/*.json
+inspection/*.html
+inspection/*.png
+inspection/assets/
+.env
+*.log

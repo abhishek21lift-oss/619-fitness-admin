@@ -1,0 +1,53 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Attendance</div><h1>Client Attendance</h1><p>Check-ins from <%= date(from) %> to <%= date(to) %>. Only members with an active subscription can be checked in.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?from=<%= from %>&to=<%= to %>&format=csv"><i class="fa fa-download" aria-hidden="true"></i> Export CSV</a>
+      <a class="btn <%= filters.current === '1' ? 'btn-orange' : '' %>" href="?from=<%= from %>&to=<%= to %>&current=1">Currently inside (<%= summary.current %>)</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-2">
+    <div class="card stat-card compact"><span class="stat-icon blue"><i class="fa fa-sign-in" aria-hidden="true"></i></span><div class="stat-value"><%= summary.checkins %></div><div class="stat-label">Check-ins</div></div>
+    <div class="card stat-card compact"><span class="stat-icon green"><i class="fa fa-users" aria-hidden="true"></i></span><div class="stat-value"><%= summary.current %></div><div class="stat-label">Currently inside</div></div>
+    <div class="card stat-card compact"><span class="stat-icon purple"><i class="fa fa-male" aria-hidden="true"></i></span><div class="stat-value"><%= summary.men %></div><div class="stat-label">Men inside</div></div>
+    <div class="card stat-card compact"><span class="stat-icon pink"><i class="fa fa-female" aria-hidden="true"></i></span><div class="stat-value"><%= summary.women %></div><div class="stat-label">Women inside</div></div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Name or mobile"></div>
+      <div class="field"><label class="sr-only" for="status">Member status</label><select id="status" name="status"><option value="">All members</option><% ["active","inactive","enquiry","frozen","expired"].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      <input type="hidden" name="current" value="<%= filters.current || '' %>">
+      <button class="btn btn-sm btn-blue" type="submit">Filter</button>
+      <a class="btn btn-sm" href="/merchant/fitness-center/customers/traffic/">Today</a>
+    </div>
+    <span class="small muted"><%= rows.length %> record<%= rows.length === 1 ? '' : 's' %></span>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-sign-in" aria-hidden="true"></i><p>No check-ins in this range.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Duration</th><th scope="col">Source</th><th scope="col">Member status</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        <% rows.forEach((r) => { const mins = r.checkout_at ? Math.max(0, Math.round((new Date(r.checkout_at) - new Date(r.checkin_at)) / 60000)) : null; %>
+          <tr>
+            <td><div class="name-cell"><span class="avatar"><%= initials(r.first_name + " " + (r.last_name || "")) %></span><span><strong><a href="/fitness-center/customer/Customer-<%= r.client_id %>/?tab=attendance"><%= r.first_name %> <%= r.last_name || "" %></a></strong><span><%= r.client_code %> · <%= r.phone %></span></span></div></td>
+            <td><%= r.plan_name || "—" %><% if (r.end_date) { %><div class="small muted">ends <%= date(r.end_date) %></div><% } %></td>
+            <td><%= dateTime(r.checkin_at) %></td>
+            <td><%= r.checkout_at ? dateTime(r.checkout_at) : "<span class=\"badge badge-green\">Inside</span>" %></td>
+            <td><%= mins === null ? "—" : mins + " min" %></td>
+            <td><%= r.source %></td>
+            <td><%- statusBadge(r.client_status) %></td>
+            <td><% if (!r.checkout_at) { %><form method="post" action="/merchant/fitness-center/customers/traffic/<%= r.id %>/checkout/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-orange" type="submit">Check out</button></form><% } else { %>—<% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

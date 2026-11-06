@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/app/settings/">Fitness Center Settings</a> / App</div><h1>App Permission</h1><p>Choose what members can use in the app. These switches are stored per branch.</p></div>
+    <a class="btn" href="/fitness-center/app/settings/">All settings</a>
+  </div>
+  <form method="post" action="/fitness-center/app/permission/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card"><div class="card-body">
+      <h2>Operations &amp; permissions</h2>
+      <div class="grid grid-2">
+        <% permissions.forEach(([key, label]) => { %>
+          <div class="field">
+            <span class="small"><%= label %></span>
+            <div class="filters">
+              <label class="check-line"><input type="radio" name="<%= key %>" value="1" <%= values[key] ? 'checked' : '' %>> Yes</label>
+              <label class="check-line"><input type="radio" name="<%= key %>" value="0" <%= values[key] ? '' : 'checked' %>> No</label>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div></div>
+    <div class="card mt-2"><div class="card-body">
+      <h2>Naming and food preference</h2>
+      <div class="form-grid">
+        <div class="field"><label for="trainer_prefix">Trainer prefix name</label><input id="trainer_prefix" name="trainer_prefix" value="<%= trainerPrefix %>"></div>
+        <div class="field"><label for="customer_prefix">Customer prefix name</label><input id="customer_prefix" name="customer_prefix" value="<%= customerPrefix %>"></div>
+        <div class="field"><label for="food_type">Preferred food type</label><select id="food_type" name="food_type"><% ['All','Vegetarian','Non-Vegetarian'].forEach((v) => { %><option <%= foodType === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      </div>
+    </div></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save permissions</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

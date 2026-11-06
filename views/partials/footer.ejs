@@ -1,0 +1,36 @@
+<footer class="site-footer no-print">
+  <div class="footer-inner">
+    <div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i class="fa fa-heartbeat"></i></span>
+        <span>Your Digital Lift<small>Fitness Centre Admin</small></span>
+      </div>
+      <p class="small">Members, memberships, billing, attendance and reports in one place.</p>
+      <p class="small">Demo workspace · synthetic data only</p>
+    </div>
+    <div>
+      <h3>Help &amp; Resources</h3>
+      <p class="mb-1"><a href="/all_tutorial_videos/">Tutorial Videos</a></p>
+      <p class="mb-1"><a href="/admin_dashboard/">Admin FAQ</a></p>
+      <p class="mb-1"><a href="/fitness-center/app/settings/">Fitness Centre Settings</a></p>
+      <p class="mb-1"><a href="/merchant/fitness-center/notification/">Notification Centre</a></p>
+    </div>
+    <div>
+      <h3>Support</h3>
+      <p class="small"><span class="status-dot"></span>Application online</p>
+      <p class="small">Mon–Sat, 9:00 am – 8:00 pm IST</p>
+      <p class="small"><%= branch?.phone || "" %></p>
+      <p class="small"><%= branch?.email || "" %></p>
+    </div>
+    <div>
+      <h3>Remote Assistance</h3>
+      <div class="footer-card remote-link"><span>RustDesk</span><a href="/admin_dashboard/">Download</a></div>
+      <div class="footer-card remote-link"><span>AnyDesk</span><a href="/admin_dashboard/">Download</a></div>
+      <p class="small">Use these links only when a support agent asks you to.</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© <%= new Date().getFullYear() %> Your Digital Lift. Independent recreation for demonstration.</span>
+    <span><a href="/admin_dashboard/">Help</a> · <a href="/all_tutorial_videos/">Tutorials</a> · <a href="/fitness-center/app/settings/">Settings</a></span>
+  </div>
+</footer>

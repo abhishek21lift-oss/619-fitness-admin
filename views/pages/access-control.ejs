@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Staff</div><h1>Staff Access Control</h1><p>Choose the areas each staff account can use. The owner account keeps full access.</p></div>
+    <a class="btn" href="/merchant/fitness-centers/accounts/">Staff list</a>
+  </div>
+  <form method="post" action="/merchant/fitness-centers/accounts-access-control/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card mb-2"><div class="card-body">
+      <div class="check-row"><% access.forEach(([key, label]) => { %><label><input type="checkbox" name="permissions" value="<%= key %>"> <%= label %></label><% }) %></div>
+      <p class="hint mt-1">Selected areas apply to every staff member in this table when you save.</p>
+    </div></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Staff</th><th scope="col">Role</th><th scope="col">Current areas</th></tr></thead>
+      <tbody><% rows.forEach((u) => { %>
+        <tr>
+          <td><input type="hidden" name="user_ids" value="<%= u.id %>"><div class="name-cell"><span class="avatar"><%= initials(u.name) %></span><span><strong><%= u.name %></strong><span><%= u.email %></span></span></div></td>
+          <td><select name="role_<%= u.id %>"><% ["staff","trainer","manager","admin"].forEach((r) => { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= r %></option><% }) %></select></td>
+          <td><% access.forEach(([key, label]) => { %><% if (u.permissions[key]) { %><span class="badge badge-green"><%= label %></span> <% } %><% }) %><% if (!Object.values(u.permissions).some(Boolean)) { %><span class="muted small">No explicit areas</span><% } %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save access settings</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

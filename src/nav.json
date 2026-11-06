@@ -1,0 +1,712 @@
+[
+ {
+  "label": "Dashboard",
+  "icon": "fa-dashboard",
+  "items": [
+   {
+    "label": "Dashboard",
+    "href": "/fitness-center/dashboard/"
+   }
+  ]
+ },
+ {
+  "label": "Enquiry",
+  "icon": "fa-search",
+  "items": [
+   {
+    "label": "Add Enquiry",
+    "href": "/merchant/fitness-center/customers/enquiry-form/"
+   },
+   {
+    "label": "Enquiry List",
+    "href": "/merchant/fitness-center/customers/enquiry-list/"
+   }
+  ]
+ },
+ {
+  "label": "Follow Ups",
+  "icon": "fa-phone",
+  "items": [
+   {
+    "label": "Follow Ups",
+    "href": "/merchant/fitness-center/customers/follow-up-list/"
+   }
+  ]
+ },
+ {
+  "label": "Members",
+  "icon": "fa-users",
+  "items": [
+   {
+    "label": "Add Member",
+    "href": "/fitness-center/customer/basic-information/"
+   },
+   {
+    "label": "Add Quick Member",
+    "href": "/fitness-center/customer-basic/basic-information/"
+   },
+   {
+    "label": "My Members",
+    "href": "/merchant/fitness-centers/customers/"
+   },
+   {
+    "label": "Client DataBase",
+    "href": "/merchant/fitness-center/client-database/"
+   },
+   {
+    "label": "Client Referrals",
+    "href": "/merchant/fitness-center/referals-client-database/"
+   },
+   {
+    "label": "Members Birthday Listing",
+    "href": "/merchant/fitness-center/customer-birthday/"
+   },
+   {
+    "label": "Other Branch Members",
+    "href": "/merchant/fitness-centers/other-branch-member/"
+   }
+  ]
+ },
+ {
+  "label": "Analysis",
+  "icon": "fa-line-chart",
+  "items": [
+   {
+    "label": "Traffic Analysis",
+    "href": "/gym-traffic/"
+   },
+   {
+    "label": "Members Analysis",
+    "href": "/gym-members-report/"
+   },
+   {
+    "label": "Enquiry FollowUp Stage Analysis",
+    "href": "/gym-enquiry-report/"
+   },
+   {
+    "label": "Collection Analysis",
+    "href": "/gym-collection-analysis/"
+   },
+   {
+    "label": "Subscriptions Analysis",
+    "href": "/gym-subscription-analysis/"
+   },
+   {
+    "label": "Follow up Analysis",
+    "href": "/followup-analysis/"
+   },
+   {
+    "label": "Conversion Analysis",
+    "href": "/conversion-analysis/"
+   },
+   {
+    "label": "Enquiry Analysis",
+    "href": "/enquiry-analysis/"
+   },
+   {
+    "label": "Enquiry Conversion Report",
+    "href": "/staff-conversion-analysis/"
+   },
+   {
+    "label": "Expense Analysis",
+    "href": "/gym-expense-analysis/"
+   },
+   {
+    "label": "Profit & Loss Analysis",
+    "href": "/profit-loss-analysis/"
+   },
+   {
+    "label": "Billing Analysis",
+    "href": "/merchant/fitness-center/customers/payments-graph/"
+   },
+   {
+    "label": "Sales Leaderboard",
+    "href": "/sales-leaderboard/"
+   },
+   {
+    "label": "Daily Collection Analysis",
+    "href": "/daily-collection-analysis/"
+   },
+   {
+    "label": "PT Analysis",
+    "href": "/pt-analysis/"
+   },
+   {
+    "label": "Leaderboard",
+    "href": "/tr-sales-leaderboard/"
+   },
+   {
+    "label": "Revenue Forecast",
+    "href": "/revenue-forecast/"
+   },
+   {
+    "label": "Weight Loss Analysis",
+    "href": "/merchant/fitness-center/measurement_list/"
+   },
+   {
+    "label": "Lead Source Analysis",
+    "href": "/lead-source-analysis/"
+   },
+   {
+    "label": "Branch Analysis",
+    "href": "/merchant/fitness-center/multi-branch-analysis/"
+   }
+  ]
+ },
+ {
+  "label": "Memberships",
+  "icon": "fa-id-card",
+  "items": [
+   {
+    "label": "Create Membership Plan",
+    "href": "/fitness-center/membership-plan/basic-information/"
+   },
+   {
+    "label": "My Membership Plans",
+    "href": "/merchant/fitness-center/membership-plan/"
+   },
+   {
+    "label": "Subscriptions",
+    "href": "/merchant/fitness-center/customers/subscriptions/"
+   },
+   {
+    "label": "Create Coupon",
+    "href": "/fitness-center/customer/coupon-basic-information/"
+   },
+   {
+    "label": "My Coupons",
+    "href": "/fitness-center/customer/coupons-list/"
+   },
+   {
+    "label": "Add Combo Offer",
+    "href": "/merchant/fitness-center/create-combo-offer/"
+   },
+   {
+    "label": "Combo Offer List",
+    "href": "/merchant/fitness-center/combo-offer-list/"
+   }
+  ]
+ },
+ {
+  "label": "Batches & Classes",
+  "icon": "fa-calendar",
+  "items": [
+   {
+    "label": "Add Batch",
+    "href": "/fitness-center/batch/add-batch/"
+   },
+   {
+    "label": "Batch List",
+    "href": "/fitness-center/batch/batch-list/"
+   },
+   {
+    "label": "Class Bookings",
+    "href": "/fitness-center/class/customer-list/0/"
+   },
+   {
+    "label": "Classes Calender",
+    "href": "/merchant/fitness-center/customers/day-classes/"
+   },
+   {
+    "label": "Add Program",
+    "href": "/fixed-program/basic-information/"
+   },
+   {
+    "label": "Program List",
+    "href": "/fixed-program/list/"
+   },
+   {
+    "label": "Program Attendance",
+    "href": "/fitness-center/program/program-attendance-list/"
+   },
+   {
+    "label": "Classes Capacity Info",
+    "href": "/fitness-center/class/class-list/"
+   },
+   {
+    "label": "Batchwise Attendance List",
+    "href": "/fitness-center/batch/batch-attendance-list/"
+   },
+   {
+    "label": "Class Waiting List",
+    "href": "/fitness-center/class/customer-class-bookings/"
+   },
+   {
+    "label": "Class Attendance",
+    "href": "/merchant/fitness-center/customers/class-register/"
+   },
+   {
+    "label": "Cancelled Class Register",
+    "href": "/merchant/fitness-center/customers/cancel-class-register/"
+   },
+   {
+    "label": "Deleted Class Register",
+    "href": "/merchant/fitness-center/customers/delete-class-register/"
+   },
+   {
+    "label": "Class Feedbacks",
+    "href": "/merchant/fitness-center/customers/class-feedback-listing/"
+   },
+   {
+    "label": "Session Requests & Feedbacks",
+    "href": "/merchant/fitness-center/customers/trainer-session-feedback/"
+   },
+   {
+    "label": "Daily Booking Appointment",
+    "href": "/merchant/fitness-center/customers/day-classes-appointment/"
+   }
+  ]
+ },
+ {
+  "label": "Accounts",
+  "icon": "fa-book",
+  "items": [
+   {
+    "label": "Collection Report",
+    "href": "/gym-collection-report/"
+   },
+   {
+    "label": "Receipt Register",
+    "href": "/merchant/fitness-center/customers/payments/"
+   },
+   {
+    "label": "Subscriptions Register",
+    "href": "/merchant/fitness-center/customers/sales-resgister/"
+   },
+   {
+    "label": "Cash Register",
+    "href": "/merchant/fitness-center/customers/cash-payment-register/"
+   },
+   {
+    "label": "Session Register",
+    "href": "/merchant/fitness-center/customers/pt-register/"
+   },
+   {
+    "label": "Recorded Session Register",
+    "href": "/merchant/fitness-center/customers/recorded_session/"
+   },
+   {
+    "label": "Deleted Session Register",
+    "href": "/merchant/fitness-center/customers/delete-pt-register/"
+   },
+   {
+    "label": "Coupon Code Register",
+    "href": "/merchant/fitness-center/customers/coupon-code-register/"
+   },
+   {
+    "label": "Expired Membership Register",
+    "href": "/merchant/fitness-center/customers/expiry-membership-resgister/"
+   },
+   {
+    "label": "Expired Session Register",
+    "href": "/merchant/fitness-center/customers/expiry-membership-resgister-future/"
+   },
+   {
+    "label": "Balance Due Register",
+    "href": "/merchant/fitness-center/customers/balance-due-register/"
+   },
+   {
+    "label": "TAX Register",
+    "href": "/merchant/fitness-center/customers/gst-register/"
+   },
+   {
+    "label": "Write Off Register",
+    "href": "/merchant/fitness-center/customers/write-off-register/"
+   },
+   {
+    "label": "Deleted Subscription Register",
+    "href": "/merchant/fitness-center/customers/deleted-subs-register/"
+   },
+   {
+    "label": "Trial Register",
+    "href": "/merchant/fitness-center/customers/trial-subs-register/"
+   },
+   {
+    "label": "Cancel Subscription Register",
+    "href": "/merchant/fitness-center/customers/cancel-subs-register/"
+   },
+   {
+    "label": "Transfer Register",
+    "href": "/merchant/fitness-center/customers/transfer-subs-register/"
+   },
+   {
+    "label": "Freeze Register",
+    "href": "/merchant/fitness-center/customers/freeze-subs-register/"
+   },
+   {
+    "label": "Upgrade Register",
+    "href": "/merchant/fitness-center/customers/upgrade-register/"
+   },
+   {
+    "label": "Extension Register",
+    "href": "/merchant/fitness-center/customers/extend-subs-register/"
+   },
+   {
+    "label": "Downgrade Register",
+    "href": "/merchant/fitness-center/customers/downgrade-subs-register/"
+   },
+   {
+    "label": "Course Orders",
+    "href": "/fitness-centers/course-my-orders/"
+   },
+   {
+    "label": "Receipt Register Log",
+    "href": "/merchant/fitness-center/customers/updated-receipt-register/"
+   },
+   {
+    "label": "Recurring Payments Register",
+    "href": "/merchant/fitness-center/customers/recurring-subs-register/"
+   },
+   {
+    "label": "Payroll Calculator",
+    "href": "/fitness-center/staff/payroll-sales/"
+   },
+   {
+    "label": "Payroll Register",
+    "href": "/fitness-center/staff/payroll-register/"
+   },
+   {
+    "label": "Expense List",
+    "href": "/fitness-centers/expense/"
+   },
+   {
+    "label": "Vendor List",
+    "href": "/fitness-centers/vendor-list/"
+   }
+  ]
+ },
+ {
+  "label": "Notification & WhatsApp",
+  "icon": "fa-comments",
+  "items": [
+   {
+    "label": "Notification",
+    "href": "/send-notification/"
+   },
+   {
+    "label": "QR Manager",
+    "href": "/improvised-unofficial-whatsapp/"
+   },
+   {
+    "label": "WhatsApp Settings",
+    "href": "/improvised-unofficial-whatsapp-settings/"
+   },
+   {
+    "label": "Messages History",
+    "href": "/improvised-unofficial-whatsapp-history/"
+   },
+   {
+    "label": "Balance & Recharge",
+    "href": "/sms-balance/"
+   },
+   {
+    "label": "SMS Settings",
+    "href": "/dlt-sms-settings/"
+   },
+   {
+    "label": "Send Bulk Messages",
+    "href": "/dlt-sms-send-bulk-message/"
+   },
+   {
+    "label": "Transactional SMS History",
+    "href": "/dlt-sms-message-history/"
+   },
+   {
+    "label": "Bulk Campaigns History",
+    "href": "/dlt-sms-message-bulk-history/"
+   },
+   {
+    "label": "Recharge History",
+    "href": "/dlt-sms-recharge-history/"
+   },
+   {
+    "label": "Email",
+    "href": "/merchant/fitness-center/customers/customer-message-listing/"
+   }
+  ]
+ },
+ {
+  "label": "Trainers",
+  "icon": "fa-user-plus",
+  "items": [
+   {
+    "label": "Add Trainer",
+    "href": "/fitness-center/trainer/basic-information/"
+   },
+   {
+    "label": "My Trainers",
+    "href": "/merchant/fitness-centers/trainers/"
+   },
+   {
+    "label": "Manage Client Transformations",
+    "href": "/fitness-center/trainer/client-transformations/"
+   },
+   {
+    "label": "Trainer Leave Requests",
+    "href": "/fitness-center/trainer/leave-requests/"
+   }
+  ]
+ },
+ {
+  "label": "Fitness Center",
+  "icon": "fa-building",
+  "items": [
+   {
+    "label": "My Fitness Centers",
+    "href": "/merchant/fitness-centers/"
+   },
+   {
+    "label": "Fitness Center Settings",
+    "href": "/fitness-center/app/settings/"
+   },
+   {
+    "label": "Fitness Center Invoice Settings",
+    "href": "/fitness-center/overall/settings/"
+   },
+   {
+    "label": "Fitness Center Biometric Manager",
+    "href": "/fitness-centers/biometric-manager/"
+   },
+   {
+    "label": "Extended Biometric Manager",
+    "href": "/fitness-centers/extended-biometric-manager/"
+   },
+   {
+    "label": "Fitness Center DLT OTP Manager",
+    "href": "/fitness-centers/dlt-otp-manager/"
+   },
+   {
+    "label": "Fitness Center Email Manager",
+    "href": "/fitness-centers/email-manager/"
+   },
+   {
+    "label": "Fitness Center Holiday",
+    "href": "/fitness-centers/events/"
+   },
+   {
+    "label": "Equipment List",
+    "href": "/fitness-center/equipment/list/"
+   },
+   {
+    "label": "Notices",
+    "href": "/fitness-centers/notices/"
+   },
+   {
+    "label": "Rules",
+    "href": "/fitness-centers/rules/"
+   },
+   {
+    "label": "Currency Setting",
+    "href": "/fitness-centers/change-currency/"
+   },
+   {
+    "label": "Feedback",
+    "href": "/fitness-centers/feedback/"
+   }
+  ]
+ },
+ {
+  "label": "Staff",
+  "icon": "fa-id-badge",
+  "items": [
+   {
+    "label": "Add Staff Account",
+    "href": "/fitness-center/account/basic-information/"
+   },
+   {
+    "label": "Staff List",
+    "href": "/merchant/fitness-centers/accounts/"
+   },
+   {
+    "label": "Staff Access Control",
+    "href": "/merchant/fitness-centers/accounts-access-control/"
+   },
+   {
+    "label": "Staff/Trainer Target",
+    "href": "/merchant/fitness-centers/staff-trainer-target/"
+   }
+  ]
+ },
+ {
+  "label": "Attendance Reports",
+  "icon": "fa-check-square-o",
+  "items": [
+   {
+    "label": "Staff & Trainer attendance",
+    "href": "/gym-members-report-data/"
+   },
+   {
+    "label": "Client Attendance",
+    "href": "/merchant/fitness-center/customers/traffic/"
+   },
+   {
+    "label": "Check-ins Leaderboard",
+    "href": "/merchant/fitness-center/customers/checkins-leaderboard/"
+   }
+  ]
+ },
+ {
+  "label": "App Settings",
+  "icon": "fa-cogs",
+  "items": [
+   {
+    "label": "On/Off Permission",
+    "href": "/fitness-center/app/permission/"
+   },
+   {
+    "label": "Services List",
+    "href": "/fitness-center-categories/"
+   },
+   {
+    "label": "Create Gallery",
+    "href": "/fitness-center/gallery/basic-information/"
+   },
+   {
+    "label": "Gallery List",
+    "href": "/merchant/gallery/gallery-list/"
+   },
+   {
+    "label": "Create Action",
+    "href": "/fitness-center/action/action-item/"
+   },
+   {
+    "label": "Action List",
+    "href": "/merchant/action-item-list/"
+   },
+   {
+    "label": "Create Quick Action Item",
+    "href": "/fitness-center/action/quick-action-item/"
+   },
+   {
+    "label": "Quick Action Item List",
+    "href": "/merchant/quick-action-item-list/"
+   },
+   {
+    "label": "Create Banner",
+    "href": "/fitness-center/banner/basic-information/"
+   },
+   {
+    "label": "Banner List",
+    "href": "/merchant/banner/banner-list/"
+   },
+   {
+    "label": "Add Social Links & QR",
+    "href": "/fitness-center/app/social-link/"
+   },
+   {
+    "label": "Measurement Settings",
+    "href": "/fitness-centers/measurement_settings/"
+   },
+   {
+    "label": "My Workout Plans",
+    "href": "/fitness-center/workout-plan/workout-plan-list/"
+   },
+   {
+    "label": "My Diet Plans",
+    "href": "/fitness-center/workout-plan/diet-plan-list/"
+   },
+   {
+    "label": "Verify Diet Food Listing",
+    "href": "/diet/master-diet-item/"
+   },
+   {
+    "label": "Verify Diet Recipe Listing",
+    "href": "/fitness-center/workout/client-recipe-list/"
+   },
+   {
+    "label": "Recipe Listing",
+    "href": "/fitness-center/workout/recipe-list/"
+   },
+   {
+    "label": "Exercise List",
+    "href": "/fitness-center/exercise/exercise-list/"
+   },
+   {
+    "label": "Community",
+    "href": "/community/pending-home-page/"
+   },
+   {
+    "label": "Create Challenge",
+    "href": "/app-challenge/basic-information/"
+   },
+   {
+    "label": "Challenge List",
+    "href": "/app-challenge/challenge-list/"
+   },
+   {
+    "label": "Create Teams",
+    "href": "/app-challenge/group/group-basic-information/"
+   },
+   {
+    "label": "Team List",
+    "href": "/app-challenge/group/group-list/"
+   }
+  ]
+ },
+ {
+  "label": "Tutorial & Help Videos",
+  "icon": "fa-play-circle",
+  "items": [
+   {
+    "label": "Tutorial Videos",
+    "href": "/all_tutorial_videos/"
+   },
+   {
+    "label": "Admin Dashboard FAQ's",
+    "href": "/admin_dashboard/"
+   }
+  ]
+ },
+ {
+  "label": "Appointments",
+  "icon": "fa-calendar-check-o",
+  "items": [
+   {
+    "label": "Appointments",
+    "href": "/book-appoinment/"
+   }
+  ]
+ },
+ {
+  "label": "More Options",
+  "icon": "fa-ellipsis-h",
+  "items": [
+   {
+    "label": "Create Category",
+    "href": "/fitness-center/wallet-category/basic-information/"
+   },
+   {
+    "label": "Category List",
+    "href": "/fitness-center/category/category-list/"
+   },
+   {
+    "label": "Create Activity",
+    "href": "/fitness-center/activity/basic-information/"
+   },
+   {
+    "label": "My Activity Plans",
+    "href": "/fitness-center/activity/activity-list/"
+   },
+   {
+    "label": "Activity Traffic",
+    "href": "/fitness-center/activity/activity-traffic/"
+   },
+   {
+    "label": "Wallet Register",
+    "href": "/fitness-center/activity/activity-register/"
+   },
+   {
+    "label": "Create Store",
+    "href": "/ecommerce/store/basic-information/"
+   },
+   {
+    "label": "Store List",
+    "href": "/ecommerce/store-list/"
+   },
+   {
+    "label": "Client Orders",
+    "href": "/ecommerce/product-order-list/"
+   }
+  ]
+ }
+]

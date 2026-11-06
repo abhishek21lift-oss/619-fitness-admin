@@ -1,0 +1,43 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/app/settings/">Fitness Center Settings</a> / Biometric</div><h1>Fitness Center Biometric Manager</h1><p>Store device details and attendance rules. No biometric server is contacted by this build.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="/fitness-centers/extended-biometric-manager/">Extended manager</a>
+      <a class="btn" href="/fitness-center/app/settings/">All settings</a>
+    </div>
+  </div>
+  <div class="alert alert-info">Biometric punches are not imported automatically. Use the attendance pages to record check-ins manually until a device connector is configured.</div>
+  <form method="post" action="/fitness-centers/biometric-manager/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Device</h2></div>
+      <div class="form-grid">
+        <label class="check-line"><input type="checkbox" name="has_biometric" value="1" <%= settings.has_biometric ? 'checked' : '' %>> Biometric attendance enabled</label>
+        <div class="field"><label for="essl_server">Server type</label><select id="essl_server" name="essl_server"><option <%= settings.essl_server === 'EPUSH SERVER' ? 'selected' : '' %>>EPUSH SERVER</option><option <%= settings.essl_server === 'ETIME SERVER' ? 'selected' : '' %>>ETIME SERVER</option></select></div>
+        <div class="field"><label for="biometric_serial">Primary device serial</label><input id="biometric_serial" name="biometric_serial" value="<%= settings.biometric_serial %>"></div>
+        <div class="field"><label for="biometric_serial_two">Secondary device serial</label><input id="biometric_serial_two" name="biometric_serial_two" value="<%= settings.biometric_serial_two %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>Rules</h2></div>
+      <div class="form-grid">
+        <label class="check-line"><input type="checkbox" name="enable_pt_biometric" value="1" <%= settings.enable_pt_biometric ? 'checked' : '' %>> Personal training sessions use biometric</label>
+        <label class="check-line"><input type="checkbox" name="biometric_email_alert" value="1" <%= settings.biometric_email_alert ? 'checked' : '' %>> Email alert on device failure</label>
+        <div class="field"><label for="biometric_alert_email">Alert email</label><input id="biometric_alert_email" name="biometric_alert_email" type="email" value="<%= settings.biometric_alert_email %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">3</span><h2>Vital device</h2></div>
+      <div class="form-grid">
+        <label class="check-line"><input type="checkbox" name="has_vital" value="1" <%= settings.has_vital ? 'checked' : '' %>> Vital body composition device enabled</label>
+        <div class="field"><label for="vital_device_id">Device ID</label><input id="vital_device_id" name="vital_device_id" value="<%= settings.vital_device_id %>"></div>
+        <div class="field"><label for="vital_mqtt_client_id">MQTT client ID</label><input id="vital_mqtt_client_id" name="vital_mqtt_client_id" value="<%= settings.vital_mqtt_client_id %>"></div>
+        <div class="field"><label for="vital_display_message">Display message</label><input id="vital_display_message" name="vital_display_message" value="<%= settings.vital_display_message %>"></div>
+        <div class="field"><label for="vital_display_ou_id">Display OU ID</label><input id="vital_display_ou_id" name="vital_display_ou_id" value="<%= settings.vital_display_ou_id %>"></div>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save biometric settings</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

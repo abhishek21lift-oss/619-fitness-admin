@@ -1,0 +1,103 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Notification &amp; WhatsApp</div>
+      <h1>Unofficial WhatsApp Services</h1>
+      <p>WhatsApp is not connected in this local build. Queue test messages and choose which events should send WhatsApp when a provider is attached.</p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="/improvised-unofficial-whatsapp-settings/"><i class="fa fa-cog" aria-hidden="true"></i> WhatsApp settings</a>
+      <a class="btn" href="/improvised-unofficial-whatsapp-history/"><i class="fa fa-list" aria-hidden="true"></i> Message history</a>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>No provider connected.</strong> This page stores messages in the local outbox only. It does not control a live WhatsApp account and cannot scan a QR code.
+  </div>
+
+  <div class="grid grid-2 mt-2">
+    <div class="card"><div class="card-body">
+      <h2>Connection status</h2>
+      <p><%- linkedAt ? statusBadge('simulated') : statusBadge('inactive') %> <strong><%= linkedAt ? 'Number saved locally' : 'Not linked' %></strong></p>
+      <p class="small muted">A saved contact number is a label for the gym, not a live WhatsApp session. No external session exists.</p>
+      <form method="post" action="/improvised-unofficial-whatsapp/">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="action" value="number">
+        <div class="field"><label for="phone">Gym WhatsApp number</label><input id="phone" name="phone" value="<%= phone %>" placeholder="+91 98765 43210"></div>
+        <button class="btn btn-blue btn-sm" type="submit">Save number</button>
+      </form>
+      <% if (linkedAt) { %>
+        <form method="post" action="/improvised-unofficial-whatsapp/" class="mt-1">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="logout">
+          <button class="btn btn-sm" type="submit">Clear saved number</button>
+        </form>
+      <% } %>
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <h2>Test functionality</h2>
+      <form method="post" action="/improvised-unofficial-whatsapp/">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-grid">
+          <div class="field"><label for="country_code">Country code</label><input id="country_code" name="country_code" value="+91" inputmode="tel"></div>
+          <div class="field"><label for="mobile">Mobile no <span class="req">*</span></label><input id="mobile" name="mobile" required inputmode="tel" placeholder="9876543210"></div>
+          <div class="field full"><label for="body">Message <span class="req">*</span></label><textarea id="body" name="body" rows="4" required placeholder="Test message from the gym"></textarea></div>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Queue test message</button>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="card mt-2"><div class="card-body">
+    <h2>How to connect</h2>
+    <ol class="small">
+      <li>Choose a WhatsApp Business provider and connect it on the server.</li>
+      <li>Put the provider credentials in the server environment, never in this page.</li>
+      <li>Map each trigger below to an approved template.</li>
+      <li>Messages already queued here can then be delivered and marked sent.</li>
+    </ol>
+    <p class="small muted">Until then the test form queues rows with status <strong>queued</strong>. That is honest local behaviour, not delivery.</p>
+  </div></div>
+
+  <div class="grid grid-2 mt-2">
+    <div class="card"><div class="card-body">
+      <h2>Event triggers</h2>
+      <p class="small muted">Configured in <a href="/improvised-unofficial-whatsapp-settings/">WhatsApp settings</a>. Enabled triggers will queue a message when the corresponding workflow runs.</p>
+      <div>
+        <% triggers.forEach(([key, label]) => { %>
+          <span class="badge <%= settings[key] ? 'badge-green' : 'badge-gray' %>"><%= label %></span>
+        <% }) %>
+      </div>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h2>System linked</h2>
+      <dl class="kv">
+        <dt>Outbox provider</dt><dd>local-outbox</dd>
+        <dt>Branch number</dt><dd><%= phone || 'Not set' %></dd>
+        <dt>Linked</dt><dd><%= linkedAt ? dateTime(linkedAt) : 'Never' %></dd>
+        <dt>Delivery</dt><dd>Unavailable without provider</dd>
+      </dl>
+    </div></div>
+  </div>
+
+  <div class="section-title mt-3"><h2>Recent test messages</h2><a class="small" href="/improvised-unofficial-whatsapp-history/">Full history</a></div>
+  <% if (!testMessages.length) { %>
+    <div class="empty"><i class="fa fa-whatsapp" aria-hidden="true"></i><p>No WhatsApp messages queued yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Recipient</th><th scope="col">Message</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% testMessages.forEach((row) => { %>
+          <tr>
+            <td><%= dateTime(row.created_at) %></td>
+            <td><%= row.recipient || '—' %></td>
+            <td><%= row.body %></td>
+            <td><%- statusBadge(row.status) %><% if (row.error) { %><div class="small text-red"><%= row.error %></div><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

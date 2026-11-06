@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<% const isEdit = Boolean(record.id); %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fixed-program/list/">Programs</a> / <%= isEdit ? "Edit" : "Add" %></div><h1><%= title %></h1><p>Programs are fixed-duration courses with their own enrolled participants.</p></div>
+    <a class="btn" href="/fixed-program/list/">Back to programs</a>
+  </div>
+  <form method="post" action="<%= action %>" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="name">Program name <span class="req">*</span></label><input id="name" name="name" required value="<%= record.name || '' %>"></div>
+    <div class="field"><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="0" value="<%= record.capacity || 0 %>"></div>
+    <div class="field"><label for="trainer_id">Trainer</label><select id="trainer_id" name="trainer_id"><option value="">— None —</option><% trainers.forEach((t) => { %><option value="<%= t.id %>" <%= Number(record.trainer_id) === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %></select></div>
+    <div class="field"><label for="price">Price (₹)</label><input id="price" name="price" type="number" step="0.01" min="0" value="<%= record.id ? (record.price_paise / 100).toFixed(2) : '' %>"></div>
+    <div class="field"><label for="start_date">Start date</label><input id="start_date" name="start_date" type="date" value="<%= record.start_date || '' %>"></div>
+    <div class="field"><label for="end_date">End date</label><input id="end_date" name="end_date" type="date" value="<%= record.end_date || '' %>"></div>
+    <div class="field span-2"><label for="schedule">Schedule</label><input id="schedule" name="schedule" placeholder="e.g. Mon, Wed, Fri · 6:00–7:00 am" value="<%= record.schedule || '' %>"></div>
+    <div class="field span-2"><label for="description">Description</label><textarea id="description" name="description"><%= record.description || '' %></textarea></div>
+    <div class="form-actions span-2"><a class="btn" href="/fixed-program/list/">Cancel</a><button class="btn btn-primary" type="submit"><%= isEdit ? "Save changes" : "Save program" %></button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,62 @@
+<%- include('../partials/head') %>
+<%
+  const csvQuery = new URLSearchParams({
+    from, to,
+    ...(paymentStatus ? { payment_status: paymentStatus } : {}),
+    ...(orderStatus ? { status: orderStatus } : {}),
+    ...(search ? { q: search } : {}),
+    format: 'csv'
+  }).toString();
+  const balance = (row) => Math.max(0, row.total_paise - (row.received_paise || 0));
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / More Options</div><h1>Orders Listing</h1><p>Store orders placed by members. Update payment and delivery status from an order.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?<%= csvQuery %>"><i class="fa fa-download" aria-hidden="true"></i> Export to CSV</a>
+      <a class="btn" href="/ecommerce/store-list/">Stores</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-2">
+    <div class="card stat-card compact"><div class="stat-label">Orders</div><div class="stat-value"><%= rows.length %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Total amount</div><div class="stat-value"><%= money(totals.total) %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Received</div><div class="stat-value"><%= money(totals.received) %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Pending amount</div><div class="stat-value"><%= money(Math.max(0, totals.total - totals.received)) %></div></div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field"><label class="sr-only" for="payment_status">Payment status</label><select id="payment_status" name="payment_status"><option value="">Payment status</option><% ['pending','paid','cancelled','failed'].forEach((v) => { %><option value="<%= v %>" <%= paymentStatus === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="status">Order status</label><select id="status" name="status"><option value="">Order status</option><% ['pending','confirmed','collected','cancelled'].forEach((v) => { %><option value="<%= v %>" <%= orderStatus === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      <div class="field" style="min-width:220px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= search %>" placeholder="Member, phone or order ID"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+      <a class="btn btn-sm" href="/ecommerce/product-order-list/">Clear</a>
+    </div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-shopping-bag" aria-hidden="true"></i><p>No orders in this period.</p><p class="small muted">Store orders appear here when members place them.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Customer</th><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Items</th><th scope="col">Total</th><th scope="col">Received</th><th scope="col">Balance</th><th scope="col">Payment</th><th scope="col">Order status</th><th scope="col">Action</th></tr></thead>
+      <tbody><% rows.forEach((row) => { %>
+        <tr>
+          <td><% if (row.client_id) { %><a href="/fitness-center/customer/Customer-<%= row.client_id %>/"><strong><%= row.first_name %> <%= row.last_name || '' %></strong></a><div class="small muted"><%= row.client_code %> · <%= row.phone %></div><% } else { %>—<% } %></td>
+          <td>#<%= row.id %><div class="small muted"><%= row.store_name || 'Store' %></div></td>
+          <td><%= date(row.created_at) %></td>
+          <td><%= row.item_count %></td>
+          <td><%= money(row.total_paise) %></td>
+          <td><%= money(row.received_paise || 0) %></td>
+          <td><%= money(balance(row)) %></td>
+          <td><%- statusBadge(row.payment_status || 'pending') %><div class="small muted"><%= row.payment_type || '—' %></div></td>
+          <td><%- statusBadge(row.status) %></td>
+          <td><a class="btn btn-xs" href="/ecommerce/product-order-list/<%= row.id %>/">View</a></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

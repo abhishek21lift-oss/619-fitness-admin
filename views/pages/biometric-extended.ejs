@@ -1,0 +1,74 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/app/settings/">Fitness Center Settings</a> / Biometric</div><h1>Extended Biometric Manager</h1><p>Attendance rules and a local device register. Devices are listed but not contacted.</p></div>
+    <a class="btn" href="/fitness-centers/biometric-manager/">Basic biometric manager</a>
+  </div>
+
+  <form method="post" action="/fitness-centers/extended-biometric-manager/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card"><div class="card-body">
+      <h2>Attendance rules</h2>
+      <div class="form-grid">
+        <label class="check-line"><input type="checkbox" name="block_expired" value="1" <%= settings.block_expired ? 'checked' : '' %>> Block expired memberships</label>
+        <label class="check-line"><input type="checkbox" name="block_balance" value="1" <%= settings.block_balance ? 'checked' : '' %>> Block members with a balance</label>
+        <label class="check-line"><input type="checkbox" name="block_freeze" value="1" <%= settings.block_freeze ? 'checked' : '' %>> Block frozen memberships</label>
+        <label class="check-line"><input type="checkbox" name="record_checkout" value="1" <%= settings.record_checkout ? 'checked' : '' %>> Record checkout automatically</label>
+        <label class="check-line"><input type="checkbox" name="stop_staff_duplicate" value="1" <%= settings.stop_staff_duplicate ? 'checked' : '' %>> Stop duplicate staff check-in</label>
+        <label class="check-line"><input type="checkbox" name="stop_trainer_duplicate" value="1" <%= settings.stop_trainer_duplicate ? 'checked' : '' %>> Stop duplicate trainer check-in</label>
+        <label class="check-line"><input type="checkbox" name="personal_training_filter" value="1" <%= settings.personal_training_filter ? 'checked' : '' %>> Use personal training filter</label>
+        <div class="field"><label for="checkout_mode">Checkout mode</label><select id="checkout_mode" name="checkout_mode"><% ['Alternate','Direct'].forEach((v) => { %><option <%= settings.checkout_mode === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+        <div class="field"><label for="checkout_time">Auto checkout after (minutes)</label><input id="checkout_time" name="checkout_time" type="number" min="0" value="<%= settings.checkout_time %>"></div>
+        <div class="field"><label for="alert_email">Alert email</label><input id="alert_email" name="alert_email" type="email" value="<%= settings.alert_email %>"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save biometric settings</button></div>
+    </div></div>
+  </form>
+
+  <div class="grid grid-2 mt-2">
+    <form method="post" action="/fitness-centers/extended-biometric-manager/">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="add_device">
+      <div class="card"><div class="card-body">
+        <h2>Add biometric device</h2>
+        <div class="form-grid">
+          <div class="field"><label for="device_name">Device name <span class="req">*</span></label><input id="device_name" name="device_name" required></div>
+          <div class="field"><label for="device_serial">Serial number</label><input id="device_serial" name="device_serial"></div>
+          <div class="field"><label for="device_type">Device type</label><select id="device_type" name="device_type"><% ['Attendance','Check-in / Check-out','Access Control'].forEach((v) => { %><option><%= v %></option><% }) %></select></div>
+          <div class="field"><label for="device_server">Server</label><select id="device_server" name="device_server"><option>ESSL</option><option>eTimeTrackLite</option></select></div>
+        </div>
+        <button class="btn btn-blue btn-sm" type="submit">Add device</button>
+      </div></div>
+    </form>
+
+    <div class="card"><div class="card-body">
+      <h2>Device operations</h2>
+      <p class="small muted">Clear logs, restart and unblock operations require a live device connection. This build has no connector, so those operations are intentionally not offered.</p>
+      <dl class="kv"><dt>Connector</dt><dd>Not configured</dd><dt>Last contact</dt><dd>Never</dd></dl>
+    </div></div>
+  </div>
+
+  <div class="section-title mt-3"><h2>Local device register</h2></div>
+  <% if (!devices.length) { %>
+    <div class="empty"><i class="fa fa-hdd-o" aria-hidden="true"></i><p>No biometric devices added.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Device name</th><th scope="col">Serial</th><th scope="col">Type</th><th scope="col">Server</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody><% devices.forEach((device) => { %>
+        <tr>
+          <td><strong><%= device.name %></strong></td>
+          <td><%= device.serial_number || '—' %></td>
+          <td><%= device.device_type %></td>
+          <td><%= device.server %></td>
+          <td><span class="badge badge-gray">Not connected</span></td>
+          <td>
+            <form method="post" action="/fitness-centers/extended-biometric-manager/" onsubmit="return confirm('Remove this device from the local list?')">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="remove_device"><input type="hidden" name="device_id" value="<%= device.id %>">
+              <button class="btn btn-xs btn-red" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

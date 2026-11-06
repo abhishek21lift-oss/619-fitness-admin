@@ -1,0 +1,87 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Quick Billing</div>
+      <h1>Quick Billing</h1>
+      <p>Select an existing member or add a new one, then assign a membership and record the payment.</p>
+    </div>
+    <a class="btn" href="/merchant/fitness-center/customers/payments/"><i class="fa fa-file-text-o" aria-hidden="true"></i> Receipts</a>
+  </div>
+
+  <div class="quick-billing-head">
+    <div class="step-bubble active"><span class="circle">1</span><span class="label">Member Details</span><span class="state">In progress</span></div>
+    <div class="step-line"></div>
+    <div class="step-bubble"><span class="circle">2</span><span class="label">Bill Summary</span><span class="state">Pending</span></div>
+  </div>
+
+  <form method="post" action="/fitness-center/customer/quick-add-customer-subscription/" data-quick-billing>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="enquiry_id" value="<%= enquiryId || '' %>">
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Member Details</h2></div>
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="client_id">Existing member</label>
+          <select id="client_id" name="client_id" data-client-select>
+            <option value="">— New member —</option>
+            <% clients.forEach((c) => { %>
+              <option value="<%= c.id %>" <%= selected && selected.id === c.id ? "selected" : "" %> data-name="<%= c.first_name %> <%= c.last_name || '' %>" data-trainer="<%= c.assigned_trainer_id || '' %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %> · <%= c.phone %></option>
+            <% }) %>
+          </select>
+          <span class="hint">Leave on “New member” to create a member inline with the billing.</span>
+        </div>
+      </div>
+      <div data-new-member-fields <%= selected ? 'hidden' : '' %>>
+        <div class="form-grid three">
+          <div class="field"><label for="customer_first_name">First name <span class="req">*</span></label><input id="customer_first_name" name="customer_first_name" value="<%= selected ? selected.first_name : '' %>"></div>
+          <div class="field"><label for="customer_last_name">Last name</label><input id="customer_last_name" name="customer_last_name" value="<%= selected ? selected.last_name || '' : '' %>"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="<%= selected ? selected.email || '' : '' %>"></div>
+          <div class="field"><label for="mobileNo">Mobile number <span class="req">*</span></label><input id="mobileNo" name="mobileNo" inputmode="tel" value="<%= selected ? selected.phone : '' %>"></div>
+          <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date"></div>
+          <div class="field"><label for="source_promo">Source</label><select id="source_promo" name="source_promo"><% ["Walk In", "Facebook", "Instagram", "Google", "Referral", "WhatsApp", "Website"].forEach((s) => { %><option><%= s %></option><% }) %></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>Assign Membership</h2></div>
+      <div class="alert alert-info mb-2">Saving creates the subscription and receipt. The member becomes Active immediately; a short payment leaves a balance due.</div>
+      <div class="form-grid three">
+        <div class="field"><label for="plan_id">Membership plan <span class="req">*</span></label>
+          <select id="plan_id" name="plan_id" required data-plan-select>
+            <option value="">Choose a plan</option>
+            <% plans.forEach((p) => { %>
+              <option value="<%= p.id %>" data-base="<%= p.price_paise %>" data-price="<%= p.discount_price_paise %>" data-tenure="<%= p.tenure_value %>" data-unit="<%= p.tenure_unit %>"><%= p.name %> · <%= p.tenure_value %> <%= p.tenure_unit %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field"><label for="start_date">Start date <span class="req">*</span></label><input id="start_date" name="start_date" type="date" required value="<%= today %>" data-start-date></div>
+        <div class="field"><label for="end_date">End date <span class="req">*</span></label><input id="end_date" name="end_date" type="date" required data-end-date></div>
+        <div class="field"><label for="base_price">Base price (₹)</label><input id="base_price" name="base_price" type="number" step="0.01" min="0" data-base-price></div>
+        <div class="field"><label for="selling_price">Selling price (₹) <span class="req">*</span></label><input id="selling_price" name="selling_price" type="number" step="0.01" min="0" required data-selling-price></div>
+        <div class="field"><label for="discount">Discount (₹)</label><input id="discount" name="discount" type="number" step="0.01" min="0" value="0" data-discount></div>
+        <div class="field"><label for="coupon_code">Coupon code</label><input id="coupon_code" name="coupon_code" placeholder="NEWYEAR" autocomplete="off"><span class="hint">Applied on the server when the bill is saved.</span></div>
+        <div class="field"><label for="cgst">CGST (₹)</label><input id="cgst" name="cgst" type="number" step="0.01" min="0" value="0" data-cgst></div>
+        <div class="field"><label for="sgst">SGST (₹)</label><input id="sgst" name="sgst" type="number" step="0.01" min="0" value="0" data-sgst></div>
+        <div class="field"><label>Total bill</label><input type="text" readonly data-total-display value="₹0.00"></div>
+        <div class="field"><label for="received_amount">Received amount (₹)</label><input id="received_amount" name="received_amount" type="number" step="0.01" min="0" data-received></div>
+        <div class="field"><label for="payment_mode">Payment method</label><select id="payment_mode" name="payment_mode"><% modes.forEach((m) => { %><option><%= m %></option><% }) %></select></div>
+        <div class="field"><label for="next_due_date">Next balance due date</label><input id="next_due_date" name="next_due_date" type="date"></div>
+        <div class="field"><label for="invoice_date">Invoice date <span class="req">*</span></label><input id="invoice_date" name="invoice_date" type="date" required value="<%= today %>"></div>
+        <div class="field"><label for="bill_rep_id">Bill rep</label><select id="bill_rep_id" name="bill_rep_id"><% staff.forEach((u) => { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select></div>
+        <div class="field"><label for="trainer_id">Trainer</label><select id="trainer_id" name="trainer_id"><option value="">— None —</option><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+        <div class="field"><label for="batch_id">Add to batch</label><select id="batch_id" name="batch_id"><option value="">— None —</option><% batches.forEach((b) => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select></div>
+        <div class="field span-2"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn" href="/fitness-center/dashboard/">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="fa fa-arrow-right" aria-hidden="true"></i> Save &amp; Continue</button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

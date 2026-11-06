@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <%= role === 'trainer' ? 'Trainers' : 'Staff' %></div><h1><%= title %></h1><p><%= rows.length %> record<%= rows.length === 1 ? '' : 's' %>.</p></div>
+    <div class="action-grid"><a class="btn btn-green" href="<%= createPath %>"><i class="fa fa-plus" aria-hidden="true"></i> <%= role === 'trainer' ? 'Add Trainer' : 'Add Staff Account' %></a><% if (role === 'staff') { %><a class="btn" href="/merchant/fitness-centers/accounts-access-control/">Access control</a><% } %></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-user-o" aria-hidden="true"></i><p>No records yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Role</th><th scope="col">Designation</th><% if (role === 'trainer') { %><th scope="col">Clients</th><th scope="col">Upcoming classes</th><% } %><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((u) => { %>
+        <tr>
+          <td><div class="name-cell"><span class="avatar"><%= initials(u.name) %></span><span><strong><%= u.name %></strong><span><%= u.email %></span></span></div></td>
+          <td><%= u.phone || "—" %><% if (u.city) { %><div class="small muted"><%= u.city %></div><% } %></td>
+          <td><%= u.role %></td><td><%= u.designation || "—" %></td>
+          <% if (role === 'trainer') { %><td><%= u.clients %></td><td><%= u.upcoming_classes %></td><% } %>
+          <td><%- statusBadge(u.is_active ? "active" : "inactive") %></td>
+          <td><div class="actions">
+            <a class="btn btn-xs" href="/fitness-center/<%= role === 'trainer' ? 'trainer' : 'account' %>/<%= u.id %>/edit/">Edit</a>
+            <form method="post" action="/fitness-center/staff/<%= u.id %>/toggle/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs <%= u.is_active ? 'btn-red' : 'btn-green' %>" type="submit"><%= u.is_active ? "Disable" : "Enable" %></button></form>
+            <% if (u.salary_paise) { %><span class="small muted"><%= money(u.salary_paise) %>/<%= u.salary_period %></span><% } %>
+          </div></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

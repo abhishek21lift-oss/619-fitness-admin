@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Batches &amp; Classes</div><h1>Batch List</h1><p><%= rows.length %> batch<%= rows.length === 1 ? '' : 'es' %>. Open a batch to manage its members.</p></div>
+    <div class="action-grid"><a class="btn btn-green" href="/fitness-center/batch/add-batch/">Add Batch</a><a class="btn" href="/merchant/fitness-center/customers/day-classes/">Classes Calendar</a></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-users" aria-hidden="true"></i><p>No batches yet.</p><a class="btn btn-blue" href="/fitness-center/batch/add-batch/">Create the first batch</a></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Batch</th><th scope="col">Trainer</th><th scope="col">Schedule</th><th scope="col">Room</th><th scope="col">Members</th><th scope="col">Capacity</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((b) => { %>
+        <tr>
+          <td><strong><%= b.name %></strong><div class="small muted"><%= b.service_name || b.info || "" %></div></td>
+          <td><%= b.trainer_name || "—" %></td><td><%= b.days || "—" %></td><td><%= b.room || "—" %></td>
+          <td><%= b.members %></td><td><%= b.capacity || "—" %></td>
+          <td><%- statusBadge(b.active ? "active" : "inactive") %></td>
+          <td><div class="actions">
+            <a class="btn btn-xs" href="/fitness-center/batch/<%= b.id %>/members/">Members</a>
+            <a class="btn btn-xs" href="/fitness-center/batch/<%= b.id %>/edit/">Edit</a>
+            <form method="post" action="/fitness-center/batch/<%= b.id %>/toggle/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs <%= b.active ? 'btn-red' : 'btn-green' %>" type="submit"><%= b.active ? "Disable" : "Enable" %></button></form>
+          </div></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

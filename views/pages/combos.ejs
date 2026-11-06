@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Memberships</div><h1>Combo Offer List</h1><p>Bundled offers available to sell at the front desk.</p></div>
+    <a class="btn btn-green" href="/merchant/fitness-center/create-combo-offer/">Add Combo Offer</a>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-cubes" aria-hidden="true"></i><p>No combo offers yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Combo</th><th scope="col">Plans</th><th scope="col">Price</th><th scope="col">Validity</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <% rows.forEach((c) => { %>
+          <tr>
+            <td><strong><%= c.name %></strong></td>
+            <td><%= c.plan_names || "—" %></td>
+            <td><%= money(c.price_paise) %></td>
+            <td><%= c.valid_from ? date(c.valid_from) : "—" %> – <%= c.valid_to ? date(c.valid_to) : "—" %></td>
+            <td><%- statusBadge(c.active ? "active" : "inactive") %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

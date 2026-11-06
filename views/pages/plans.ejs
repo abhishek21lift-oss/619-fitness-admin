@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Memberships</div><h1>My Membership Plans</h1><p>Plans control tenure, pricing and what members can buy in the app.</p></div>
+    <div class="action-grid"><a class="btn btn-green" href="/fitness-center/membership-plan/basic-information/"><i class="fa fa-plus" aria-hidden="true"></i> Create Membership Plan</a><a class="btn" href="/fitness-center/customer/coupons-list/">Coupons</a></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-id-card-o" aria-hidden="true"></i><p>No membership plans yet.</p><a class="btn btn-blue" href="/fitness-center/membership-plan/basic-information/">Create the first plan</a></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Plan</th><th scope="col">Tenure</th><th scope="col">Price</th><th scope="col">Selling price</th><th scope="col">Subscribers</th><th scope="col">App</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach((p) => { %>
+          <tr>
+            <td><strong><%= p.name %></strong><div class="small muted"><%= p.description || "" %></div><% if (p.is_free_trial) { %><span class="badge badge-purple">Free trial</span><% } %></td>
+            <td><%= p.tenure_value %> <%= p.tenure_unit %><% if (p.is_one_time) { %><div class="small muted">One time</div><% } %></td>
+            <td><%= money(p.price_paise) %></td>
+            <td><%= money(p.discount_price_paise) %></td>
+            <td><%= p.subscriber_count %></td>
+            <td><span class="badge <%= p.show_in_app ? 'badge-green' : 'badge-gray' %>"><%= p.show_in_app ? "Shown" : "Hidden" %></span></td>
+            <td><%- statusBadge(p.active ? "active" : "inactive") %></td>
+            <td><div class="actions">
+              <a class="btn btn-xs" href="/fitness-center/membership-plan/<%= p.id %>/edit/">Edit</a>
+              <form method="post" action="/fitness-center/membership-plan/<%= p.id %>/toggle/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs <%= p.active ? 'btn-red' : 'btn-green' %>" type="submit"><%= p.active ? "Disable" : "Enable" %></button></form>
+            </div></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

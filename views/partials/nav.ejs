@@ -1,0 +1,34 @@
+<nav class="mainnav no-print" id="mainnav" aria-label="Main navigation">
+  <div class="mainnav-inner">
+    <button class="mobile-menu-btn" type="button" data-nav-toggle aria-controls="navRow" aria-expanded="false">
+      <i class="fa fa-reorder" aria-hidden="true"></i> Menu
+    </button>
+    <div class="nav-row" id="navRow">
+      <% navGroups.forEach((group) => { %>
+        <% const groupActive = group.items.some(i => currentPath === i.href || currentPath.startsWith(i.href)); %>
+        <% const single = group.items.length === 1; %>
+        <div class="nav-item <%= groupActive ? 'active' : '' %>">
+          <% if (single) { %>
+            <a class="nav-link" href="<%= group.items[0].href %>"><i class="fa <%= group.icon %>" aria-hidden="true"></i><%= group.label %></a>
+          <% } else { %>
+            <button class="nav-link" type="button" data-submenu aria-expanded="false">
+              <i class="fa <%= group.icon %>" aria-hidden="true"></i><%= group.label %>
+              <i class="fa fa-caret-down nav-caret" aria-hidden="true"></i>
+            </button>
+            <div class="nav-panel <%= group.items.length > 12 ? 'xwide' : group.items.length > 5 ? 'wide' : '' %>">
+              <% group.items.forEach((item) => { %>
+                <a href="<%= item.href %>" class="<%= currentPath === item.href ? 'current' : '' %>"><%= item.label %></a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      <% }) %>
+      <div class="nav-item">
+        <form method="post" action="/fitness-center/logout/">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="nav-link" type="submit"><i class="fa fa-sign-out" aria-hidden="true"></i>Log Out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</nav>

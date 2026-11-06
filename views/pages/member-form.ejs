@@ -1,0 +1,237 @@
+<%- include('../partials/head') %>
+<% const isEdit = Boolean(record.id); %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <a href="/merchant/fitness-centers/customers/">Members</a> / <%= isEdit ? "Edit" : "Add" %></div>
+      <h1><%= title %></h1>
+      <p><%= isEdit ? "Update the member's record. Membership changes are managed from the profile." : "The member is saved as an Enquiry unless a membership is assigned below." %></p>
+    </div>
+    <a class="btn" href="<%= isEdit ? `/fitness-center/customer/Customer-${record.id}/` : '/merchant/fitness-centers/customers/' %>"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back</a>
+  </div>
+
+  <% if (locals.errors?.length) { %><div class="alert alert-danger mb-2"><ul><% errors.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+
+  <% if (quick) { %>
+    <div class="alert alert-info mb-2">Quick Member keeps the form short. Optional fields are hidden below — <button class="btn btn-xs" type="button" data-toggle-optional>Show optional fields</button></div>
+  <% } %>
+
+  <form method="post" action="<%= action %>" data-member-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Member Information</h2></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="customer_first_name">Member name <span class="req">*</span></label>
+          <div class="flex" style="gap:8px">
+            <input id="customer_first_name" name="customer_first_name" required placeholder="First name" value="<%= record.customer_first_name || '' %>">
+            <input id="customer_last_name" name="customer_last_name" placeholder="Last name" aria-label="Last name" value="<%= record.customer_last_name || '' %>">
+          </div>
+        </div>
+        <div class="field">
+          <label for="email">Member email</label>
+          <input id="email" name="email" type="email" placeholder="e.g. abc@gmail.com" value="<%= record.email || '' %>">
+        </div>
+        <div class="field">
+          <label for="mobileNo">Mobile number <span class="req">*</span></label>
+          <div class="flex" style="gap:8px">
+            <input name="country_code" style="max-width:74px" aria-label="Country code" value="<%= record.country_code || '+91' %>">
+            <input id="mobileNo" name="mobileNo" required inputmode="tel" pattern="[0-9 ]{10,15}" placeholder="e.g. 9876543210" value="<%= record.mobileNo || '' %>">
+          </div>
+          <span class="hint">A duplicate mobile number is reported instead of creating a second record.</span>
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="alternate_mobileNo">Alternate mobile number</label>
+          <div class="flex" style="gap:8px">
+            <input name="alt_country_code" style="max-width:74px" aria-label="Alternate country code" value="<%= record.alt_country_code || '+91' %>">
+            <input id="alternate_mobileNo" name="alternate_mobileNo" inputmode="tel" placeholder="e.g. 9876543210" value="<%= record.alternate_mobileNo || '' %>">
+          </div>
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="dob">Date of birth</label>
+          <input id="dob" name="dob" type="date" value="<%= record.dob || '' %>">
+        </div>
+        <div class="field">
+          <label for="enquiry_date">Enquiry date <span class="req">*</span></label>
+          <input id="enquiry_date" name="enquiry_date" type="date" required value="<%= record.enquiry_date || today %>">
+        </div>
+        <div class="field">
+          <label for="created_by">Client rep <span class="req">*</span></label>
+          <select id="created_by" name="created_by" required>
+            <% users.forEach((u) => { %><option value="<%= u.id %>" <%= Number(record.created_by) === u.id ? 'selected' : '' %>><%= u.name %> — <%= u.role %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label>Gender <span class="req">*</span></label>
+          <div class="radio-row">
+            <% ["Male", "Female", "Other"].forEach((g) => { %>
+              <label><input type="radio" name="gender" value="<%= g %>" required <%= record.gender === g ? 'checked' : '' %>> <%= g %></label>
+            <% }) %>
+          </div>
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="ref_no">Reference number</label>
+          <input id="ref_no" name="ref_no" value="<%= record.ref_no || '' %>">
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="aadhar">Aadhaar number</label>
+          <input id="aadhar" name="aadhar" inputmode="numeric" placeholder="e.g. 3675 9834 6012" value="<%= record.aadhar || '' %>">
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="pan_card">PAN number</label>
+          <input id="pan_card" name="pan_card" placeholder="Enter PAN number" value="<%= record.pan_card || '' %>">
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="cust_gst_no">Customer GST number</label>
+          <input id="cust_gst_no" name="cust_gst_no" value="<%= record.cust_gst_no || '' %>">
+        </div>
+        <div class="field optional" <%= quick ? 'hidden' : '' %>>
+          <label for="company_name">Customer company name</label>
+          <input id="company_name" name="company_name" value="<%= record.company_name || '' %>">
+        </div>
+        <div class="field">
+          <label for="assign_trainer_select">Assign trainer</label>
+          <select id="assign_trainer_select" name="assign_trainer_select">
+            <option value="">— No trainer —</option>
+            <% trainers.forEach((t) => { %><option value="<%= t.id %>" <%= Number(record.assign_trainer_select || record.assigned_trainer_id) === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label for="remarks">Remarks</label>
+          <textarea id="remarks" name="remarks" placeholder="Anything the team should know"><%= record.remarks || record.notes || '' %></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section optional" <%= quick ? 'hidden' : '' %>>
+      <div class="form-section-head"><span class="step">2</span><h2>Referral</h2></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="referral_type">Referral by</label>
+          <select id="referral_type" name="referral_type">
+            <option value="">— None —</option>
+            <option value="staff" <%= record.referral_type === 'staff' ? 'selected' : '' %>>Staff / Trainer</option>
+            <option value="client" <%= record.referral_type === 'client' ? 'selected' : '' %>>Existing member</option>
+            <option value="third_party" <%= record.referral_type === 'third_party' ? 'selected' : '' %>>Third party</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="referral_user_id">Referral staff / trainer</label>
+          <select id="referral_user_id" name="referral_user_id">
+            <option value="">— None —</option>
+            <% users.forEach((u) => { %><option value="<%= u.id %>" <%= Number(record.referral_user_id) === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cust_id">Existing member code</label>
+          <input id="cust_id" name="cust_id" placeholder="Enter member code, e.g. Customer-12" value="<%= record.cust_id || '' %>">
+        </div>
+        <div class="field">
+          <label for="cust_outside_referal">Third party referral name</label>
+          <input id="cust_outside_referal" name="cust_outside_referal" placeholder="Write third party referral name" value="<%= record.cust_outside_referal || '' %>">
+        </div>
+        <div class="field">
+          <label for="source_promo">Source promotion</label>
+          <select id="source_promo" name="source_promo">
+            <% sources.forEach((s) => { %><option value="<%= s %>" <%= record.source_promo === s ? 'selected' : '' %>><%= s %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="source_enquiry">Source enquiry</label>
+          <select id="source_enquiry" name="source_enquiry">
+            <option value="">— None —</option>
+            <% sources.forEach((s) => { %><option value="<%= s %>" <%= record.source_enquiry === s ? 'selected' : '' %>><%= s %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="primary_tag">Primary tag</label>
+          <select id="primary_tag" name="primary_tag">
+            <% tags.forEach((t) => { %><option value="<%= t %>" <%= record.primary_tag === t ? 'selected' : '' %>><%= t || "— None —" %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="secondary_tag">Secondary tag</label>
+          <select id="secondary_tag" name="secondary_tag">
+            <% tags.forEach((t) => { %><option value="<%= t %>" <%= record.secondary_tag === t ? 'selected' : '' %>><%= t || "— None —" %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="emp_status">Employment status</label>
+          <select id="emp_status" name="emp_status">
+            <% employment.forEach((e) => { %><option value="<%= e %>" <%= record.emp_status === e ? 'selected' : '' %>><%= e %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="occupation_name">Occupation</label>
+          <input id="occupation_name" name="occupation_name" value="<%= record.occupation_name || '' %>">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section optional" <%= quick ? 'hidden' : '' %>>
+      <div class="form-section-head"><span class="step">3</span><h2>Customer Address</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="street1">Street 1</label><input id="street1" name="street1" value="<%= record.address1 || record.street1 || '' %>"></div>
+        <div class="field"><label for="street2">Street 2</label><input id="street2" name="street2" value="<%= record.address2 || record.street2 || '' %>"></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" value="<%= record.city || '' %>"></div>
+        <div class="field"><label for="state">State</label><input id="state" name="state" value="<%= record.state || '' %>"></div>
+        <div class="field"><label for="country">Country</label><input id="country" name="country" value="<%= record.country || 'India' %>"></div>
+        <div class="field"><label for="pincode">Pincode</label><input id="pincode" name="pincode" inputmode="numeric" value="<%= record.pincode || '' %>"></div>
+      </div>
+    </div>
+
+    <div class="form-section optional" <%= quick ? 'hidden' : '' %>>
+      <div class="form-section-head"><span class="step">4</span><h2>Emergency Contact</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="em_first_name">Guardian contact name</label><input id="em_first_name" name="em_first_name" placeholder="First name" value="<%= record.em_first_name || '' %>"></div>
+        <div class="field"><label for="em_last_name">Guardian last name</label><input id="em_last_name" name="em_last_name" placeholder="Last name" value="<%= record.em_last_name || '' %>"></div>
+        <div class="field"><label for="em_email">Guardian contact email</label><input id="em_email" name="em_email" type="email" placeholder="e.g. abc@gmail.com" value="<%= record.em_email || '' %>"></div>
+        <div class="field"><label for="em_mobile">Guardian mobile</label><input id="em_mobile" name="em_mobile" inputmode="tel" value="<%= record.em_mobile || '' %>"></div>
+        <div class="field"><label for="relationship">Relation with guardian</label><input id="relationship" name="relationship" value="<%= record.relationship || '' %>"></div>
+      </div>
+    </div>
+
+    <% if (!isEdit) { %>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">5</span><h2>Assign Membership (optional)</h2></div>
+      <div class="alert alert-info mb-2">Leave the plan empty to save this person as an enquiry. Choosing a plan creates the subscription and first receipt.</div>
+      <div class="form-grid three">
+        <div class="field">
+          <label for="plan_id">Membership plan</label>
+          <select id="plan_id" name="plan_id" data-plan-select>
+            <option value="">— Save as enquiry —</option>
+            <% plans.forEach((p) => { %>
+              <option value="<%= p.id %>" data-price="<%= p.discount_price_paise %>" data-base="<%= p.price_paise %>" data-tenure="<%= p.tenure_value %>" data-unit="<%= p.tenure_unit %>"><%= p.name %> · <%= p.tenure_value %> <%= p.tenure_unit %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field"><label for="start_date">Start date</label><input id="start_date" name="start_date" type="date" value="<%= today %>"></div>
+        <div class="field"><label for="end_date_display">End date</label><input id="end_date_display" type="date" readonly data-end-date></div>
+        <div class="field"><label for="base_price">Base price (₹)</label><input id="base_price" name="base_price" type="number" step="0.01" min="0" data-base-price></div>
+        <div class="field"><label for="selling_price">Selling price (₹)</label><input id="selling_price" name="selling_price" type="number" step="0.01" min="0" data-selling-price></div>
+        <div class="field"><label for="discount">Discount (₹)</label><input id="discount" name="discount" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label for="cgst">CGST (₹)</label><input id="cgst" name="cgst" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label for="sgst">SGST (₹)</label><input id="sgst" name="sgst" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label for="received_amount">Received amount (₹)</label><input id="received_amount" name="received_amount" type="number" step="0.01" min="0" value=""></div>
+        <div class="field"><label for="payment_mode">Payment mode</label>
+          <select id="payment_mode" name="payment_mode">
+            <% ["Cash", "UPI", "Credit Card", "Debit Card", "NEFT", "Cheque", "RazorPay"].forEach((m) => { %><option><%= m %></option><% }) %>
+          </select>
+        </div>
+        <div class="field"><label for="invoice_date">Invoice date</label><input id="invoice_date" name="invoice_date" type="date" value="<%= today %>"></div>
+        <div class="field"><label for="batch_id">Add to batch</label>
+          <select id="batch_id" name="batch_id"><option value="">— None —</option><% batches.forEach((b) => { %><option value="<%= b.id %>"><%= b.name %></option><% }) %></select>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <div class="form-actions">
+      <a class="btn" href="<%= isEdit ? `/fitness-center/customer/Customer-${record.id}/` : '/merchant/fitness-centers/customers/' %>">Cancel</a>
+      <button class="btn" type="submit" name="after" value="close">Save &amp; Close</button>
+      <button class="btn btn-primary" type="submit"><i class="fa fa-save" aria-hidden="true"></i> Save</button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

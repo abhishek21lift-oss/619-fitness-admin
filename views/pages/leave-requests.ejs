@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Trainers</div><h1>Trainer Leave Requests</h1><p><%= rows.length %> request<%= rows.length === 1 ? '' : 's' %>. Approved leave does not automatically block class scheduling.</p></div>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Raise a leave request</strong>
+    <form method="post" action="/fitness-center/trainer/leave-requests/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="user_id">Trainer</label><select id="user_id" name="user_id" required><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+      <div class="field"><label for="from_date">From</label><input id="from_date" name="from_date" type="date" required value="<%= today %>"></div>
+      <div class="field"><label for="to_date">To</label><input id="to_date" name="to_date" type="date" required value="<%= today %>"></div>
+      <div class="field grow"><label for="reason">Reason</label><input id="reason" name="reason"></div>
+      <button class="btn btn-sm btn-green" type="submit">Submit</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-calendar-o" aria-hidden="true"></i><p>No leave requests.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Trainer</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((r) => { %>
+        <tr><td><strong><%= r.name %></strong><div class="small muted"><%= r.role %></div></td><td><%= date(r.from_date) %></td><td><%= date(r.to_date) %></td><td><%= r.reason || "—" %></td><td><%- statusBadge(r.status) %></td>
+        <td><% if (r.status === 'pending') { %><div class="actions">
+          <form method="post" action="/fitness-center/trainer/leave-requests/<%= r.id %>/status/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="approved"><button class="btn btn-xs btn-green" type="submit">Approve</button></form>
+          <form method="post" action="/fitness-center/trainer/leave-requests/<%= r.id %>/status/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="rejected"><button class="btn btn-xs btn-red" type="submit">Reject</button></form>
+        </div><% } else { %>—<% } %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

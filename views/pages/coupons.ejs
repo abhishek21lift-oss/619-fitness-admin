@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Memberships</div><h1>My Coupons</h1><p><%= rows.length %> coupon<%= rows.length === 1 ? '' : 's' %>.</p></div>
+    <a class="btn btn-green" href="/fitness-center/customer/coupon-basic-information/">Create Coupon</a>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-ticket" aria-hidden="true"></i><p>No coupons yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Validity</th><th scope="col">Min bill</th><th scope="col">Used</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach((c) => { %>
+          <tr>
+            <td><strong><%= c.code %></strong></td><td><%= c.name || "—" %></td><td><%= c.type %></td>
+            <td><%= c.type === "percent" ? c.value + "%" : money(c.value) %></td>
+            <td><%= c.valid_from ? date(c.valid_from) : "—" %> – <%= c.valid_to ? date(c.valid_to) : "—" %></td>
+            <td><%= money(c.min_amount_paise) %></td>
+            <td><%= c.used_count %><%= c.usage_limit ? " / " + c.usage_limit : "" %></td>
+            <td><%- statusBadge(c.active ? "active" : "inactive") %></td>
+            <td><div class="actions">
+              <a class="btn btn-xs" href="/fitness-center/customer/coupon/<%= c.id %>/edit/">Edit</a>
+              <form method="post" action="/fitness-center/customer/coupon/<%= c.id %>/toggle/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs <%= c.active ? 'btn-red' : 'btn-green' %>" type="submit"><%= c.active ? "Disable" : "Enable" %></button></form>
+            </div></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

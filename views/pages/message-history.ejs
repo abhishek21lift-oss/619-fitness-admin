@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <a href="/improvised-unofficial-whatsapp/">WhatsApp</a> / History</div>
+      <h1>WhatsApp Message History</h1>
+      <p>Every WhatsApp row in the local outbox. Nothing here has been delivered by a provider.</p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="/improvised-unofficial-whatsapp/"><i class="fa fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+      <a class="btn" href="/improvised-unofficial-whatsapp-settings/"><i class="fa fa-cog" aria-hidden="true"></i> Settings</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-2">
+    <div class="card stat-card compact"><div class="stat-label">Today</div><div class="stat-value"><%= stats.today %></div><div class="small muted"><%= stats.todaySent %> sent</div></div>
+    <div class="card stat-card compact"><div class="stat-label">Last 7 days</div><div class="stat-value"><%= stats.week %></div><div class="small muted"><%= stats.weekSent %> sent</div></div>
+    <div class="card stat-card compact"><div class="stat-label">Queued</div><div class="stat-value"><%= stats.queued %></div><div class="small muted">awaiting provider</div></div>
+    <div class="card stat-card compact"><div class="stat-label">Results</div><div class="stat-value"><%= rows.length %></div><div class="small muted">in selected range</div></div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status">
+        <option value="">All statuses</option>
+        <% ["queued","sent","failed"].forEach((value) => { %><option value="<%= value %>" <%= status === value ? 'selected' : '' %>><%= value %></option><% }) %>
+      </select></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+      <a class="btn btn-sm" href="/improvised-unofficial-whatsapp-history/">Clear</a>
+    </div>
+    <span class="small muted"><%= rows.length %> row<%= rows.length === 1 ? '' : 's' %></span>
+  </form>
+
+  <form method="post" action="/improvised-unofficial-whatsapp-history/resend/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (!rows.length) { %>
+      <div class="empty"><i class="fa fa-whatsapp" aria-hidden="true"></i><p>No WhatsApp messages in this range.</p><p class="small muted">Queue a test message from the WhatsApp page.</p></div>
+    <% } else { %>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr>
+          <th scope="col"><span class="sr-only">Select</span></th>
+          <th scope="col">Created</th><th scope="col">Recipient</th><th scope="col">Subject</th>
+          <th scope="col">Message</th><th scope="col">Provider</th><th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+          <% rows.forEach((row) => { %>
+            <tr>
+              <td><input type="checkbox" name="ids" value="<%= row.id %>" aria-label="Select message <%= row.id %>"></td>
+              <td><%= dateTime(row.created_at) %><% if (row.sent_at) { %><div class="small muted">sent <%= dateTime(row.sent_at) %></div><% } %></td>
+              <td><%= row.recipient || '—' %></td>
+              <td><%= row.subject || '—' %></td>
+              <td class="grow"><%= row.body %></td>
+              <td><%= row.provider || '—' %></td>
+              <td><%- statusBadge(row.status) %><% if (row.error) { %><div class="small text-red"><%= row.error %></div><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+      <div class="form-actions">
+        <button class="btn btn-blue" type="submit">Re-queue selected</button>
+        <span class="small muted">Re-queuing only resets local status. It does not send anything.</span>
+      </div>
+    <% } %>
+  </form>
+
+  <p class="hint mt-2">Outbox rows are created by notifications, receipts, reminders and the test form. A row is marked <strong>sent</strong> only when an external provider confirms delivery.</p>
+</div>
+<%- include('../partials/foot') %>

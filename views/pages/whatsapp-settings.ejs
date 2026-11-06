@@ -1,0 +1,82 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <a href="/improvised-unofficial-whatsapp/">WhatsApp</a> / Settings</div>
+      <h1>WhatsApp Settings</h1>
+      <p>Choose which events queue a WhatsApp message and edit the local templates. Templates are used when a provider is eventually connected.</p>
+    </div>
+    <a class="btn" href="/improvised-unofficial-whatsapp/"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to WhatsApp</a>
+  </div>
+
+  <div class="alert alert-info">
+    Settings save locally in the <code>settings</code> table. They do not connect a provider, and no message is delivered from this page.
+  </div>
+
+  <form method="post" action="/improvised-unofficial-whatsapp-settings/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card mt-2"><div class="card-body">
+      <h2>Event triggers</h2>
+      <p class="small muted">A queued message is created when the matching workflow runs and the trigger is enabled.</p>
+      <div class="grid grid-2">
+        <% triggers.forEach(([key, label]) => { %>
+          <label class="check-line"><input type="checkbox" name="<%= key %>" value="1" <%= settings[key] ? 'checked' : '' %>> <%= label %></label>
+        <% }) %>
+      </div>
+    </div></div>
+
+    <div class="card mt-2"><div class="card-body">
+      <h2>Salutation</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="salutation">How members are addressed</label>
+          <select id="salutation" name="salutation">
+            <% salutations.forEach((value) => { %><option <%= settings.salutation === value ? 'selected' : '' %>><%= value %></option><% }) %>
+          </select>
+          <span class="hint"><code>{{name}}</code> always uses the member's first name. Salutation describes the greeting style only.</span>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="card mt-2"><div class="card-body">
+      <h2>Message templates</h2>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="birthday_template">Birthday</label>
+          <textarea id="birthday_template" name="birthday_template" rows="2"><%= settings.birthday_template %></textarea>
+        </div>
+        <div class="field full">
+          <label for="irregular_template">Irregular members</label>
+          <textarea id="irregular_template" name="irregular_template" rows="2"><%= settings.irregular_template %></textarea>
+        </div>
+        <div class="field full">
+          <label for="enquiry_template">Enquiry follow-up</label>
+          <textarea id="enquiry_template" name="enquiry_template" rows="2"><%= settings.enquiry_template %></textarea>
+        </div>
+        <div class="field full">
+          <label for="bill_template">Bill created</label>
+          <textarea id="bill_template" name="bill_template" rows="2"><%= settings.bill_template %></textarea>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="card mt-2"><div class="card-body">
+      <h2>Message suffixes</h2>
+      <p class="small muted">Appended to the matching trigger message.</p>
+      <div class="form-grid">
+        <div class="field"><label for="suffix_bill">Bill</label><input id="suffix_bill" name="suffix_bill" value="<%= settings.suffix_bill %>"></div>
+        <div class="field"><label for="suffix_before_expiry">Before expiry</label><input id="suffix_before_expiry" name="suffix_before_expiry" value="<%= settings.suffix_before_expiry %>"></div>
+        <div class="field"><label for="suffix_after_expiry">After expiry</label><input id="suffix_after_expiry" name="suffix_after_expiry" value="<%= settings.suffix_after_expiry %>"></div>
+        <div class="field"><label for="suffix_on_expiry">On expiry</label><input id="suffix_on_expiry" name="suffix_on_expiry" value="<%= settings.suffix_on_expiry %>"></div>
+        <div class="field"><label for="suffix_balance_due">Balance due</label><input id="suffix_balance_due" name="suffix_balance_due" value="<%= settings.suffix_balance_due %>"></div>
+        <div class="field"><label for="suffix_paid">Payment received</label><input id="suffix_paid" name="suffix_paid" value="<%= settings.suffix_paid %>"></div>
+      </div>
+    </div></div>
+
+    <div class="form-actions">
+      <a class="btn" href="/improvised-unofficial-whatsapp/">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save WhatsApp settings</button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

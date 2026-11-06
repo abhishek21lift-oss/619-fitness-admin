@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Trainers</div><h1>Manage Client Transformations</h1><p>Record before-and-after progress with the responsible trainer.</p></div>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Add transformation</strong>
+    <form method="post" action="/fitness-center/trainer/client-transformations/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="client_id">Member</label><select id="client_id" name="client_id" required><% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %></option><% }) %></select></div>
+      <div class="field"><label for="trainer_id">Trainer</label><select id="trainer_id" name="trainer_id"><option value="">— None —</option><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+      <div class="field"><label for="weight_before">Weight before</label><input id="weight_before" name="weight_before" placeholder="e.g. 86 kg"></div>
+      <div class="field"><label for="weight_after">Weight after</label><input id="weight_after" name="weight_after" placeholder="e.g. 74 kg"></div>
+      <div class="field grow"><label for="notes">Notes</label><input id="notes" name="notes"></div>
+      <button class="btn btn-sm btn-green" type="submit">Save</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-line-chart" aria-hidden="true"></i><p>No transformations recorded.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Trainer</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Notes</th><th scope="col">Recorded</th><th scope="col"></th></tr></thead>
+      <tbody><% rows.forEach((t) => { %>
+        <tr><td><strong><%= t.first_name %> <%= t.last_name || "" %></strong><div class="small muted"><%= t.code %></div></td><td><%= t.trainer_name || "—" %></td>
+        <td><%= t.weight_before || "—" %></td><td><%= t.weight_after || "—" %></td><td><%= t.notes || "—" %></td><td><%= date(t.created_at.slice(0,10)) %></td>
+        <td><form method="post" action="/fitness-center/trainer/client-transformations/<%= t.id %>/delete/" onsubmit="return confirm('Delete this transformation?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-red" type="submit">Delete</button></form></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,50 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Client DataBase</div>
+      <h1>Client DataBase</h1>
+      <p><%= total %> client records. Filter by status, app install or search by name, mobile, email or code.</p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="?app=1">App installed only</a>
+      <a class="btn btn-green" href="/fitness-center/customer/basic-information/">Add Member</a>
+    </div>
+  </div>
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <input type="hidden" name="app" value="<%= filters.app || '' %>">
+      <div class="field" style="min-width:260px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Search clients..."></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status"><option value="">All statuses</option><% ["active", "inactive", "enquiry", "frozen", "expired"].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      <button class="btn btn-sm" type="submit">Apply</button>
+    </div>
+    <span class="small muted">Page <%= page %></span>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col">Mobile</th><th scope="col">Email</th><th scope="col">City</th><th scope="col">Source</th><th scope="col">App</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <% rows.forEach((c) => { %>
+          <tr>
+            <td><div class="name-cell"><span class="avatar"><%= initials(c.first_name + " " + (c.last_name || "")) %></span><span><strong><%= c.first_name %> <%= c.last_name || "" %></strong><span><%= c.gender || "" %><%= c.dob ? " · " + date(c.dob) : "" %></span></span></div></td>
+            <td><%= c.code %></td><td><%= c.phone %></td><td><%= c.email || "—" %></td><td><%= c.city || "—" %></td><td><%= c.source_promo || "—" %></td>
+            <td><% if (c.app_installed) { %><span class="badge badge-purple">Installed</span><% } else { %><span class="badge badge-gray">No</span><% } %></td>
+            <td><%- statusBadge(c.status) %></td>
+            <td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= c.id %>/">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!rows.length) { %><div class="empty"><i class="fa fa-database" aria-hidden="true"></i><p>No records match.</p></div><% } %>
+  <div class="pagination">
+    <span><%= total %> total</span>
+    <div class="pages">
+      <% const pages = Math.max(1, Math.ceil(total / limit)); const qs = new URLSearchParams(filters); %>
+      <% for (let p = Math.max(1, page - 2); p <= Math.min(pages, page + 2); p += 1) { qs.set("page", p); %>
+        <a class="<%= p === page ? 'current' : '' %>" href="?<%= qs.toString() %>"><%= p %></a>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

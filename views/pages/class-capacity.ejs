@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Classes Capacity Info</h1><p>Occupancy per class session between <%= date(from) %> and <%= date(to) %>.</p></div>
+    <form class="inline-form" method="get">
+      <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+    </form>
+  </div>
+  <% if (!sessions.length) { %>
+    <div class="empty"><i class="fa fa-calendar" aria-hidden="true"></i><p>No sessions in this range.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Batch</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Room</th><th scope="col">Booked</th><th scope="col">Waiting</th><th scope="col">Capacity</th><th scope="col">Occupancy</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody><% sessions.forEach((s) => { const pct = s.capacity ? Math.round((s.booked / s.capacity) * 100) : 0; %>
+        <tr>
+          <td><strong><%= s.batch_name %></strong></td><td><%= date(s.date) %></td><td><%= time12(s.start_time) %>–<%= time12(s.end_time) %></td><td><%= s.room || "—" %></td>
+          <td><%= s.booked %></td><td><%= s.waiting %></td><td><%= s.capacity || "—" %></td>
+          <td><% if (s.capacity) { %><span class="badge <%= pct >= 100 ? 'badge-red' : pct >= 80 ? 'badge-orange' : 'badge-green' %>"><%= pct %>%</span><% } else { %>—<% } %></td>
+          <td><%- statusBadge(s.status) %></td>
+          <td><a class="btn btn-xs" href="/fitness-center/class/customer-list/0/?session=<%= s.id %>">Bookings</a></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

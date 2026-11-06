@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Referrals</div><h1>Client Referrals</h1><p>Every member who joined through another member, a staff member or a third party.</p></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-share-alt" aria-hidden="true"></i><p>No referrals recorded yet. Referral details are captured on the member form.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Referred member</th><th scope="col">Referrer</th><th scope="col">Referral type</th><th scope="col">Joined</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <% rows.forEach((r) => { %>
+          <tr>
+            <td><div class="name-cell"><span class="avatar"><%= initials(r.first_name + " " + (r.last_name || "")) %></span><span><strong><%= r.first_name %> <%= r.last_name || "" %></strong><span><%= r.phone %></span></span></div></td>
+            <td><%= r.referrer_code ? `${r.referrer_first} ${r.referrer_last || ""} (${r.referrer_code})` : (r.referral_name || "—") %></td>
+            <td><%= r.referral_type || "—" %></td>
+            <td><%= date(r.created_at.slice(0,10)) %></td>
+            <td><%- statusBadge(r.status) %></td>
+            <td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= r.id %>/">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

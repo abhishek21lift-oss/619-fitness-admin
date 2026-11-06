@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Session Requests &amp; Feedbacks</h1><p>Personal-training session requests and trainer feedback.</p></div>
+    <a class="btn" href="/merchant/fitness-center/customers/class-feedback-listing/">Class feedback</a>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Record session feedback</strong>
+    <form method="post" action="/merchant/fitness-center/customers/trainer-session-feedback/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="trainer_id">Trainer</label><select id="trainer_id" name="trainer_id" required><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+      <div class="field"><label for="client_id">Member</label><select id="client_id" name="client_id" required><% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %></option><% }) %></select></div>
+      <div class="field"><label for="rating">Rating</label><select id="rating" name="rating"><% [5,4,3,2,1].forEach((r) => { %><option value="<%= r %>"><%= r %> / 5</option><% }) %></select></div>
+      <div class="field grow"><label for="comments">Comments</label><input id="comments" name="comments"></div>
+      <button class="btn btn-sm btn-green" type="submit">Save</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-comments-o" aria-hidden="true"></i><p>No session requests or feedback yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Trainer</th><th scope="col">Rating</th><th scope="col">Comments</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody><% rows.forEach((f) => { %>
+        <tr><td><strong><%= f.first_name %> <%= f.last_name || "" %></strong></td><td><%= f.trainer_name || "—" %></td><td><span class="badge badge-orange"><%= f.rating %> / 5</span></td>
+        <td><%= f.comments || "—" %></td><td><%- statusBadge(f.status) %></td>
+        <td><% if (f.status === 'open') { %><form method="post" action="/merchant/fitness-center/customers/trainer-session-feedback/<%= f.id %>/status/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="closed"><button class="btn btn-xs btn-green" type="submit">Close</button></form><% } else { %>—<% } %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

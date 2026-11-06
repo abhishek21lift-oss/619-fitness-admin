@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Daily Booking Appointment</h1><p>Appointments and classes for <%= date(day) %>.</p></div>
+    <form class="inline-form" method="get"><div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="<%= day %>"></div><button class="btn btn-sm btn-blue" type="submit">Load</button></form>
+  </div>
+  <div class="card mb-2">
+    <div class="card-header"><h2>Appointments</h2><a class="btn btn-sm" href="/book-appoinment/?date=<%= day %>">Manage appointments</a></div>
+    <div class="card-body">
+      <% if (!appointments.length) { %><p class="muted">No appointments booked for this day.</p><% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Time</th><th scope="col">Member</th><th scope="col">Purpose</th><th scope="col">Staff</th><th scope="col">Status</th></tr></thead>
+          <tbody><% appointments.forEach((a) => { %><tr><td><%= time12(a.start_time) %>–<%= time12(a.end_time) %></td><td><%= a.first_name ? a.first_name + " " + (a.last_name || "") : "Walk-in" %><div class="small muted"><%= a.phone || "" %></div></td><td><%= a.purpose %></td><td><%= a.staff_name || "—" %></td><td><%- statusBadge(a.status) %></td></tr><% }) %></tbody>
+        </table></div>
+      <% } %>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Classes</h2><a class="btn btn-sm" href="/merchant/fitness-center/customers/day-classes/">Calendar</a></div>
+    <div class="card-body">
+      <% if (!sessions.length) { %><p class="muted">No classes scheduled for this day.</p><% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Time</th><th scope="col">Batch</th><th scope="col">Trainer</th><th scope="col">Booked</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+          <tbody><% sessions.forEach((s) => { %><tr><td><%= time12(s.start_time) %>–<%= time12(s.end_time) %></td><td><%= s.batch_name %></td><td><%= s.trainer_name || "—" %></td><td><%= s.booked %><%= s.capacity ? "/" + s.capacity : "" %></td><td><%- statusBadge(s.status) %></td><td><a class="btn btn-xs" href="/fitness-center/class/customer-list/0/?session=<%= s.id %>">Bookings</a></td></tr><% }) %></tbody>
+        </table></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

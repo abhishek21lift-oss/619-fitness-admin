@@ -1,0 +1,56 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Class Bookings</h1><p><%= selected ? `Booking list for ${selected.batch_name} on ${date(selected.date)}.` : "Choose a class session to see its bookings." %></p></div>
+    <a class="btn" href="/fitness-center/class/customer-class-bookings/">Waiting list</a>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field" style="min-width:260px"><label class="sr-only" for="session">Session</label>
+        <select id="session" name="session" onchange="this.form.submit()">
+          <% sessions.forEach((s) => { %><option value="<%= s.id %>" <%= selected && selected.id === s.id ? 'selected' : '' %>><%= date(s.date) %> · <%= s.batch_name %> · <%= time12(s.start_time) %></option><% }) %>
+        </select>
+      </div>
+      <button class="btn btn-sm" type="submit">Load</button>
+    </div>
+  </form>
+
+  <% if (selected) { %>
+    <div class="card mb-2"><div class="card-body">
+      <div class="flex"><span class="grow">
+        <strong><%= selected.batch_name %></strong>
+        <div class="small muted"><%= date(selected.date) %> · <%= time12(selected.start_time) %>–<%= time12(selected.end_time) %> · <%= selected.trainer_name || "Unassigned" %> · <%= selected.booked %><%= selected.capacity ? "/" + selected.capacity : "" %> booked</div>
+      </span><%- statusBadge(selected.status) %></div>
+      <form method="post" action="/fitness-center/class/session/<%= selected.id %>/book/" class="inline-form mt-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field grow"><label for="client_id">Add member</label><select id="client_id" name="client_id" required><% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %> · <%= c.phone %></option><% }) %></select></div>
+        <button class="btn btn-sm btn-green" type="submit">Book member</button>
+      </form>
+    </div></div>
+
+    <% if (!bookings.length) { %>
+      <div class="empty"><i class="fa fa-ticket" aria-hidden="true"></i><p>No bookings for this class yet.</p></div>
+    <% } else { %>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col">Mobile</th><th scope="col">Booked at</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody><% bookings.forEach((b) => { %>
+          <tr>
+            <td><strong><%= b.first_name %> <%= b.last_name || "" %></strong></td><td><%= b.code %></td><td><%= b.phone %></td>
+            <td><%= dateTime(b.booked_at) %></td><td><%- statusBadge(b.status) %></td>
+            <td><div class="actions">
+              <% [["attended","Attend"],["no_show","No show"],["cancelled","Cancel"],["waiting","Waitlist"]].forEach(([status, label]) => { %>
+                <form method="post" action="/fitness-center/class/booking/<%= b.id %>/status/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="btn btn-xs" type="submit"><%= label %></button></form>
+              <% }) %>
+            </div></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+    <% } %>
+  <% } else { %>
+    <div class="empty"><i class="fa fa-calendar" aria-hidden="true"></i><p>No sessions available in this range. Schedule a class from the calendar. <a href="/merchant/fitness-center/customers/day-classes/">Open calendar</a></p></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

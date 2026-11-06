@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Notification &amp; WhatsApp / Email</div>
+      <h1>Email Manager</h1>
+      <p>Store SMTP details for a future provider and inspect queued email. No SMTP connection is made in this build.</p>
+    </div>
+    <div class="action-grid">
+      <% if (typeof backPath !== 'undefined' && backPath) { %><a class="btn" href="<%= backPath %>">Back</a><% } %>
+      <a class="btn" href="/send-notification/"><i class="fa fa-bell" aria-hidden="true"></i> Send notification</a>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>Nothing is emailed.</strong> Email rows are stored in the local outbox with status <strong>queued</strong>. The password field is intentionally not stored; put SMTP secrets in the server environment.
+  </div>
+
+  <div class="grid grid-2 mt-2">
+    <form method="post" action="<%= typeof actionPath !== 'undefined' ? actionPath : '/merchant/fitness-center/customers/customer-message-listing/' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="card"><div class="card-body">
+        <h2>SMTP settings</h2>
+        <div class="form-grid">
+          <div class="field"><label for="hostname">Hostname</label><input id="hostname" name="hostname" value="<%= settings.hostname %>" placeholder="smtp.example.com"></div>
+          <div class="field"><label for="port">Port</label><input id="port" name="port" type="number" min="1" max="65535" value="<%= settings.port %>"></div>
+          <div class="field"><label for="security">Security</label><select id="security" name="security"><% ["TLS (587)","SSL (465)"].forEach((value) => { %><option <%= settings.security === value ? 'selected' : '' %>><%= value %></option><% }) %></select></div>
+          <div class="field"><label for="username">Username</label><input id="username" name="username" value="<%= settings.username %>" autocomplete="off"></div>
+          <div class="field"><label for="sender_name">Sender name</label><input id="sender_name" name="sender_name" value="<%= settings.sender_name %>" placeholder="619 Fitness Studio"></div>
+          <div class="field"><label for="sender_email">Sender email</label><input id="sender_email" name="sender_email" type="email" value="<%= settings.sender_email %>"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save email settings</button></div>
+      </div></div>
+    </form>
+
+    <form method="post" action="<%= typeof actionPath !== 'undefined' ? actionPath : '/merchant/fitness-center/customers/customer-message-listing/' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="action" value="test">
+      <div class="card"><div class="card-body">
+        <h2>Test email</h2>
+        <p class="small muted">Adds a test row to the local outbox. It is not sent.</p>
+        <div class="field"><label for="test_email">Recipient email <span class="req">*</span></label><input id="test_email" name="test_email" type="email" required placeholder="you@example.com"></div>
+        <button class="btn btn-blue btn-sm" type="submit">Queue test email</button>
+      </div></div>
+    </form>
+  </div>
+
+  <div class="section-title mt-3"><h2>Email outbox</h2><span class="small muted"><%= rows.length %> row<%= rows.length === 1 ? '' : 's' %></span></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-envelope-o" aria-hidden="true"></i><p>No email queued yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Created</th><th scope="col">Recipient</th><th scope="col">Subject</th><th scope="col">Message</th><th scope="col">Status</th></tr></thead>
+      <tbody><% rows.forEach((row) => { %>
+        <tr>
+          <td><%= dateTime(row.created_at) %></td>
+          <td><%= row.recipient || '—' %></td>
+          <td><%= row.subject || '—' %></td>
+          <td class="grow"><%= row.body %></td>
+          <td><%- statusBadge(row.status) %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

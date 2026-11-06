@@ -1,0 +1,67 @@
+<details class="row-actions">
+  <summary class="btn btn-xs">Manage</summary>
+  <div class="popover">
+    <div class="popover-title">Subscription <%= s.code %></div>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/payment/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Make payment</strong>
+      <input name="amount" type="number" step="0.01" min="0.01" max="<%= (s.balance_paise / 100).toFixed(2) %>" placeholder="Amount ₹" required>
+      <select name="mode"><% ["Cash", "UPI", "Credit Card", "Debit Card", "NEFT", "Cheque"].forEach((m) => { %><option><%= m %></option><% }) %></select>
+      <input name="paid_at" type="date" value="<%= today %>">
+      <input name="notes" placeholder="Note (optional)">
+      <button class="btn btn-xs btn-green" type="submit">Record payment</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/freeze/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Freeze</strong>
+      <input name="from_date" type="date" required value="<%= today %>">
+      <input name="to_date" type="date" required>
+      <input name="fee" type="number" step="0.01" min="0" placeholder="Freeze fee ₹">
+      <input name="reason" placeholder="Reason">
+      <button class="btn btn-xs btn-blue" type="submit">Freeze</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/extend/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Extend</strong>
+      <input name="days" type="number" min="1" placeholder="Days" required>
+      <input name="amount" type="number" step="0.01" min="0" placeholder="Amount ₹">
+      <input name="reason" placeholder="Reason">
+      <button class="btn btn-xs btn-blue" type="submit">Extend</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/change/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Upgrade / downgrade</strong>
+      <select name="new_plan_id" required><% plans.forEach((p) => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select>
+      <select name="change_type"><option value="upgrade">Upgrade</option><option value="downgrade">Downgrade</option></select>
+      <input name="amount" type="number" step="0.01" min="0" placeholder="Price difference ₹">
+      <input name="end_date" type="date" aria-label="New end date">
+      <input name="reason" placeholder="Reason">
+      <button class="btn btn-xs btn-purple" type="submit">Apply change</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/transfer/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Transfer</strong>
+      <input name="target_code" list="clientCodes" placeholder="Target member code" required>
+      <input name="fee" type="number" step="0.01" min="0" placeholder="Transfer fee ₹">
+      <input name="reason" placeholder="Reason">
+      <button class="btn btn-xs btn-orange" type="submit">Transfer</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/cancel/" class="mini-form" onsubmit="return confirm('Cancel this subscription?')">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Cancel</strong>
+      <input name="refund" type="number" step="0.01" min="0" placeholder="Refund ₹">
+      <input name="reason" placeholder="Reason" required>
+      <button class="btn btn-xs btn-red" type="submit">Cancel subscription</button>
+    </form>
+    <form method="post" action="/fitness-center/customer/Customer-<%= client.id %>/subscription/<%= s.id %>/renew/" class="mini-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <strong>Renew</strong>
+      <select name="plan_id" required><% plans.forEach((p) => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select>
+      <input name="start_date" type="date" required value="<%= s.end_date > today ? s.end_date : today %>">
+      <input name="selling_price" type="number" step="0.01" min="0" placeholder="Selling price ₹">
+      <input name="received_amount" type="number" step="0.01" min="0" placeholder="Received ₹">
+      <select name="payment_mode"><% ["Cash", "UPI", "Credit Card", "Debit Card", "NEFT"].forEach((m) => { %><option><%= m %></option><% }) %></select>
+      <button class="btn btn-xs btn-green" type="submit">Renew</button>
+    </form>
+  </div>
+</details>

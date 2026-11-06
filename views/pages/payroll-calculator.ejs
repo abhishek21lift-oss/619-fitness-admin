@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1>Payroll Calculator</h1><p>Calculate one payroll entry. Collections attributed to the staff member are shown as a reference, not added automatically.</p></div>
+    <a class="btn" href="/fitness-center/staff/payroll-register/?month=<%= month %>">Payroll register</a>
+  </div>
+  <form class="inline-form mb-2" method="get">
+    <div class="field"><label for="month">Month</label><input id="month" name="month" type="month" value="<%= month %>"></div>
+    <div class="field"><label for="user">Staff</label><select id="user" name="user" onchange="this.form.submit()"><% staff.forEach((s) => { %><option value="<%= s.id %>" <%= user && user.id === s.id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+    <button class="btn btn-sm" type="submit">Load</button>
+  </form>
+  <% if (!user) { %><div class="empty"><p>No active staff.</p></div><% } else { %>
+    <div class="grid grid-2">
+      <div class="card"><div class="card-body">
+        <dl class="kv">
+          <dt>Staff</dt><dd><%= user.name %> · <%= user.role %></dd>
+          <dt>Default salary</dt><dd><%= money(user.salary_paise) %> / <%= user.salary_period %></dd>
+          <dt>Collections traced</dt><dd><%= money(achieved) %></dd>
+          <dt>Target</dt><dd><%= target ? money(target.target_paise) : "—" %></dd>
+        </dl>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <form method="post" action="/fitness-center/staff/payroll-sales/">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="month" value="<%= month %>"><input type="hidden" name="user_id" value="<%= user.id %>">
+          <div class="form-grid">
+            <div class="field"><label for="base">Base (₹)</label><input id="base" name="base" type="number" step="0.01" min="0" required value="<%= existing ? (existing.base_paise / 100).toFixed(2) : (user.salary_paise / 100).toFixed(2) %>"></div>
+            <div class="field"><label for="incentives">Incentives (₹)</label><input id="incentives" name="incentives" type="number" step="0.01" min="0" value="<%= existing ? (existing.incentives_paise / 100).toFixed(2) : '0' %>"></div>
+            <div class="field"><label for="deductions">Deductions (₹)</label><input id="deductions" name="deductions" type="number" step="0.01" min="0" value="<%= existing ? (existing.deductions_paise / 100).toFixed(2) : '0' %>"></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save payroll entry</button></div>
+          </div>
+        </form>
+      </div></div>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

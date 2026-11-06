@@ -1,0 +1,218 @@
+<%- include('../partials/head') %>
+<div class="branch-banner mb-2">
+  <i class="fa fa-map-marker" aria-hidden="true"></i>
+  <span><span>Fitness Centre</span><strong><%= branch.name %></strong></span>
+  <span class="grow"></span>
+  <span class="small"><%= date(from) %><%= from !== to ? " – " + date(to) : "" %></span>
+</div>
+
+<div class="quick-actions no-print">
+  <a class="btn btn-green" href="/merchant/fitness-center/customers/enquiry-form/"><i class="fa fa-plus" aria-hidden="true"></i> Add Enquiry</a>
+  <a class="btn btn-blue" href="/fitness-center/customer/quick-add-customer-subscription/"><i class="fa fa-bolt" aria-hidden="true"></i> Quick Billing</a>
+  <a class="btn btn-orange" href="/merchant/fitness-center/customers/payments/"><i class="fa fa-file-text-o" aria-hidden="true"></i> Receipts</a>
+  <a class="btn btn-purple" href="/merchant/fitness-center/customers/follow-up-list/?tab=due"><i class="fa fa-phone" aria-hidden="true"></i> Quick Follow Up</a>
+  <a class="btn btn-pink" href="/fitness-center/qr-code-links/"><i class="fa fa-qrcode" aria-hidden="true"></i> QR Codes &amp; Links</a>
+  <a class="btn btn-dark" href="/fitness-center/customer-basic/basic-information/"><i class="fa fa-user-plus" aria-hidden="true"></i> Add Quick Member</a>
+</div>
+
+<div class="action-grid mb-3 no-print">
+  <a class="btn btn-sm btn-orange" href="/merchant/fitness-center/customers/irregular-members/">Irregular Members</a>
+  <a class="btn btn-sm btn-orange" href="/fitness-center/account/balance-due-register/">Balance Due Register</a>
+  <a class="btn btn-sm btn-orange" href="/merchant/fitness-center/expiring-subscriptions/">Upcoming Renewals</a>
+  <a class="btn btn-sm btn-orange" href="/fitness-center/account/expired-subscriptions/">Expired Membership Register</a>
+  <a class="btn btn-sm btn-orange" href="/fitness-center/account/pending-renewals/">Pending Renewals (&gt;7 days)</a>
+</div>
+
+<div class="date-tabs no-print" role="tablist" aria-label="Date range">
+  <a class="<%= preset === 'today' ? 'active' : '' %>" href="?range=today">Today</a>
+  <a class="<%= preset === '7' ? 'active' : '' %>" href="?range=7">7 Days</a>
+  <a class="<%= preset === '30' ? 'active' : '' %>" href="?range=30">30 Days</a>
+  <a class="<%= preset === '90' ? 'active' : '' %>" href="?range=90">90 Days</a>
+  <a class="<%= preset === 'month' ? 'active' : '' %>" href="?range=month">This Month</a>
+  <button type="button" data-range-toggle aria-expanded="false">Custom</button>
+  <form class="custom-date <%= preset === 'custom' ? 'show' : '' %>" id="customRange" method="get">
+    <input type="hidden" name="range" value="custom">
+    <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+    <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+    <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+  </form>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat-card">
+    <div class="stat-label">Today's Sale</div>
+    <div class="stat-value"><%= money(stats.collected) %></div>
+    <a class="stat-link" href="/merchant/fitness-center/customers/payments/">View More</a>
+    <span class="stat-icon green"><i class="fa fa-inr" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Collected Payments</div>
+    <div class="stat-value green"><%= money(stats.collected) %></div>
+    <a class="stat-link" href="/fitness-center/account/collection-report/">View More</a>
+    <span class="stat-icon green"><i class="fa fa-money" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Pending Payments</div>
+    <div class="stat-value red"><%= money(stats.pendingPayments) %></div>
+    <a class="stat-link" href="/fitness-center/account/balance-due-register/">View More</a>
+    <span class="stat-icon red"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">New Clients</div>
+    <div class="stat-value"><%= stats.newClients %></div>
+    <a class="stat-link" href="/merchant/fitness-centers/customers/">View More</a>
+    <span class="stat-icon blue"><i class="fa fa-user-plus" aria-hidden="true"></i></span>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat-card">
+    <div class="stat-label">Renewals</div>
+    <div class="stat-value"><%= stats.renewals %></div>
+    <a class="stat-link" href="/fitness-center/account/subscription-register/">View More</a>
+    <span class="stat-icon orange"><i class="fa fa-refresh" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Upgrade / Downgrade</div>
+    <div class="stat-value"><%= stats.upgrades %></div>
+    <a class="stat-link" href="/fitness-center/account/upgrade-register/">View More</a>
+    <span class="stat-icon purple"><i class="fa fa-level-up" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Check-ins</div>
+    <div class="stat-value"><%= stats.checkins %></div>
+    <a class="stat-link" href="/fitness-center/traffic/">View More</a>
+    <span class="stat-icon green"><i class="fa fa-check-square-o" aria-hidden="true"></i></span>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-label">Subscriptions About to Expire</div>
+    <div class="stat-value red"><%= stats.expiring %></div>
+    <a class="stat-link" href="/merchant/fitness-center/expiring-subscriptions/">View More</a>
+    <span class="stat-icon red"><i class="fa fa-clock-o" aria-hidden="true"></i></span>
+  </div>
+</div>
+
+<div class="grid grid-3 mb-2">
+  <div class="card stat-card compact">
+    <span class="stat-icon blue"><i class="fa fa-users" aria-hidden="true"></i></span>
+    <div class="stat-value"><%= stats.totalClients %></div>
+    <div class="stat-label">Total Clients</div>
+  </div>
+  <div class="card stat-card compact">
+    <span class="stat-icon green"><i class="fa fa-heartbeat" aria-hidden="true"></i></span>
+    <div class="stat-value"><%= stats.activeClients %></div>
+    <div class="stat-label">Active Clients</div>
+  </div>
+  <div class="card stat-card compact">
+    <span class="stat-icon red"><i class="fa fa-user-times" aria-hidden="true"></i></span>
+    <div class="stat-value"><%= stats.inactiveClients %></div>
+    <div class="stat-label">Inactive Clients</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h2>Summary</h2><span class="pill">Live</span></div>
+    <div class="card-body">
+      <ul class="summary-list">
+        <li><a href="/merchant/fitness-center/customers/follow-up-list/">Follow-ups due</a><span class="count"><%= stats.openFollowups %></span></li>
+        <li><a href="/book-appoinment/">Appointments</a><span class="count"><%= stats.appointments %></span></li>
+        <li><a href="/fitness-center/class-bookings/">Classes</a><span class="count"><%= stats.classes %></span></li>
+        <li><a href="/fitness-center/account/expired-subscriptions/">Expired subscriptions</a><span class="count"><%= stats.expiredSubscriptions %></span></li>
+        <li><a href="/merchant/fitness-center/expiring-subscriptions/">Subscriptions about to expire</a><span class="count"><%= stats.expiring %></span></li>
+        <li><a href="/fitness-center/account/personal-training-register/">Active PT sessions</a><span class="count"><%= stats.activePt %></span></li>
+        <li><a href="/fitness-center/account/personal-training-register/">Expired PT sessions</a><span class="count"><%= stats.expiredPt %></span></li>
+        <li><a href="/fitness-center/account/pending-renewals/">Pending renewals</a><span class="count"><%= stats.pendingRenewals %></span></li>
+        <li><a href="/merchant/fitness-center/client-database/?app=1">Live app installs</a><span class="count"><%= stats.liveInstalls %></span></li>
+        <li><a href="/merchant/fitness-center/birthdays/">Birthdays today</a><span class="count"><%= stats.birthdays %></span></li>
+        <li><a href="/merchant/fitness-center/client-anniversaries/">Anniversaries today</a><span class="count"><%= stats.anniversaries %></span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Enquiries</h2><a class="btn btn-sm" href="/merchant/fitness-center/customers/enquiry-list/">All enquiries</a></div>
+    <div class="card-body">
+      <ul class="summary-list">
+        <li><a href="/merchant/fitness-center/customers/enquiry-list/">Total enquiries</a><span class="count"><%= stats.totalEnquiries %></span></li>
+        <li><a href="/merchant/fitness-center/customers/enquiry-list/?status=open">Open enquiries</a><span class="count"><%= stats.openEnquiries %></span></li>
+        <li><a href="/merchant/fitness-center/customers/enquiry-list/?status=converted">Converted</a><span class="count"><%= stats.convertedEnquiries %></span></li>
+        <li><a href="/merchant/fitness-center/customers/enquiry-list/?status=lost">Lost</a><span class="count"><%= stats.lostEnquiries %></span></li>
+      </ul>
+      <div class="mt-3">
+        <div class="small muted mb-1">Conversion rate</div>
+        <div class="flex"><span class="grow"><span class="badge badge-green"><%= percent(stats.convertedEnquiries, stats.totalEnquiries) %>%</span></span><a class="small" href="/fitness-center/enquiry-conversion-report/">Enquiry conversion report</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-3">
+  <div class="card">
+    <div class="card-header"><h2>Upcoming Renewals</h2><a class="btn btn-sm" href="/merchant/fitness-center/expiring-subscriptions/">View all</a></div>
+    <div class="card-body">
+      <% if (!expiring.length) { %><div class="empty"><p>No subscriptions expiring soon.</p></div><% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Ends</th><th scope="col"></th></tr></thead>
+          <tbody>
+            <% expiring.forEach((s) => { %>
+              <tr>
+                <td><div class="name-cell"><span class="avatar"><%= initials(s.first_name + " " + (s.last_name || "")) %></span><span><strong><%= s.first_name %> <%= s.last_name || "" %></strong><span><%= s.phone %></span></span></div></td>
+                <td><%= s.plan_name %></td>
+                <td><%= date(s.end_date) %></td>
+                <td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= s.client_id %>/?tab=subscriptions">Open</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Follow-ups</h2><a class="btn btn-sm" href="/merchant/fitness-center/customers/follow-up-list/">View all</a></div>
+    <div class="card-body">
+      <% if (!followups.length) { %><div class="empty"><p>No open follow-ups.</p></div><% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Member</th><th scope="col">Due</th><th scope="col">Type</th><th scope="col"></th></tr></thead>
+          <tbody>
+            <% followups.forEach((f) => { %>
+              <tr>
+                <td><div class="name-cell"><span class="avatar"><%= initials(f.first_name + " " + (f.last_name || "")) %></span><span><strong><%= f.first_name %> <%= f.last_name || "" %></strong><span><%= f.phone %></span></span></div></td>
+                <td><%= date(f.due_date) %><%= f.due_date < from ? ' ' : '' %><% if (f.due_date < from) { %><span class="badge badge-red">overdue</span><% } %></td>
+                <td><%= f.type %></td>
+                <td><a class="btn btn-xs" href="/merchant/fitness-center/customers/follow-up-list/?client=<%= f.client_id %>">Open</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-3">
+  <div class="card">
+    <div class="card-header"><h2>Recent Receipts</h2><a class="btn btn-sm" href="/merchant/fitness-center/customers/payments/">All receipts</a></div>
+    <div class="card-body">
+      <% if (!recentPayments.length) { %><div class="empty"><p>No payments recorded yet.</p></div><% } else { %>
+        <ul class="summary-list">
+          <% recentPayments.forEach((p) => { %>
+            <li><span><strong><%= p.receipt_no %></strong> · <%= p.first_name %> <%= p.last_name || "" %> <span class="small muted"><%= date(p.paid_at) %> · <%= p.mode %></span></span><span class="count"><%= money(p.amount_paise) %></span></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Upcoming Classes</h2><a class="btn btn-sm" href="/fitness-center/class-calendar/">Calendar</a></div>
+    <div class="card-body">
+      <% if (!classes.length) { %><div class="empty"><p>No classes scheduled.</p></div><% } else { %>
+        <ul class="summary-list">
+          <% classes.forEach((c) => { %>
+            <li><span><strong><%= c.batch_name %></strong> <span class="small muted"><%= date(c.date) %> · <%= time12(c.start_time) %>–<%= time12(c.end_time) %> · <%= c.trainer_name || "Unassigned" %></span></span><%- statusBadge(c.status) %></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

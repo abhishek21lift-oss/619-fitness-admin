@@ -1,0 +1,48 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Attendance Reports</div><h1>Staff &amp; Trainer Attendance</h1><p>Monthly attendance register for the team. Marking is recorded per staff member and date.</p></div>
+    <form class="inline-form" method="get">
+      <div class="field"><label for="month">Month</label><input id="month" name="month" type="month" value="<%= month %>"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Load</button>
+    </form>
+  </div>
+
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Mark attendance for <%= date(today) %></strong>
+    <form method="post" action="/gym-members-report-data/mark/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="markDate">Date</label><input id="markDate" name="date" type="date" value="<%= today %>" required></div>
+      <div class="field"><label for="markStatus">Status</label><select id="markStatus" name="status"><option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave</option><option value="half_day">Half day</option></select></div>
+      <div class="field grow"><label>Staff</label>
+        <div class="check-row"><% users.forEach((u) => { %><label><input type="checkbox" name="user_ids" value="<%= u.id %>"> <%= u.name %></label><% }) %></div>
+      </div>
+      <button class="btn btn-sm btn-green" type="submit">Save attendance</button>
+    </form>
+  </div></div>
+
+  <div class="grid grid-3 mb-2">
+    <% summary.forEach((s) => { %>
+      <div class="card"><div class="card-body">
+        <div class="flex"><span class="grow"><strong><%= s.name %></strong><div class="small muted"><%= s.designation || s.role %></div></span><span class="avatar"><%= initials(s.name) %></span></div>
+        <div class="action-grid mt-2">
+          <span class="badge badge-green"><%= s.present %> present</span>
+          <span class="badge badge-red"><%= s.absent %> absent</span>
+          <span class="badge badge-orange"><%= s.leave %> leave</span>
+          <span class="badge badge-blue"><%= s.half_day %> half day</span>
+        </div>
+      </div></div>
+    <% }) %>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-calendar-o" aria-hidden="true"></i><p>No attendance recorded for this month. Use the form above to mark a day.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Staff</th><th scope="col">Role</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Status</th></tr></thead>
+      <tbody><% rows.forEach((r) => { %><tr><td><%= date(r.date) %></td><td><%= r.name %></td><td><%= r.designation || r.role %></td><td><%= r.checkin_at ? dateTime(r.checkin_at) : "—" %></td><td><%= r.checkout_at ? dateTime(r.checkout_at) : "—" %></td><td><%- statusBadge(r.status) %></td></tr><% }) %></tbody>
+    </table></div>
+  <% } %>
+  <p class="hint mt-2"><%= daysInMonth %> days in <%= month %>. Staff attendance is independent of member check-ins and has no biometric integration.</p>
+</div>
+<%- include('../partials/foot') %>

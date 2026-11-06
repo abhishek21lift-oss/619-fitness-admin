@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Tutorial &amp; Help</div>
+      <h1>Admin Dashboard FAQ's</h1>
+      <p>Common questions about this build and how its data behaves.</p>
+    </div>
+    <a class="btn" href="/all_tutorial_videos/">Tutorial videos</a>
+  </div>
+
+  <div class="faq-list">
+    <% faq.forEach(([question, answer], index) => { %>
+      <details class="card faq-item"<%= index === 0 ? ' open' : '' %>>
+        <summary><span><%= question %></span><i class="fa fa-chevron-down" aria-hidden="true"></i></summary>
+        <div class="card-body"><p><%= answer %></p></div>
+      </details>
+    <% }) %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

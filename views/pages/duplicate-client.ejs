@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/merchant/fitness-centers/customers/">Members</a> / Duplicate</div><h1>Member already exists</h1><p>A member with mobile number <%= phone %> is already registered.</p></div>
+  </div>
+  <div class="alert alert-warning">
+    <strong><%= existing.first_name %> <%= existing.last_name || "" %> (<%= existing.code %>)</strong> already uses this number. Open the existing profile to edit it, sell a membership or check them in.
+  </div>
+  <div class="action-grid mt-2">
+    <a class="btn btn-blue" href="/fitness-center/customer/Customer-<%= existing.id %>/">Open existing member</a>
+    <a class="btn" href="javascript:history.back()">Go back</a>
+  </div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Attendance Reports</div><h1>Batchwise Attendance List</h1><p>Check-ins attributed to a batch between <%= date(from) %> and <%= date(to) %>.</p></div>
+    <form class="inline-form" method="get">
+      <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+    </form>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-users" aria-hidden="true"></i><p>No batches configured.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Batch</th><th scope="col">Members</th><th scope="col">Check-ins</th><th scope="col">Unique visitors</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((r) => { %>
+        <tr><td><strong><%= r.name %></strong></td><td><%= r.members %></td><td><%= r.checkins %></td><td><%= r.unique_visitors %></td>
+        <td><a class="btn btn-xs" href="/fitness-center/batch/<%= r.id %>/members/">Members</a></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+  <p class="hint mt-2">Batch attendance uses the batch selected during check-in. Member profile check-ins without a batch are not counted here.</p>
+</div>
+<%- include('../partials/foot') %>

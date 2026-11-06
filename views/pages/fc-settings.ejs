@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Fitness Center</div><h1>Fitness Center Settings</h1><p>Control what the app and staff can use. Saved settings apply to this branch.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="/fitness-centers/biometric-manager/">Biometric manager</a>
+      <a class="btn" href="/fitness-center/overall/settings/">Invoice settings</a>
+    </div>
+  </div>
+  <form method="post" action="/fitness-center/app/settings/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Operations &amp; messages</h2></div>
+      <div class="form-grid">
+        <% [['send_message_on_enquiry','Send message on enquiry'],['send_message_on_expiry','Send message on expiry'],['send_message_on_birthday','Send message on birthday'],['email_on_bill_generation','Email on bill generation']].forEach(([key,label]) => { %>
+          <label class="check-line"><input type="checkbox" name="<%= key %>" value="1" <%= settings[key] ? 'checked' : '' %>> <%= label %></label>
+        <% }) %>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>App permissions</h2></div>
+      <div class="form-grid">
+        <% [['show_live_traffic','Show live gym traffic'],['allow_diet_plan','Allow diet plan'],['allow_workout_plan','Allow workout plan'],['allow_personal_training','Allow personal training'],['allow_qr_tab','Allow QR tab'],['allow_recipes','Allow recipes'],['show_batch_info','Show batch information'],['show_appointments','Show appointments'],['allow_freezing','Allow membership freezing']].forEach(([key,label]) => { %>
+          <label class="check-line"><input type="checkbox" name="<%= key %>" value="1" <%= settings[key] ? 'checked' : '' %>> <%= label %></label>
+        <% }) %>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">3</span><h2>Biometric</h2></div>
+      <div class="form-grid">
+        <label class="check-line"><input type="checkbox" name="has_biometric" value="1" <%= settings.has_biometric ? 'checked' : '' %>> Biometric attendance enabled</label>
+        <div class="field"><label for="essl_server">Device server</label><select id="essl_server" name="essl_server"><option <%= settings.essl_server === 'EPUSH SERVER' ? 'selected' : '' %>>EPUSH SERVER</option><option <%= settings.essl_server === 'ETIME SERVER' ? 'selected' : '' %>>ETIME SERVER</option></select><span class="hint">No server is contacted by this build.</span></div>
+        <div class="field"><label for="biometric_serial">Device serial</label><input id="biometric_serial" name="biometric_serial" value="<%= settings.biometric_serial %>"></div>
+        <div class="field"><label for="biometric_serial_two">Second device serial</label><input id="biometric_serial_two" name="biometric_serial_two" value="<%= settings.biometric_serial_two %>"></div>
+        <label class="check-line"><input type="checkbox" name="enable_pt_biometric" value="1" <%= settings.enable_pt_biometric ? 'checked' : '' %>> Enable personal training biometric</label>
+        <label class="check-line"><input type="checkbox" name="biometric_email_alert" value="1" <%= settings.biometric_email_alert ? 'checked' : '' %>> Email alert on device failure</label>
+        <div class="field"><label for="biometric_alert_email">Alert email</label><input id="biometric_alert_email" name="biometric_alert_email" type="email" value="<%= settings.biometric_alert_email %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">4</span><h2>Links</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="website_url">Website URL</label><input id="website_url" name="website_url" value="<%= settings.website_url %>"></div>
+        <div class="field"><label for="web_app_url">Web app URL</label><input id="web_app_url" name="web_app_url" value="<%= settings.web_app_url %>"></div>
+        <div class="field"><label for="android_app_url">Android app URL</label><input id="android_app_url" name="android_app_url" value="<%= settings.android_app_url %>"></div>
+        <div class="field"><label for="ios_app_url">iOS app URL</label><input id="ios_app_url" name="ios_app_url" value="<%= settings.ios_app_url %>"></div>
+        <div class="field"><label for="daily_export_email">Daily export email</label><input id="daily_export_email" name="daily_export_email" type="email" value="<%= settings.daily_export_email %>"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">5</span><h2>Check-in &amp; membership policy</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="checkin_search_by">Check-in search by</label><select id="checkin_search_by" name="checkin_search_by"><% ['Mobile Number','Member Code','Email','Reference Number'].forEach((v) => { %><option <%= settings.checkin_search_by === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+        <div class="field"><label for="dashboard_select">Dashboard layout</label><select id="dashboard_select" name="dashboard_select"><% ['New UI','New UI with Summaries','Old UI/Default UI'].forEach((v) => { %><option <%= settings.dashboard_select === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+        <div class="field"><label for="freeze_max_days">Maximum freeze days</label><input id="freeze_max_days" name="freeze_max_days" type="number" min="0" value="<%= settings.freeze_max_days %>"></div>
+        <div class="field"><label for="mem_block_days">Block membership upgrade (days)</label><input id="mem_block_days" name="mem_block_days" type="number" min="0" value="<%= settings.mem_block_days %>"></div>
+        <div class="field"><label for="cancel_pt_session_access">Who can cancel PT sessions</label><select id="cancel_pt_session_access" name="cancel_pt_session_access"><% ['Head Trainer','Personal Trainer','General Trainer','Senior Head Coach','Lead Coach'].forEach((v) => { %><option <%= settings.cancel_pt_session_access === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+        <label class="check-line"><input type="checkbox" name="renew_add_subs" value="1" <%= settings.renew_add_subs ? 'checked' : '' %>> Renew creates a new subscription</label>
+        <label class="check-line"><input type="checkbox" name="only_pt_request_cancel" value="1" <%= settings.only_pt_request_cancel ? 'checked' : '' %>> Only trainers can cancel PT requests</label>
+        <label class="check-line"><input type="checkbox" name="nav_left_align" value="1" <%= settings.nav_left_align ? 'checked' : '' %>> Left-align navigation</label>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

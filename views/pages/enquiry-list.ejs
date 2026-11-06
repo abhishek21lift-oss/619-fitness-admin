@@ -1,0 +1,60 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Enquiries</div><h1>Enquiry List</h1><p><%= total %> enquiries. Open leads convert to members only when a membership is sold.</p></div>
+    <div class="action-grid"><a class="btn btn-green" href="/merchant/fitness-center/customers/enquiry-form/">Add Enquiry</a><a class="btn" href="/merchant/fitness-center/customers/follow-up-list/">Follow-ups</a></div>
+  </div>
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field" style="min-width:240px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Name, mobile or enquiry code"></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status"><option value="">All</option><% ["open", "converted", "lost"].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      <button class="btn btn-sm" type="submit">Filter</button>
+    </div>
+  </form>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-search" aria-hidden="true"></i><p>No enquiries match.</p><a class="btn btn-blue" href="/merchant/fitness-center/customers/enquiry-form/">Add the first enquiry</a></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Enquiry</th><th scope="col">Client</th><th scope="col">Date</th><th scope="col">Source</th><th scope="col">Handled by</th><th scope="col">Next follow-up</th><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach((e) => { %>
+          <tr>
+            <td><strong><%= e.code %></strong></td>
+            <td><div class="name-cell"><span class="avatar"><%= initials(e.first_name + " " + (e.last_name || "")) %></span><span><strong><%= e.first_name %> <%= e.last_name || "" %></strong><span><%= e.phone %> · <%= e.client_code %></span></span></div></td>
+            <td><%= date(e.date) %></td><td><%= e.source_promo || "—" %></td><td><%= e.handled_by_name || "—" %></td>
+            <td><%= e.next_followup ? date(e.next_followup) : "—" %><% if (e.next_assignee) { %><div class="small muted"><%= e.next_assignee %></div><% } %></td>
+            <td><%- statusBadge(e.stage) %></td><td><%- statusBadge(e.status) %></td>
+            <td>
+              <details class="row-actions">
+                <summary class="btn btn-xs">Actions</summary>
+                <div class="popover">
+                  <div class="popover-title"><%= e.code %></div>
+                  <form method="post" action="/merchant/fitness-center/customers/enquiry/<%= e.id %>/follow-up/" class="mini-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <strong>Add follow-up</strong>
+                    <select name="assigned_to"><% users.forEach((u) => { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select>
+                    <select name="response"><% ["Follow up Again", "Successful", "Not Interested", "No Answer", "Busy"].forEach((r) => { %><option><%= r %></option><% }) %></select>
+                    <select name="convertibility"><% ["Hot", "Warm", "Maybe", "Cold"].forEach((c) => { %><option><%= c %></option><% }) %></select>
+                    <input name="due_date" type="date" required value="<%= today %>">
+                    <input name="notes" placeholder="Notes">
+                    <button class="btn btn-xs btn-blue" type="submit">Schedule</button>
+                  </form>
+                  <form method="post" action="/merchant/fitness-center/customers/enquiry/<%= e.id %>/lost/" class="mini-form" onsubmit="return confirm('Mark this enquiry lost?')">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <strong>Mark lost</strong>
+                    <input name="reason" placeholder="Reason" required>
+                    <button class="btn btn-xs btn-red" type="submit">Close enquiry</button>
+                  </form>
+                  <% if (e.status === 'open') { %><a class="btn btn-xs btn-green" href="/fitness-center/customer/quick-add-customer-subscription/?client=<%= e.client_id %>&enquiry=<%= e.id %>">Convert / sell membership</a><% } %>
+                  <a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= e.client_id %>/">Open client</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <div class="pagination"><span>Page <%= page %> · <%= total %> total</span></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

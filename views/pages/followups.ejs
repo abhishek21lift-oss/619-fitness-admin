@@ -1,0 +1,94 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Follow Ups</div><h1>Follow Up Dashboard</h1><p><%= counts.open %> open · <%= counts.missed %> missed · <%= counts.due %> due today or earlier · <%= counts.done %> completed</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?tab=<%= tab %>&format=csv">Export CSV</a>
+      <a class="btn btn-green" href="/merchant/fitness-center/customers/enquiry-form/">Add Enquiry</a>
+    </div>
+  </div>
+
+  <div class="date-tabs">
+    <% [["due", `Due (${counts.due})`], ["missed", `Missed (${counts.missed})`], ["open", `Open (${counts.open})`], ["done", `Done (${counts.done})`]].forEach(([key, label]) => { %>
+      <a class="<%= tab === key ? 'active' : '' %>" href="?tab=<%= key %>"><%= label %></a>
+    <% }) %>
+  </div>
+
+  <div class="grid grid-2 mb-2">
+    <div class="card"><div class="card-body">
+      <strong class="small">Transfer open follow-ups</strong>
+      <form method="post" action="/merchant/fitness-center/customers/follow-up/transfer/" class="inline-form mt-1" id="bulkTransfer">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field grow"><label for="transferTo">Assign to</label><select id="transferTo" name="assigned_to" required><% staff.forEach((u) => { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select></div>
+        <button class="btn btn-sm btn-blue" type="submit">Transfer selected</button>
+      </form>
+      <p class="hint mt-1">Select follow-ups with the checkboxes in the table, then choose a staff member.</p>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <strong class="small">Add a follow-up by member code</strong>
+      <form method="post" action="/merchant/fitness-center/customers/follow-up/add/" class="inline-form mt-1">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field"><label for="client_code">Member code</label><input id="client_code" name="client_code" placeholder="YDL-100000012" required></div>
+        <div class="field"><label for="addDue">Due</label><input id="addDue" name="due_date" type="date" value="<%= today %>" required></div>
+        <div class="field"><label for="addType">Type</label><select id="addType" name="type"><% ["Enquiry", "Membership Renewal", "Balance Due", "Irregular Member", "Freeze"].forEach((t) => { %><option><%= t %></option><% }) %></select></div>
+        <button class="btn btn-sm btn-green" type="submit">Add</button>
+      </form>
+      <p class="hint mt-1">Find a member code in the client database or the member profile.</p>
+    </div></div>
+  </div>
+
+  <form method="get" class="table-toolbar">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Search name or mobile"></div>
+      <div class="field"><label class="sr-only" for="staff">Staff</label><select id="staff" name="staff"><option value="">All staff</option><% staff.forEach((u) => { %><option value="<%= u.id %>" <%= String(filters.staff) === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% }) %></select></div>
+      <button class="btn btn-sm" type="submit">Filter</button>
+    </div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-check-circle-o" aria-hidden="true"></i><p>Nothing in this queue.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th scope="col"><span class="sr-only">Select</span></th><th scope="col">Client</th><th scope="col">Due</th><th scope="col">Type</th><th scope="col">Assigned</th><th scope="col">Response</th><th scope="col">Convertibility</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          <% rows.forEach((f) => { %>
+            <tr>
+              <td><input type="checkbox" name="ids" value="<%= f.id %>" form="bulkTransfer" aria-label="Select follow-up for <%= f.first_name %>"></td>
+              <td><div class="name-cell"><span class="avatar"><%= initials(f.first_name + " " + (f.last_name || "")) %></span><span><strong><a href="/fitness-center/customer/Customer-<%= f.client_id %>/"><%= f.first_name %> <%= f.last_name || "" %></a></strong><span><%= f.phone %> · <%= f.client_code %></span></span></div></td>
+              <td><%= date(f.due_date) %><% if (f.status === 'open' && f.due_date < today) { %><div><span class="badge badge-red">overdue</span></div><% } %></td>
+              <td><%= f.type %></td><td><%= f.assigned_name || "—" %></td><td><%= f.response || "—" %></td>
+              <td><% if (f.convertibility) { %><span class="badge <%= ['Hot','Successful','Expected'].includes(f.convertibility) ? 'badge-green' : ['Cold','Not interested'].includes(f.convertibility) ? 'badge-red' : 'badge-orange' %>"><%= f.convertibility %></span><% } else { %>—<% } %></td>
+              <td><%= f.notes || "—" %><% if (f.enquiry_code) { %><div class="small muted"><%= f.enquiry_code %></div><% } %></td>
+              <td>
+                <details class="row-actions">
+                  <summary class="btn btn-xs">Update</summary>
+                  <div class="popover">
+                    <div class="popover-title">Follow-up #<%= f.id %></div>
+                    <form method="post" action="/merchant/fitness-center/customers/follow-up/<%= f.id %>/complete/" class="mini-form">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <strong>Mark done</strong>
+                      <select name="response"><% responses.forEach((r) => { %><option><%= r %></option><% }) %></select>
+                      <input name="notes" placeholder="Outcome notes">
+                      <select name="outcome"><option value="done">Successful contact</option><option value="closed">Close follow-up</option></select>
+                      <button class="btn btn-xs btn-green" type="submit">Save</button>
+                    </form>
+                    <form method="post" action="/merchant/fitness-center/customers/follow-up/<%= f.id %>/reschedule/" class="mini-form">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <strong>Reschedule</strong>
+                      <input name="due_date" type="date" required value="<%= today %>">
+                      <button class="btn btn-xs btn-blue" type="submit">Reschedule</button>
+                    </form>
+                    <form method="post" action="/merchant/fitness-center/customers/follow-up/<%= f.id %>/tap/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs" type="submit">Mark enquiry tapped</button></form>
+                    <a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= f.client_id %>/?tab=followups">Open profile</a>
+                    <a class="btn btn-xs btn-green" href="/fitness-center/customer/quick-add-customer-subscription/?client=<%= f.client_id %>">Convert / sell</a>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

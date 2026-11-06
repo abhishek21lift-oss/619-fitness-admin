@@ -1,0 +1,83 @@
+<%- include('../partials/head') %>
+<%
+  const valueOf = (row, column) => (typeof column.value === 'function' ? column.value(row) : row[column.key]);
+  const csvQuery = new URLSearchParams({ from, to, ...(search ? { q: search } : {}), format: 'csv' }).toString();
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <%= kind === 'Analysis' ? 'Analysis' : 'Accounts' %></div>
+      <h1><%= report.title %></h1>
+      <p><%= report.description %> Showing <%= date(from) %> to <%= date(to) %>.</p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="?<%= csvQuery %>"><i class="fa fa-download" aria-hidden="true"></i> Export CSV</a>
+      <a class="btn" href="?from=<%= from %>&to=<%= to %>"><i class="fa fa-refresh" aria-hidden="true"></i> Reset dates</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-2">
+    <% summary.forEach((item) => { %>
+      <div class="card stat-card compact">
+        <div class="stat-label"><%= item.label %></div>
+        <div class="stat-value"><%= item.type === 'money' ? money(item.value) : item.value %></div>
+      </div>
+    <% }) %>
+    <% if (!summary.length) { %><div class="card stat-card compact"><div class="stat-label">Rows</div><div class="stat-value"><%= rows.length %></div></div><% } %>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <% if (report.searchable) { %>
+        <div class="field" style="min-width:240px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= search %>" placeholder="Search member, code or mobile"></div>
+      <% } %>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+      <a class="btn btn-sm" href="<%= report.path %>">Clear</a>
+    </div>
+    <span class="small muted"><%= rows.length %> row<%= rows.length === 1 ? '' : 's' %></span>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty">
+      <i class="fa fa-table" aria-hidden="true"></i>
+      <p>No records match this period<%= report.searchable && search ? ' and search' : '' %>.</p>
+      <p class="small muted">Records appear here as staff use the corresponding workflows in this app.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><% report.columns.forEach((column) => { %><th scope="col"><%= column.label %></th><% }) %></tr></thead>
+      <tbody>
+        <% rows.forEach((row) => { %>
+          <tr>
+            <% report.columns.forEach((column) => { const value = valueOf(row, column); %>
+              <td>
+                <% if (column.type === 'client') { %>
+                  <% if (row.client_id) { %><a href="/fitness-center/customer/Customer-<%= row.client_id %>/"><strong><%= row.first_name %> <%= row.last_name || '' %></strong></a><div class="small muted"><%= row.client_code %> · <%= row.phone %></div><% } else { %>—<% } %>
+                <% } else if (column.type === 'money') { %>
+                  <%= money(value) %>
+                <% } else if (column.type === 'date') { %>
+                  <%= value ? date(value) : '—' %>
+                <% } else if (column.type === 'datetime') { %>
+                  <%= value ? dateTime(value) : '—' %>
+                <% } else if (column.type === 'badge') { %>
+                  <%- statusBadge(value) %>
+                <% } else if (column.type === 'percent') { %>
+                  <span class="badge badge-blue"><%= value %>%</span>
+                <% } else if (value === null || value === undefined || value === '') { %>
+                  —
+                <% } else { %>
+                  <%= value %>
+                <% } %>
+              </td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+
+  <p class="hint mt-2">Figures are calculated from the local database. CSV exports follow the same date range and search filters.</p>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1>Payroll Register</h1><p>Payroll for <%= month %>.</p></div>
+    <div class="action-grid"><a class="btn" href="/fitness-center/staff/payroll-sales/?month=<%= month %>">Payroll calculator</a><form class="inline-form" method="get"><div class="field"><label class="sr-only" for="month">Month</label><input id="month" name="month" type="month" value="<%= month %>"></div><button class="btn btn-sm" type="submit">Load</button></form></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-money" aria-hidden="true"></i><p>No payroll entries for this month.</p><a class="btn btn-blue" href="/fitness-center/staff/payroll-sales/?month=<%= month %>">Calculate payroll</a></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Staff</th><th scope="col">Role</th><th scope="col">Base</th><th scope="col">Incentives</th><th scope="col">Deductions</th><th scope="col">Net</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody><% rows.forEach((r) => { %>
+        <tr><td><strong><%= r.name %></strong></td><td><%= r.role %></td><td><%= money(r.base_paise) %></td><td><%= money(r.incentives_paise) %></td><td><%= money(r.deductions_paise) %></td><td><strong><%= money(r.net_paise) %></strong></td>
+        <td><%- statusBadge(r.status) %><% if (r.paid_at) { %><div class="small muted"><%= date(r.paid_at.slice(0,10)) %></div><% } %></td>
+        <td><% if (r.status !== 'paid') { %><form method="post" action="/fitness-center/staff/payroll/<%= r.id %>/paid/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="month" value="<%= month %>"><button class="btn btn-xs btn-green" type="submit">Mark paid</button></form><% } else { %>—<% } %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

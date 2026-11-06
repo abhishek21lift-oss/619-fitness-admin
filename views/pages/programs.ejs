@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Batches &amp; Classes</div><h1>Program List</h1><p><%= rows.length %> fixed program<%= rows.length === 1 ? '' : 's' %>.</p></div>
+    <div class="action-grid"><a class="btn btn-green" href="/fixed-program/basic-information/">Add Program</a><a class="btn" href="/fitness-center/program/program-attendance-list/">Program attendance</a></div>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-flag" aria-hidden="true"></i><p>No programs yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Program</th><th scope="col">Schedule</th><th scope="col">Dates</th><th scope="col">Trainer</th><th scope="col">Enrolled</th><th scope="col">Capacity</th><th scope="col">Price</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((p) => { %>
+        <tr><td><strong><%= p.name %></strong><div class="small muted"><%= p.description || "" %></div></td><td><%= p.schedule || "—" %></td>
+        <td><%= p.start_date ? date(p.start_date) : "—" %> – <%= p.end_date ? date(p.end_date) : "—" %></td><td><%= p.trainer_name || "—" %></td>
+        <td><%= p.enrolled %></td><td><%= p.capacity || "—" %></td><td><%= money(p.price_paise) %></td>
+        <td><div class="actions"><a class="btn btn-xs" href="/fitness-center/program/program-attendance-list/?program=<%= p.id %>">Attendance</a><a class="btn btn-xs" href="/fixed-program/<%= p.id %>/edit/">Edit</a></div></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

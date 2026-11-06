@@ -1,0 +1,136 @@
+<%- include('../partials/head') %>
+<%
+  const monthName = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)) - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' });
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+  for (let d = 1; d <= lastDay; d += 1) cells.push(d);
+  const prev = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)) - 2, 1);
+  const next = new Date(Number(month.slice(0,4)), Number(month.slice(5,7)), 1);
+  const fmtMonth = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Appointments</div><h1>Schedule Appointments</h1><p><%= monthName %> · <%= rows.length %> appointment<%= rows.length === 1 ? '' : 's' %> in this view.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?month=<%= fmtMonth(prev) %>">← Previous</a>
+      <a class="btn" href="?month=<%= fmtMonth(next) %>">Next →</a>
+      <button class="btn btn-green" type="button" data-open-dialog="createAppointment"><i class="fa fa-plus" aria-hidden="true"></i> Schedule Appointment</button>
+    </div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status"><option value="">All statuses</option><% statuses.forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.replace(/_/g, ' ') %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="purpose">Purpose</label><select id="purpose" name="purpose"><option value="">All purposes</option><% purposes.forEach((p) => { %><option <%= filters.purpose === p ? 'selected' : '' %>><%= p %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="staff">Staff</label><select id="staff" name="staff"><option value="">All staff</option><% staff.forEach((s) => { %><option value="<%= s.id %>" <%= String(filters.staff) === String(s.id) ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+      <input type="hidden" name="month" value="<%= month %>">
+      <button class="btn btn-sm btn-blue" type="submit">Filter</button>
+      <a class="btn btn-sm" href="/book-appoinment/">Clear</a>
+    </div>
+  </form>
+
+  <div class="calendar mb-3">
+    <div class="calendar-head"><% ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach((d) => { %><div><%= d %></div><% }) %></div>
+    <div class="calendar-grid">
+      <% cells.forEach((day) => { %>
+        <div class="calendar-cell <%= day === Number(today.slice(8,10)) && month === today.slice(0,7) ? 'today' : '' %>">
+          <% if (day) { %>
+            <div class="calendar-day"><%= day %></div>
+            <% (byDay[day] || []).forEach((a) => { %>
+              <button type="button" class="session-chip <%= a.status %>" data-open-dialog="editAppt-<%= a.id %>" style="text-align:left;border:0;border-left:3px solid currentColor;cursor:pointer">
+                <strong><%= time12(a.start_time) %></strong>
+                <span><%= a.first_name ? a.first_name + " " + (a.last_name || "") : a.client_code || "Member" %></span>
+                <span class="small"><%= a.purpose %></span>
+              </button>
+            <% }) %>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-calendar-o" aria-hidden="true"></i><p>No appointments match this filter. Schedule one to get started.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Member</th><th scope="col">Purpose</th><th scope="col">Handled by</th><th scope="col">Room</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach((a) => { %>
+          <tr>
+            <td><%= date(a.date) %></td>
+            <td><%= time12(a.start_time) %>–<%= time12(a.end_time) %></td>
+            <td><% if (a.client_id) { %><a href="/fitness-center/customer/Customer-<%= a.client_id %>/"><strong><%= a.first_name %> <%= a.last_name || "" %></strong></a><div class="small muted"><%= a.client_code %> · <%= a.phone %></div><% } else { %>—<% } %></td>
+            <td><%= a.purpose %><% if (a.comments) { %><div class="small muted"><%= a.comments %></div><% } %></td>
+            <td><%= a.staff_name || "—" %></td>
+            <td><%= a.room || "—" %></td>
+            <td><%- statusBadge(a.status) %></td>
+            <td><div class="actions">
+              <button class="btn btn-xs" type="button" data-open-dialog="editAppt-<%= a.id %>">Edit</button>
+              <form method="post" action="/book-appoinment/<%= a.id %>/status/">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="month" value="<%= month %>">
+                <select name="status" aria-label="Update status for <%= a.first_name || 'appointment' %>" style="min-height:26px;font-size:11px;padding:2px 4px">
+                  <% statuses.forEach((s) => { %><option value="<%= s %>" <%= a.status === s ? 'selected' : '' %>><%= s.replace(/_/g, ' ') %></option><% }) %>
+                </select>
+                <button class="btn btn-xs btn-blue" type="submit">Save</button>
+              </form>
+            </div></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+
+<dialog class="modal" id="createAppointment">
+  <form method="post" action="/book-appoinment/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-head"><h2>Schedule Appointment</h2><button class="modal-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="newClient">Member</label><select id="newClient" name="client_id" required><option value="">— Choose a member —</option><% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %> · <%= c.phone %></option><% }) %></select></div>
+        <div class="field"><label for="newPurpose">Purpose</label><select id="newPurpose" name="purpose" required><% purposes.forEach((p) => { %><option><%= p %></option><% }) %></select></div>
+        <div class="field"><label for="newStatus">Status</label><select id="newStatus" name="status"><% statuses.slice(0, 5).forEach((s) => { %><option value="<%= s %>"><%= s.replace(/_/g, ' ') %></option><% }) %></select></div>
+        <div class="field"><label for="newDate">Date</label><input id="newDate" name="date" type="date" required value="<%= today %>"></div>
+        <div class="field"><label for="newStart">Start time</label><input id="newStart" name="start_time" type="time" required value="10:00"></div>
+        <div class="field"><label for="newEnd">End time</label><input id="newEnd" name="end_time" type="time" required value="10:30"></div>
+        <div class="field"><label for="newStaff">Handled by</label><select id="newStaff" name="handled_by"><option value="">— None —</option><% staff.forEach((s) => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></div>
+        <div class="field"><label for="newRoom">Room no.</label><input id="newRoom" name="room"></div>
+        <div class="field span-2"><label for="newComments">Comments</label><textarea id="newComments" name="comments"></textarea></div>
+        <div class="field span-2"><label class="check-line"><input type="checkbox" name="notify_client" value="1"> Queue a WhatsApp notification for this appointment</label></div>
+      </div>
+      <p class="hint">Notifications are written to the local outbox. Nothing is sent to an external provider.</p>
+    </div>
+    <div class="modal-foot"><button class="btn" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">Save appointment</button></div>
+  </form>
+</dialog>
+
+<% rows.forEach((a) => { %>
+  <dialog class="modal" id="editAppt-<%= a.id %>">
+    <form method="post" action="/book-appoinment/<%= a.id %>/edit/">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="modal-head"><h2>Edit Scheduled Appointment</h2><button class="modal-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field span-2"><label for="client-<%= a.id %>">Member</label><select id="client-<%= a.id %>" name="client_id" required><% clients.forEach((c) => { %><option value="<%= c.id %>" <%= a.client_id === c.id ? 'selected' : '' %>><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %></option><% }) %></select></div>
+          <div class="field"><label for="purpose-<%= a.id %>">Purpose</label><select id="purpose-<%= a.id %>" name="purpose" required><% purposes.forEach((p) => { %><option <%= a.purpose === p ? 'selected' : '' %>><%= p %></option><% }) %></select></div>
+          <div class="field"><label for="status-<%= a.id %>">Status</label><select id="status-<%= a.id %>" name="status"><% statuses.forEach((s) => { %><option value="<%= s %>" <%= a.status === s ? 'selected' : '' %>><%= s.replace(/_/g, ' ') %></option><% }) %></select></div>
+          <div class="field"><label for="date-<%= a.id %>">Date</label><input id="date-<%= a.id %>" name="date" type="date" required value="<%= a.date %>"></div>
+          <div class="field"><label for="start-<%= a.id %>">Start time</label><input id="start-<%= a.id %>" name="start_time" type="time" required value="<%= a.start_time %>"></div>
+          <div class="field"><label for="end-<%= a.id %>">End time</label><input id="end-<%= a.id %>" name="end_time" type="time" required value="<%= a.end_time %>"></div>
+          <div class="field"><label for="staff-<%= a.id %>">Handled by</label><select id="staff-<%= a.id %>" name="handled_by"><option value="">— None —</option><% staff.forEach((s) => { %><option value="<%= s.id %>" <%= a.handled_by === s.id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+          <div class="field"><label for="room-<%= a.id %>">Room no.</label><input id="room-<%= a.id %>" name="room" value="<%= a.room || '' %>"></div>
+          <div class="field span-2"><label for="comments-<%= a.id %>">Comments</label><textarea id="comments-<%= a.id %>" name="comments"><%= a.comments || "" %></textarea></div>
+          <div class="field span-2"><label class="check-line"><input type="checkbox" name="notify_client" value="1" <%= a.notify_client ? 'checked' : '' %>> Queue a WhatsApp notification for this appointment</label></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn" type="button" data-close-dialog>Close</button><button class="btn btn-primary" type="submit">Save changes</button></div>
+    </form>
+    <form method="post" action="/book-appoinment/<%= a.id %>/delete/" style="padding:0 16px 16px" onsubmit="return confirm('Delete this appointment?')">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-sm btn-red" type="submit">Delete appointment</button>
+    </form>
+  </dialog>
+<% }) %>
+<%- include('../partials/foot') %>

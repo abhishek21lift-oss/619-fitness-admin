@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1>Vendor List</h1><p><%= rows.length %> vendor<%= rows.length === 1 ? '' : 's' %>.</p></div>
+    <a class="btn" href="/fitness-centers/expense/">Expense list</a>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Add vendor</strong>
+    <form method="post" action="/fitness-centers/vendor-list/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" required></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email"></div>
+      <div class="field"><label for="gst_no">GSTIN</label><input id="gst_no" name="gst_no"></div>
+      <div class="field grow"><label for="address">Address</label><input id="address" name="address"></div>
+      <button class="btn btn-sm btn-green" type="submit">Save vendor</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %><div class="empty"><p>No vendors yet.</p></div><% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Vendor</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">GSTIN</th><th scope="col">Expenses</th><th scope="col"></th></tr></thead>
+      <tbody><% rows.forEach((v) => { %><tr><td><strong><%= v.name %></strong><div class="small muted"><%= v.address || "" %></div></td><td><%= v.phone || "—" %></td><td><%= v.email || "—" %></td><td><%= v.gst_no || "—" %></td><td><%= v.expenses %></td>
+      <td><form method="post" action="/fitness-centers/vendor-list/<%= v.id %>/delete/" onsubmit="return confirm('Delete this vendor?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-red" type="submit">Delete</button></form></td></tr><% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

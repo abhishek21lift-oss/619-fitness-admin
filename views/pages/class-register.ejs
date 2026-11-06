@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1><%= title %></h1>
+      <p><%= from ? `Sessions between ${date(from)} and ${date(to)}.` : "All classes with this status." %></p></div>
+    <% if (from) { %><form class="inline-form" method="get"><div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div><div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div><button class="btn btn-sm btn-blue" type="submit">Apply</button></form><% } %>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-calendar-check-o" aria-hidden="true"></i><p>No classes in this register.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Batch</th><th scope="col">Time</th><th scope="col">Trainer</th><th scope="col">Room</th><th scope="col">Attended</th><th scope="col">No shows</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody><% rows.forEach((s) => { %>
+        <tr><td><%= date(s.date) %></td><td><%= s.batch_name %></td><td><%= time12(s.start_time) %>–<%= time12(s.end_time) %></td>
+        <td><%= s.trainer_name || "—" %></td><td><%= s.room || "—" %></td><td><%= s.attended || 0 %></td><td><%= s.no_show || 0 %></td>
+        <td><%- statusBadge(s.status) %></td><td><a class="btn btn-xs" href="/fitness-center/class/customer-list/0/?session=<%= s.id %>">Open</a></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

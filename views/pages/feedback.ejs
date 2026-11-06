@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Fitness Center</div><h1>Feedback Listing</h1><p>Member feedback recorded against this branch.</p></div>
+    <a class="btn" href="?from=<%= from %>&to=<%= to %>&format=csv"><i class="fa fa-download" aria-hidden="true"></i> Export to CSV</a>
+  </div>
+
+  <div class="grid grid-3 mb-2">
+    <div class="card stat-card compact"><div class="stat-label">Feedback entries</div><div class="stat-value"><%= summary.count %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Average rating</div><div class="stat-value"><%= summary.average %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Period</div><div class="stat-value small"><%= date(from) %> – <%= date(to) %></div></div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+      <a class="btn btn-sm" href="/fitness-centers/feedback/">Clear</a>
+    </div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-comment-o" aria-hidden="true"></i><p>No feedback in this period.</p><p class="small muted">Feedback rows appear when a member submits feedback.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Feedback no.</th><th scope="col">Customer name</th><th scope="col">Date &amp; time</th><th scope="col">Customer email</th><th scope="col">Rating</th><th scope="col">Feedback</th></tr></thead>
+      <tbody><% rows.forEach((row) => { %>
+        <tr>
+          <td>#<%= row.id %></td>
+          <td><% if (row.client_id) { %><a href="/fitness-center/customer/Customer-<%= row.client_id %>/"><strong><%= row.first_name %> <%= row.last_name || '' %></strong></a><div class="small muted"><%= row.client_code %> · <%= row.phone %></div><% } else { %>—<% } %></td>
+          <td><%= dateTime(row.created_at) %></td>
+          <td><%= row.email || '—' %></td>
+          <td><%= row.rating ? `${row.rating} / 5` : '—' %></td>
+          <td class="grow"><%= row.body || '—' %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

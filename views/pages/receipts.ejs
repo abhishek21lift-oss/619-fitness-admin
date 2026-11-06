@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1>Receipt Register</h1><p><%= total %> receipt<%= total === 1 ? '' : 's' %>. Filter by date, mode, status or plan.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?<%= new URLSearchParams({ ...filters, format: 'csv' }).toString() %>"><i class="fa fa-download" aria-hidden="true"></i> Export CSV</a>
+      <a class="btn btn-green" href="/fitness-center/customer/quick-add-customer-subscription/"><i class="fa fa-plus" aria-hidden="true"></i> Quick Billing</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-2">
+    <div class="card stat-card"><div class="stat-label">Bill total</div><div class="stat-value"><%= money(summary.total) %></div></div>
+    <div class="card stat-card"><div class="stat-label">Collected</div><div class="stat-value green"><%= money(summary.paid) %></div></div>
+    <div class="card stat-card"><div class="stat-label">Balance</div><div class="stat-value red"><%= money(summary.balance) %></div></div>
+    <div class="card stat-card"><div class="stat-label">Cancelled</div><div class="stat-value"><%= money(summary.cancelled) %></div></div>
+  </div>
+
+  <form class="table-toolbar" method="get">
+    <div class="filters">
+      <div class="field" style="min-width:220px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= filters.q || '' %>" placeholder="Name, mobile, receipt or invoice"></div>
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= filters.from || '' %>" aria-label="From date"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= filters.to || '' %>" aria-label="To date"></div>
+      <div class="field"><label class="sr-only" for="mode">Mode</label><select id="mode" name="mode"><option value="">All modes</option><% modes.forEach((m) => { %><option <%= filters.mode === m ? 'selected' : '' %>><%= m %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status"><option value="">All statuses</option><% ["paid","cancelled"].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      <div class="field"><label class="sr-only" for="plan">Plan</label><select id="plan" name="plan"><option value="">All plans</option><% plans.forEach((p) => { %><option value="<%= p.id %>" <%= String(filters.plan) === String(p.id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select></div>
+      <button class="btn btn-sm btn-blue" type="submit">Filter</button>
+      <a class="btn btn-sm" href="/merchant/fitness-center/customers/payments/">Clear</a>
+    </div>
+  </form>
+
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Collections by mode</strong>
+    <div class="action-grid mt-1">
+      <% modeTotals.forEach((m) => { %><span class="badge badge-blue"><%= m.mode %> · <%= money(m.total) %></span><% }) %>
+      <% if (!modeTotals.length) { %><span class="muted small">No collections in this filter.</span><% } %>
+    </div>
+  </div></div>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-file-text-o" aria-hidden="true"></i><p>No receipts match this filter.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Receipt</th><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Total bill</th><th scope="col">Paid</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach((r) => { %>
+          <tr>
+            <td><strong><%= r.receipt_no %></strong><div class="small muted"><%= r.invoice_no || "" %></div></td>
+            <td><div class="name-cell"><span class="avatar"><%= initials(r.first_name + " " + (r.last_name || "")) %></span><span><strong><%= r.first_name %> <%= r.last_name || "" %></strong><span><%= r.client_code %> · <%= r.phone %></span></span></div></td>
+            <td><%= r.plan_name || "—" %></td>
+            <td><%= date(r.paid_at) %></td>
+            <td><%= r.mode %></td>
+            <td><%= money(r.total_paise) %></td>
+            <td><%= money(r.amount_paise) %></td>
+            <td><%- statusBadge(r.status) %></td>
+            <td><a class="btn btn-xs" href="/fitness-center/receipt/<%= r.id %>/" target="_blank">View</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <div class="pagination"><span>Page <%= page %> · <%= total %> total</span></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

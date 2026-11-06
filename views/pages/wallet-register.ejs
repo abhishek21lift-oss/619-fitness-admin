@@ -1,0 +1,65 @@
+<%- include('../partials/head') %>
+<%
+  const csvQuery = new URLSearchParams({ from, to, ...(type ? { type } : {}), ...(search ? { q: search } : {}), format: 'csv' }).toString();
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / More Options</div><h1>Wallet Register</h1><p>Credit and debit entries for member wallets and pay-per-use activities.</p></div>
+    <div class="action-grid">
+      <a class="btn" href="?<%= csvQuery %>"><i class="fa fa-download" aria-hidden="true"></i> Export to CSV</a>
+      <a class="btn" href="/fitness-center/activity/activity-traffic/">Activity traffic</a>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-2">
+    <div class="card stat-card compact"><div class="stat-label">Debits in view</div><div class="stat-value"><%= money(totals.debit) %></div></div>
+    <div class="card stat-card compact"><div class="stat-label">Credits in view</div><div class="stat-value"><%= money(totals.credit) %></div></div>
+  </div>
+
+  <form method="post" action="/fitness-center/activity/activity-register/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card"><div class="card-body">
+      <h2>Record wallet transaction</h2>
+      <div class="form-grid">
+        <div class="field"><label for="client_id">Member <span class="req">*</span></label><select id="client_id" name="client_id" required><option value="">Select member</option><% clients.forEach((client) => { %><option value="<%= client.id %>"><%= client.first_name %> <%= client.last_name || '' %> · <%= client.code %></option><% }) %></select></div>
+        <div class="field"><label for="activity_id">Activity</label><select id="activity_id" name="activity_id"><option value="">Wallet entry (no activity)</option><% activities.forEach((activity) => { %><option value="<%= activity.id %>"><%= activity.name %> · <%= activity.category_name %></option><% }) %></select></div>
+        <div class="field"><label for="amount">Amount (₹) <span class="req">*</span></label><input id="amount" name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label for="type">Type</label><select id="type" name="type"><option value="debit">Debit</option><option value="credit">Credit</option></select></div>
+        <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="<%= today %>"></div>
+        <div class="field full"><label for="notes">Notes</label><input id="notes" name="notes"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" type="submit">Record transaction</button>
+    </div></div>
+  </form>
+
+  <form class="table-toolbar mt-2" method="get">
+    <div class="filters">
+      <div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <div class="field"><label class="sr-only" for="type_filter">Type</label><select id="type_filter" name="type"><option value="">All types</option><option value="debit" <%= type === 'debit' ? 'selected' : '' %>>Debit</option><option value="credit" <%= type === 'credit' ? 'selected' : '' %>>Credit</option></select></div>
+      <div class="field" style="min-width:220px"><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= search %>" placeholder="Member, phone or activity"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+      <a class="btn btn-sm" href="/fitness-center/activity/activity-register/">Clear</a>
+    </div>
+    <span class="small muted"><%= rows.length %> entries</span>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-credit-card" aria-hidden="true"></i><p>No wallet transactions in this period.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Activity</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Notes</th></tr></thead>
+      <tbody><% rows.forEach((row) => { %>
+        <tr>
+          <td><a href="/fitness-center/customer/Customer-<%= row.client_id %>/"><strong><%= row.first_name %> <%= row.last_name || '' %></strong></a><div class="small muted"><%= row.client_code %> · <%= row.phone %></div></td>
+          <td><%= row.activity_name || 'Wallet entry' %><div class="small muted"><%= row.category_name || '' %></div></td>
+          <td><%= date(row.date) %></td>
+          <td><%- statusBadge(row.type) %></td>
+          <td><%= money(row.amount_paise) %></td>
+          <td><%= row.notes || '—' %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

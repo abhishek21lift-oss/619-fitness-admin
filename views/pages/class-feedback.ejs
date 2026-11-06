@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Classes</div><h1>Class Feedbacks</h1><p><%= rows.length %> feedback record<%= rows.length === 1 ? '' : 's' %>. Ratings are stored against the class session.</p></div>
+    <a class="btn" href="/merchant/fitness-center/customers/trainer-session-feedback/">Session feedback</a>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Record feedback</strong>
+    <form method="post" action="/merchant/fitness-center/customers/class-feedback-listing/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="session_id">Class</label><select id="session_id" name="session_id" required><% sessions.forEach((s) => { %><option value="<%= s.id %>"><%= date(s.date) %> · <%= s.batch_name %></option><% }) %></select></div>
+      <div class="field"><label for="client_id">Member</label><select id="client_id" name="client_id" required><% clients.forEach((c) => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name || "" %> · <%= c.code %></option><% }) %></select></div>
+      <div class="field"><label for="rating">Rating</label><select id="rating" name="rating"><% [5,4,3,2,1].forEach((r) => { %><option value="<%= r %>"><%= r %> star<%= r === 1 ? '' : 's' %></option><% }) %></select></div>
+      <div class="field grow"><label for="comments">Comments</label><input id="comments" name="comments"></div>
+      <button class="btn btn-sm btn-green" type="submit">Save feedback</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-star-o" aria-hidden="true"></i><p>No class feedback yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Class</th><th scope="col">Rating</th><th scope="col">Comments</th><th scope="col">Recorded</th></tr></thead>
+      <tbody><% rows.forEach((f) => { %>
+        <tr><td><strong><%= f.first_name %> <%= f.last_name || "" %></strong></td><td><%= f.batch_name || "—" %><%= f.date ? " · " + date(f.date) : "" %></td>
+        <td><span class="badge badge-orange"><%= f.rating %> / 5</span></td><td><%= f.comments || "—" %></td><td><%= dateTime(f.created_at) %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

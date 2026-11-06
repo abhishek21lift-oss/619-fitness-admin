@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/app/settings/">Fitness Center Settings</a> / Measurements</div><h1>Measurements Settings Form</h1><p>Choose which measurements trainers can record and the order they appear in.</p></div>
+    <a class="btn" href="/fitness-center/app/settings/">All settings</a>
+  </div>
+  <form method="post" action="/fitness-centers/measurement_settings/">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Measurement</th><th scope="col">Show</th><th scope="col">Order</th></tr></thead>
+      <tbody>
+        <% measurements.forEach(([key, label]) => { const value = values[key] || {}; %>
+          <tr>
+            <td><label for="enabled_<%= key %>"><%= label %></label></td>
+            <td><input type="checkbox" id="enabled_<%= key %>" name="enabled_<%= key %>" value="1" <%= value.enabled ? 'checked' : '' %> aria-label="Show <%= label %>"></td>
+            <td><input type="number" name="order_<%= key %>" min="0" value="<%= value.order ?? 0 %>" aria-label="Order for <%= label %>" style="max-width:110px"></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save measurement settings</button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

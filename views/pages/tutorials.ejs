@@ -1,0 +1,33 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Tutorial &amp; Help</div>
+      <h1>Tutorial Videos</h1>
+      <p>Short walkthroughs of the workflows in this build. Each step points at a real screen.</p>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>No videos are bundled.</strong> These are written walkthroughs so every instruction can be followed without a media player.
+  </div>
+
+  <div class="grid grid-2 mt-2">
+    <% tutorials.forEach((tutorial, index) => { %>
+      <div class="card"><div class="card-body">
+        <h2><span class="step"><%= index + 1 %></span> <%= tutorial.title %></h2>
+        <p class="small muted"><%= tutorial.minutes %> minute read</p>
+        <ol class="tutorial-steps">
+          <% tutorial.steps.forEach((step) => { %><li><%= step %></li><% }) %>
+        </ol>
+      </div></div>
+    <% }) %>
+  </div>
+
+  <div class="card mt-2"><div class="card-body">
+    <h2>Something not covered?</h2>
+    <p class="small muted">Read the Admin Dashboard FAQ's for answers about memberships, receipts, messages and reports.</p>
+    <a class="btn btn-blue" href="/admin_dashboard/"><i class="fa fa-question-circle" aria-hidden="true"></i> Open FAQ</a>
+  </div></div>
+</div>
+<%- include('../partials/foot') %>

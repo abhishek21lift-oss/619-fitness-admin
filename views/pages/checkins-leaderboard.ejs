@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Attendance Reports</div><h1>Check-ins Leaderboard</h1><p>Most frequent visitors from <%= date(from) %> to <%= date(to) %>.</p></div>
+    <form class="inline-form" method="get">
+      <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div>
+      <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div>
+      <button class="btn btn-sm btn-blue" type="submit">Apply</button>
+    </form>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-trophy" aria-hidden="true"></i><p>No check-ins in this range.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Rank</th><th scope="col">Member</th><th scope="col">Visits</th><th scope="col">Last visit</th><th scope="col">Open visits</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <% rows.forEach((r, i) => { %>
+          <tr>
+            <td><strong>#<%= i + 1 %></strong></td>
+            <td><div class="name-cell"><span class="avatar"><%= initials(r.first_name + " " + (r.last_name || "")) %></span><span><strong><%= r.first_name %> <%= r.last_name || "" %></strong><span><%= r.code %> · <%= r.phone %></span></span></div></td>
+            <td><span class="badge badge-green"><%= r.visits %> visits</span></td>
+            <td><%= dateTime(r.last_visit) %></td>
+            <td><%= r.open_visits || 0 %></td>
+            <td><a class="btn btn-xs" href="/fitness-center/customer/Customer-<%= r.id %>/?tab=attendance">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

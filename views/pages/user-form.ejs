@@ -1,0 +1,50 @@
+<%- include('../partials/head') %>
+<% const isEdit = Boolean(record.id); %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="<%= role === 'trainer' ? '/merchant/fitness-centers/trainers/' : '/merchant/fitness-centers/accounts/' %>"><%= role === 'trainer' ? 'Trainers' : 'Staff' %></a> / <%= isEdit ? "Edit" : "Add" %></div><h1><%= title %></h1><p><%= role === 'trainer' ? "Trainers appear in class scheduling and member assignment." : "Staff accounts can sign in and use the permissions set in Staff Access Control." %></p></div>
+    <a class="btn" href="<%= role === 'trainer' ? '/merchant/fitness-centers/trainers/' : '/merchant/fitness-centers/accounts/' %>">Back</a>
+  </div>
+  <form method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Account</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="name">Full name <span class="req">*</span></label><input id="name" name="name" required value="<%= record.name || '' %>"></div>
+        <div class="field"><label for="email">Email (login) <span class="req">*</span></label><input id="email" name="email" type="email" required value="<%= record.email || '' %>"></div>
+        <div class="field"><label for="password">Password <%= isEdit ? "" : "*" %></label><input id="password" name="password" type="password" minlength="6" <%= isEdit ? "" : "required" %> autocomplete="new-password"><span class="hint"><%= isEdit ? "Leave blank to keep the current password." : "At least 6 characters." %></span></div>
+        <div class="field"><label for="phone">Mobile</label><input id="phone" name="phone" value="<%= record.phone || '' %>"></div>
+        <div class="field"><label for="designation">Designation</label><input id="designation" name="designation" value="<%= record.designation || '' %>"></div>
+        <div class="field"><label for="employee_type">Employee type</label><select id="employee_type" name="employee_type"><% ["Full time","Part time","Contract","Freelance"].forEach((e) => { %><option <%= record.employee_type === e ? 'selected' : '' %>><%= e %></option><% }) %></select></div>
+        <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" value="<%= record.dob || '' %>"></div>
+        <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">— None —</option><% ["Male","Female","Other"].forEach((g) => { %><option <%= record.gender === g ? 'selected' : '' %>><%= g %></option><% }) %></select></div>
+        <div class="field"><label for="address1">Address</label><input id="address1" name="address1" value="<%= record.address1 || '' %>"></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" value="<%= record.city || '' %>"></div>
+        <div class="field"><label for="state">State</label><input id="state" name="state" value="<%= record.state || '' %>"></div>
+        <div class="field"><label for="pincode">Pincode</label><input id="pincode" name="pincode" value="<%= record.pincode || '' %>"></div>
+      </div>
+    </div>
+    <% if (role === 'trainer') { %>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>Trainer details</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="experience_years">Experience (years)</label><input id="experience_years" name="experience_years" type="number" min="0" value="<%= record.experience_years || 0 %>"></div>
+        <div class="field"><label for="client_limit">Client limit</label><input id="client_limit" name="client_limit" type="number" min="0" value="<%= record.client_limit || 0 %>"></div>
+        <div class="field"><label for="service_type">Speciality</label><input id="service_type" name="service_type" value="<%= record.service_type || '' %>"></div>
+        <div class="field"><label>Shown in app</label><label class="check-line"><input type="checkbox" name="show_in_app" value="1" <%= record.show_in_app === 0 ? '' : 'checked' %>> Members can see this trainer</label></div>
+      </div>
+    </div>
+    <% } %>
+    <div class="form-section">
+      <div class="form-section-head"><span class="step"><%= role === 'trainer' ? '3' : '2' %></span><h2>Salary</h2></div>
+      <div class="form-grid three">
+        <div class="field"><label for="salary">Salary (₹)</label><input id="salary" name="salary" type="number" step="0.01" min="0" value="<%= record.id ? (record.salary_paise / 100).toFixed(2) : '' %>"></div>
+        <div class="field"><label for="salary_period">Salary period</label><select id="salary_period" name="salary_period"><option value="month" <%= record.salary_period === 'month' ? 'selected' : '' %>>Per month</option><option value="day" <%= record.salary_period === 'day' ? 'selected' : '' %>>Per day</option><option value="session" <%= record.salary_period === 'session' ? 'selected' : '' %>>Per session</option></select></div>
+        <div class="field"><label for="late_penalty">Late penalty (₹)</label><input id="late_penalty" name="late_penalty" type="number" step="0.01" min="0" value="<%= record.id ? (record.late_penalty_paise / 100).toFixed(2) : '' %>"></div>
+        <div class="field"><label>Absent deduction</label><label class="check-line"><input type="checkbox" name="deduct_absent" value="1" <%= record.deduct_absent ? 'checked' : '' %>> Deduct salary for absences</label></div>
+      </div>
+    </div>
+    <div class="form-actions"><a class="btn" href="<%= role === 'trainer' ? '/merchant/fitness-centers/trainers/' : '/merchant/fitness-centers/accounts/' %>">Cancel</a><button class="btn btn-primary" type="submit"><%= isEdit ? "Save changes" : "Create account" %></button></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

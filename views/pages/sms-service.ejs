@@ -1,0 +1,167 @@
+<%- include('../partials/head') %>
+<%
+  const sections = {
+    balance: { title: "Balance & Recharge", intro: "SMS credits recorded locally. No DLT provider is connected, so no message is delivered." },
+    settings: { title: "SMS Settings", intro: "Store DLT activation details for the gym. Registration itself happens with the DLT operator." },
+    bulk: { title: "Send Bulk Messages", intro: "Queue a campaign in the local outbox. Delivery requires a connected DLT provider." },
+    history: { title: "Transactional SMS History", intro: "Every SMS row queued by the app." },
+    "bulk-history": { title: "Bulk Campaigns History", intro: "SMS rows queued by bulk campaigns." },
+    "recharge-history": { title: "Recharge History", intro: "Record SMS credit purchases. This is a local ledger, not a payment." }
+  };
+  const heading = sections[section] || sections.balance;
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Notification &amp; WhatsApp / <%= heading.title %></div>
+      <h1><%= heading.title %></h1>
+      <p><%= heading.intro %></p>
+    </div>
+    <div class="action-grid">
+      <a class="btn" href="/sms-balance/">Balance</a>
+      <a class="btn" href="/dlt-sms-message-history/">History</a>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Local only.</strong> This build has no DLT or SMS gateway. Messages are stored with status <strong>queued</strong> and are never reported as delivered.
+  </div>
+
+  <div class="grid grid-3 mt-2 mb-2">
+    <div class="card stat-card compact"><div class="stat-label">Credits purchased</div><div class="stat-value"><%= credits %></div><div class="small muted">local ledger</div></div>
+    <div class="card stat-card compact"><div class="stat-label">Messages queued</div><div class="stat-value"><%= used %></div><div class="small muted">all SMS rows</div></div>
+    <div class="card stat-card compact"><div class="stat-label">Balance</div><div class="stat-value"><%= balance %></div><div class="small muted">credits − queued</div></div>
+  </div>
+
+  <% if (section === "balance") { %>
+    <div class="card"><div class="card-body">
+      <h2>Activation status</h2>
+      <dl class="kv">
+        <dt>Entity ID</dt><dd><%= activation.entity_id || 'Not set' %></dd>
+        <dt>Sender ID</dt><dd><%= activation.sender_id || 'Not set' %></dd>
+        <dt>Template ID</dt><dd><%= activation.template_id || 'Not set' %></dd>
+        <dt>Provider</dt><dd>Not connected</dd>
+      </dl>
+      <div class="action-grid mt-2">
+        <a class="btn btn-sm btn-blue" href="/dlt-sms-settings/">Edit SMS settings</a>
+        <a class="btn btn-sm" href="/dlt-sms-recharge-history/">Recharge credits</a>
+        <a class="btn btn-sm" href="/dlt-sms-send-bulk-message/">Send bulk message</a>
+      </div>
+    </div></div>
+    <div class="section-title mt-3"><h2>Recent credits</h2></div>
+    <% if (!recharges.length) { %>
+      <div class="empty"><i class="fa fa-credit-card" aria-hidden="true"></i><p>No credits recorded yet.</p><a class="btn btn-sm btn-blue mt-1" href="/dlt-sms-recharge-history/">Record a recharge</a></div>
+    <% } else { %>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Credits</th><th scope="col">Amount</th><th scope="col">Reference</th></tr></thead>
+        <tbody><% recharges.forEach((row) => { %>
+          <tr><td><%= dateTime(row.created_at) %></td><td><%= row.credits %></td><td><%= money(row.amount_paise) %></td><td><%= row.reference || '—' %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+    <% } %>
+  <% } %>
+
+  <% if (section === "settings") { %>
+    <form method="post" action="/dlt-sms-settings/">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="card"><div class="card-body">
+        <h2>DLT activation details</h2>
+        <p class="small muted">These values are stored locally for reference. They are not verified against any operator.</p>
+        <div class="form-grid">
+          <div class="field"><label for="entity_id">Entity ID</label><input id="entity_id" name="entity_id" value="<%= activation.entity_id %>"></div>
+          <div class="field"><label for="sender_id">Sender ID</label><input id="sender_id" name="sender_id" value="<%= activation.sender_id %>" maxlength="6" placeholder="6 characters"></div>
+          <div class="field"><label for="template_id">Template ID</label><input id="template_id" name="template_id" value="<%= activation.template_id %>"></div>
+        </div>
+        <div class="form-actions"><a class="btn" href="/sms-balance/">Cancel</a><button class="btn btn-primary" type="submit">Save SMS settings</button></div>
+      </div></div>
+    </form>
+  <% } %>
+
+  <% if (section === "bulk") { %>
+    <form method="post" action="/dlt-sms-send-bulk-message/">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="card"><div class="card-body">
+        <h2>Campaign</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="group">Send to</label>
+            <select id="group" name="group">
+              <option value="all_members">All Members</option>
+              <option value="all_enquiries">All Enquiries</option>
+              <option value="male_members">Male Members</option>
+              <option value="female_members">Female Members</option>
+              <option value="expired">Expired Membership</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="service_id">Fitness category</label>
+            <select id="service_id" name="service_id">
+              <option value="">All categories</option>
+              <% services.forEach((service) => { %><option value="<%= service.id %>"><%= service.name %></option><% }) %>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="body">Message <span class="req">*</span></label>
+            <textarea id="body" name="body" rows="5" required maxlength="480" placeholder="Hi {{name}}, ..."></textarea>
+            <span class="hint"><code>{{name}}</code> is replaced per recipient. Campaign messages are queued, not sent.</span>
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Queue campaign</button></div>
+      </div></div>
+    </form>
+  <% } %>
+
+  <% if (section === "history" || section === "bulk-history") { %>
+    <div class="card"><div class="card-body">
+      <div class="section-title"><h2><%= section === "bulk-history" ? "Campaign rows" : "All SMS rows" %></h2><a class="small" href="<%= section === "bulk-history" ? '/dlt-sms-message-history/' : '/dlt-sms-message-bulk-history/' %>"><%= section === "bulk-history" ? "View all SMS" : "View bulk campaigns" %></a></div>
+      <% if (!rows.length) { %>
+        <div class="empty"><i class="fa fa-commenting-o" aria-hidden="true"></i><p>No SMS messages in this view.</p></div>
+      <% } else { %>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th scope="col">Created</th><th scope="col">Recipient</th><th scope="col">Subject</th><th scope="col">Message</th><th scope="col">Status</th></tr></thead>
+          <tbody><% rows.forEach((row) => { %>
+            <tr>
+              <td><%= dateTime(row.created_at) %></td>
+              <td><%= row.recipient || '—' %></td>
+              <td><%= row.subject || '—' %></td>
+              <td class="grow"><%= row.body %></td>
+              <td><%- statusBadge(row.status) %></td>
+            </tr>
+          <% }) %></tbody>
+        </table></div>
+      <% } %>
+    </div></div>
+  <% } %>
+
+  <% if (section === "recharge-history") { %>
+    <div class="grid grid-2">
+      <form method="post" action="/dlt-sms-recharge-history/">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="card"><div class="card-body">
+          <h2>Record credits</h2>
+          <div class="form-grid">
+            <div class="field"><label for="credits">SMS credits <span class="req">*</span></label><input id="credits" name="credits" type="number" min="1" required></div>
+            <div class="field"><label for="amount">Amount paid (₹)</label><input id="amount" name="amount" type="number" min="0" step="0.01"></div>
+            <div class="field full"><label for="reference">Reference</label><input id="reference" name="reference" placeholder="Invoice or transfer reference"></div>
+          </div>
+          <p class="hint">Recording a recharge does not buy credits from an operator. It only updates the local ledger.</p>
+          <button class="btn btn-primary btn-sm" type="submit">Record recharge</button>
+        </div></div>
+      </form>
+      <div class="card"><div class="card-body">
+        <h2>Credit ledger</h2>
+        <% if (!recharges.length) { %>
+          <p class="small muted">No credits recorded yet.</p>
+        <% } else { %>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Credits</th><th scope="col">Amount</th><th scope="col">Reference</th></tr></thead>
+            <tbody><% recharges.forEach((row) => { %>
+              <tr><td><%= dateTime(row.created_at) %></td><td><%= row.credits %></td><td><%= money(row.amount_paise) %></td><td><%= row.reference || '—' %></td></tr>
+            <% }) %></tbody>
+          </table></div>
+        <% } %>
+      </div></div>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

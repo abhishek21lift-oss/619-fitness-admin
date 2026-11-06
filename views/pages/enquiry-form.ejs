@@ -1,0 +1,86 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / <a href="/merchant/fitness-center/customers/enquiry-list/">Enquiries</a> / Add</div>
+      <h1>Add Enquiry</h1>
+      <p>Capture the lead and schedule the first follow-up in one step.</p>
+    </div>
+    <a class="btn" href="/merchant/fitness-center/customers/enquiry-list/"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back</a>
+  </div>
+  <form method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">1</span><h2>Enquiry Basic Information</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="customer_first_name">Customer name <span class="req">*</span></label><div class="flex" style="gap:8px"><input id="customer_first_name" name="customer_first_name" required placeholder="First name" value="<%= record.customer_first_name || '' %>"><input name="customer_last_name" aria-label="Last name" placeholder="Last name" value="<%= record.customer_last_name || '' %>"></div></div>
+        <div class="field"><label for="email">Customer email</label><input id="email" name="email" type="email" value="<%= record.email || '' %>"></div>
+        <div class="field"><label for="mobileNo">Mobile number <span class="req">*</span></label><input id="mobileNo" name="mobileNo" required inputmode="tel" pattern="[0-9 ]{10,15}" placeholder="e.g. 9876543210" value="<%= record.mobileNo || '' %>"></div>
+        <div class="field"><label for="alternate_mobileNo">Alternate mobile</label><input id="alternate_mobileNo" name="alternate_mobileNo" inputmode="tel" value="<%= record.alternate_mobileNo || '' %>"></div>
+        <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" value="<%= record.dob || '' %>"></div>
+        <div class="field"><label for="enquiry_date">Enquiry date <span class="req">*</span></label><input id="enquiry_date" name="enquiry_date" type="date" required value="<%= record.enquiry_date || today %>"></div>
+        <div class="field"><label for="created_by">Client rep <span class="req">*</span></label><select id="created_by" name="created_by" required><% users.forEach((u) => { %><option value="<%= u.id %>"><%= u.name %> — <%= u.role %></option><% }) %></select></div>
+        <div class="field"><label>Gender <span class="req">*</span></label><div class="radio-row"><% ["Male", "Female", "Other"].forEach((g) => { %><label><input type="radio" name="gender" value="<%= g %>" required> <%= g %></label><% }) %></div></div>
+        <div class="field"><label for="address1">Address</label><input id="address1" name="address1" value="<%= record.address1 || '' %>"></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" value="<%= record.city || '' %>"></div>
+        <div class="field"><label for="state">State</label><input id="state" name="state" value="<%= record.state || '' %>"></div>
+        <div class="field"><label for="pincode">Pincode</label><input id="pincode" name="pincode" inputmode="numeric" value="<%= record.pincode || '' %>"></div>
+        <div class="field"><label for="company_name">Company</label><input id="company_name" name="company_name" value="<%= record.company_name || '' %>"></div>
+        <div class="field"><label for="cust_gst_no">GST number</label><input id="cust_gst_no" name="cust_gst_no" value="<%= record.cust_gst_no || '' %>"></div>
+        <div class="field"><label for="aadhar">Aadhaar</label><input id="aadhar" name="aadhar" value="<%= record.aadhar || '' %>"></div>
+        <div class="field"><label for="pan_card">PAN</label><input id="pan_card" name="pan_card" value="<%= record.pan_card || '' %>"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">2</span><h2>Add Follow up</h2></div>
+      <div class="form-grid three">
+        <div class="field"><label for="followup_type">Follow-up type <span class="req">*</span></label>
+          <select id="followup_type" name="followup_type" required>
+            <% ["Enquiry", "Membership Renewal", "Irregular Member", "Balance Due", "Freeze", "General"].forEach((t) => { %><option><%= t %></option><% }) %>
+          </select>
+        </div>
+        <div class="field"><label for="assigned_to">Assign to <span class="req">*</span></label><select id="assigned_to" name="assigned_to" required><% users.forEach((u) => { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select></div>
+        <div class="field"><label for="response">Response <span class="req">*</span></label><select id="response" name="response" required><% responses.forEach((r) => { %><option><%= r %></option><% }) %></select></div>
+        <div class="field"><label for="convertibility">Convertibility <span class="req">*</span></label><select id="convertibility" name="convertibility" required><% convertibility.forEach((c) => { %><option><%= c %></option><% }) %></select></div>
+        <div class="field"><label for="expected_date">Expected date</label><input id="expected_date" name="expected_date" type="date"></div>
+        <div class="field"><label for="expected_amount">Expected amount (₹)</label><input id="expected_amount" name="expected_amount" type="number" min="0" step="0.01"></div>
+        <div class="field"><label for="next_followup_date">Next follow-up date <span class="req">*</span></label><input id="next_followup_date" name="next_followup_date" type="date" required value="<%= tomorrow %>"></div>
+        <div class="field"><label for="contact_type">Contact type <span class="req">*</span></label><select id="contact_type" name="contact_type" required><% ["Phone", "In Person", "Email", "WhatsApp", "SMS"].forEach((c) => { %><option><%= c %></option><% }) %></select></div>
+        <div class="field"><label for="followup_notes">Follow-up notes</label><input id="followup_notes" name="followup_notes"></div>
+        <div class="field span-2"><label for="customer_notes">Remarks / summary</label><textarea id="customer_notes" name="customer_notes"></textarea></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">3</span><h2>Interested Gym Services &amp; Referral</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="source_promo">Source promotion <span class="req">*</span></label><select id="source_promo" name="source_promo" required><% sources.forEach((s) => { %><option><%= s %></option><% }) %></select></div>
+        <div class="field"><label for="source_enquiry">Source enquiry</label><select id="source_enquiry" name="source_enquiry"><option value="">— None —</option><% sources.forEach((s) => { %><option><%= s %></option><% }) %></select></div>
+        <div class="field"><label for="assign_trainer_select">Referral / trainer</label><select id="assign_trainer_select" name="assign_trainer_select"><option value="">— None —</option><% trainers.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+        <div class="field"><label for="cust_outside_referal">Third party referral name</label><input id="cust_outside_referal" name="cust_outside_referal"></div>
+        <div class="field"><label for="emp_status">Employment status</label><select id="emp_status" name="emp_status"><% employment.forEach((e) => { %><option><%= e %></option><% }) %></select></div>
+        <div class="field"><label for="occupation_name">Occupation</label><input id="occupation_name" name="occupation_name"></div>
+        <div class="field span-2"><label>Interested in</label><div class="check-row"><% services.forEach((s) => { %><label><input type="checkbox" name="fitness_category" value="<%= s.id %>"> <%= s.name %></label><% }) %></div></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step">4</span><h2>Emergency Contact</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="em_first_name">Guardian contact name</label><input id="em_first_name" name="em_first_name" placeholder="First name"></div>
+        <div class="field"><label for="em_last_name">Guardian last name</label><input id="em_last_name" name="em_last_name" placeholder="Last name"></div>
+        <div class="field"><label for="em_email">Guardian email</label><input id="em_email" name="em_email" type="email"></div>
+        <div class="field"><label for="em_mobile">Guardian mobile</label><input id="em_mobile" name="em_mobile" inputmode="tel"></div>
+        <div class="field"><label for="relationship">Relation with guardian</label><input id="relationship" name="relationship"></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn" href="/merchant/fitness-center/customers/enquiry-list/">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="fa fa-save" aria-hidden="true"></i> Save</button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

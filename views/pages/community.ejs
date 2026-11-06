@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<%
+  const countFor = (status) => (counts.find((c) => c.status === status) || {}).n || 0;
+%>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / App Settings</div><h1>Community Posts</h1><p>Review member posts before they appear in the community feed.</p></div>
+    <div class="action-grid">
+      <% ['pending','approved','declined','all'].forEach((status) => { %>
+        <a class="btn btn-sm <%= active === status ? 'btn-blue' : '' %>" href="?status=<%= status %>"><%= status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1) %><%= active === status ? '' : ` (${status === 'all' ? countFor('pending') + countFor('approved') + countFor('declined') : countFor(status)})` %></a>
+      <% }) %>
+    </div>
+  </div>
+
+  <form method="post" action="/community/pending-home-page/" class="table-toolbar">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="create">
+    <div class="filters">
+      <div class="field" style="min-width:320px"><label class="sr-only" for="body">Post text</label><input id="body" name="body" required placeholder="Write a gym post..."></div>
+      <div class="field"><label class="sr-only" for="image">Image URL</label><input id="image" name="image" placeholder="Image URL (optional)"></div>
+      <button class="btn btn-sm btn-primary" type="submit">Upload post</button>
+    </div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty"><i class="fa fa-users" aria-hidden="true"></i><p>No <%= active === 'all' ? '' : active %> posts.</p></div>
+  <% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Post</th><th scope="col">Author</th><th scope="col">Created</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody><% rows.forEach((row) => { %>
+        <tr>
+          <td class="grow"><%= row.body %><% if (row.image) { %><div class="small muted"><%= row.image %></div><% } %></td>
+          <td><% if (row.client_id) { %><a href="/fitness-center/customer/Customer-<%= row.client_id %>/"><%= row.first_name %> <%= row.last_name || '' %></a><div class="small muted"><%= row.client_code %></div><% } else { %><strong>Gym post</strong><% } %></td>
+          <td><%= dateTime(row.created_at) %></td>
+          <td><%- statusBadge(row.status) %></td>
+          <td>
+            <div class="actions">
+              <% if (row.status !== 'approved') { %>
+                <form method="post" action="/community/pending-home-page/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="approve"><input type="hidden" name="post_id" value="<%= row.id %>"><button class="btn btn-xs btn-green" type="submit">Approve</button></form>
+              <% } %>
+              <% if (row.status !== 'declined') { %>
+                <form method="post" action="/community/pending-home-page/"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="decline"><input type="hidden" name="post_id" value="<%= row.id %>"><button class="btn btn-xs" type="submit">Decline</button></form>
+              <% } %>
+              <form method="post" action="/community/pending-home-page/" onsubmit="return confirm('Delete this post permanently?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="delete"><input type="hidden" name="post_id" value="<%= row.id %>"><button class="btn btn-xs btn-red" type="submit">Delete</button></form>
+            </div>
+          </td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

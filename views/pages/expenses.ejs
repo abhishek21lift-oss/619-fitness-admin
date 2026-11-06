@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="page-shell">
+  <div class="page-title-row">
+    <div class="page-title"><div class="breadcrumb"><a href="/fitness-center/dashboard/">Dashboard</a> / Accounts</div><h1>Expense List</h1><p><%= money(total) %> across <%= rows.length %> expense<%= rows.length === 1 ? '' : 's' %> between <%= date(from) %> and <%= date(to) %>.</p></div>
+    <div class="action-grid"><a class="btn" href="/fitness-centers/vendor-list/">Vendors</a><form class="inline-form" method="get"><div class="field"><label class="sr-only" for="from">From</label><input id="from" name="from" type="date" value="<%= from %>"></div><div class="field"><label class="sr-only" for="to">To</label><input id="to" name="to" type="date" value="<%= to %>"></div><button class="btn btn-sm" type="submit">Apply</button></form></div>
+  </div>
+  <div class="card mb-2"><div class="card-body">
+    <strong class="small">Record expense</strong>
+    <form method="post" action="/fitness-centers/expense/" class="inline-form mt-1">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="category">Category <span class="req">*</span></label><input id="category" name="category" required list="expenseCats"></div>
+      <datalist id="expenseCats"><% ["Rent","Electricity","Equipment","Marketing","Maintenance","Salary","Supplies","Software"].forEach((c) => { %><option value="<%= c %>"><% }) %></datalist>
+      <div class="field"><label for="amount">Amount (₹) <span class="req">*</span></label><input id="amount" name="amount" type="number" step="0.01" min="0.01" required></div>
+      <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="<%= today %>" required></div>
+      <div class="field"><label for="vendor_id">Vendor</label><select id="vendor_id" name="vendor_id"><option value="">— None —</option><% vendors.forEach((v) => { %><option value="<%= v.id %>"><%= v.name %></option><% }) %></select></div>
+      <div class="field"><label for="mode">Mode</label><select id="mode" name="mode"><% ["Cash","UPI","NEFT","Cheque","Credit Card"].forEach((m) => { %><option><%= m %></option><% }) %></select></div>
+      <div class="field grow"><label for="notes">Notes</label><input id="notes" name="notes"></div>
+      <button class="btn btn-sm btn-green" type="submit">Save</button>
+    </form>
+  </div></div>
+  <% if (!rows.length) { %><div class="empty"><p>No expenses in this range.</p></div><% } else { %>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Vendor</th><th scope="col">Mode</th><th scope="col">Amount</th><th scope="col">Notes</th><th scope="col"></th></tr></thead>
+      <tbody><% rows.forEach((e) => { %><tr><td><%= date(e.date) %></td><td><strong><%= e.category %></strong></td><td><%= e.vendor_name || "—" %></td><td><%= e.mode %></td><td><%= money(e.amount_paise) %></td><td><%= e.notes || "—" %></td>
+      <td><form method="post" action="/fitness-centers/expense/<%= e.id %>/delete/" onsubmit="return confirm('Delete this expense?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-xs btn-red" type="submit">Delete</button></form></td></tr><% }) %></tbody>
+    </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>
