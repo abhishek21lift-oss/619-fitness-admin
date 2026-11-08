@@ -8,9 +8,1392 @@ datasource db {
 }
 
 model Branch {
-  id   Int    @id @default(autoincrement())
-  name String
-  code String @unique
+  id           Int      @id @default(autoincrement())
+  name         String
+  code         String   @unique
+  address1     String?
+  address2     String?
+  city         String?
+  state        String?
+  country      String?  @default("India")
+  pincode      String?
+  phone        String?
+  email        String?
+  logo         String?
+  currency     String   @default("INR")
+  timezone     String   @default("Asia/Kolkata")
+  settingsJson Json     @default("{}") @map("settings_json")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  users              User[]
+  settings           Setting[]
+  services           Service[]
+  clients            Client[]
+  enquiries          Enquiry[]
+  followups          Followup[]
+  membershipPlans    MembershipPlan[]
+  subscriptions      Subscription[]
+  payments           Payment[]
+  attendance         Attendance[]
+  batches            Batch[]
+  appointments       Appointment[]
+  coupons            Coupon[]
+  comboOffers        ComboOffer[]
+  vendors            Vendor[]
+  expenses           Expense[]
+  messages           Message[]
+  contentAssets      ContentAsset[]
+  workoutPlans       WorkoutPlan[]
+  dietPlans          DietPlan[]
+  exercises          Exercise[]
+  challenges         Challenge[]
+  communityPosts     CommunityPost[]
+  walletCategories   WalletCategory[]
+  stores             Store[]
+  auditLogs          AuditLog[]
+  writeOffs          WriteOff[]
+  staffAttendance    StaffAttendance[]
+  programs           Program[]
+  smsRecharges       SmsRecharge[]
+  equipment          Equipment[]
+  events             Event[]
+  notices            Notice[]
+  rules              Rule[]
+  feedbacks          Feedback[]
+  biometricDevices   BiometricDevice[]
+  userBranches       UserBranch[]
+  staffTasks         StaffTask[]
+  aiRuns             AiRun[]
+  aiInsights         AiInsight[]
 
   @@map("branches")
+}
+
+model User {
+  id               Int      @id @default(autoincrement())
+  branchId         Int?     @map("branch_id")
+  role             String   @default("staff")
+  employeeType     String?  @map("employee_type")
+  name             String
+  email            String   @unique
+  passwordHash     String   @map("password_hash")
+  phone            String?
+  emergencyPhone   String?  @map("emergency_phone")
+  dob              DateTime? @db.Date
+  gender           String?
+  designation      String?
+  photo            String?
+  experienceYears  Int?     @default(0) @map("experience_years")
+  clientLimit      Int?     @default(0) @map("client_limit")
+  showInApp        Boolean  @default(true) @map("show_in_app")
+  serviceType      String?  @map("service_type")
+  isActive         Boolean  @default(true) @map("is_active")
+  permissionsJson  Json     @default("{}") @map("permissions_json")
+  salaryPaise      Int?     @default(0) @map("salary_paise")
+  salaryPeriod     String?  @default("month") @map("salary_period")
+  latePenaltyPaise Int?     @default(0) @map("late_penalty_paise")
+  deductAbsent     Boolean  @default(false) @map("deduct_absent")
+  address1         String?
+  address2         String?
+  city             String?
+  state            String?
+  country          String?  @default("India")
+  pincode          String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  clientId         Int?     @map("client_id")
+
+  branch                 Branch?               @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  clientAccount          Client?               @relation("UserClientAccount", fields: [clientId], references: [id], onDelete: SetNull)
+  sessions               Session[]
+  clientsAsRep           Client[]              @relation("ClientRep")
+  clientsAsTrainer       Client[]              @relation("ClientTrainer")
+  clientsAsReferrer      Client[]              @relation("ClientReferrer")
+  documentsUploaded      Document[]
+  enquiriesHandled       Enquiry[]
+  followupsAssigned      Followup[]            @relation("FollowupAssignee")
+  followupsCreated       Followup[]            @relation("FollowupCreator")
+  planTrainers           PlanTrainer[]
+  subscriptionsAsTrainer Subscription[]        @relation("SubscriptionTrainer")
+  subscriptionsCreated   Subscription[]        @relation("SubscriptionCreator")
+  subscriptionEvents     SubscriptionEvent[]
+  paymentsCreated        Payment[]
+  attendanceCreated      Attendance[]
+  batches                Batch[]
+  classSessions          ClassSession[]
+  appointmentsHandled    Appointment[]         @relation("AppointmentHandler")
+  appointmentsCreated    Appointment[]         @relation("AppointmentCreator")
+  expensesCreated        Expense[]
+  payroll                Payroll[]
+  targets                Target[]
+  leaveRequests          LeaveRequest[]        @relation("LeaveRequester")
+  leaveDecisions         LeaveRequest[]        @relation("LeaveDecider")
+  transformationRecords  TransformationRecord[]
+  messagesCreated        Message[]
+  clientWorkouts         ClientWorkout[]
+  clientDiets            ClientDiet[]
+  communityPostsModerated CommunityPost[]
+  auditLogs              AuditLog[]
+  writeOffsCreated       WriteOff[]
+  staffAttendance        StaffAttendance[]
+  sessionFeedback        SessionFeedback[]
+  programs               Program[]
+  smsRecharges           SmsRecharge[]
+  userBranches           UserBranch[]
+  staffTasksAssigned     StaffTask[]           @relation("StaffTaskAssignee")
+  aiRuns                 AiRun[]
+
+  @@map("users")
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @map("token_hash")
+  userId    Int?     @map("user_id")
+  csrfToken String   @map("csrf_token")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Setting {
+  id       Int    @id @default(autoincrement())
+  branchId Int    @map("branch_id")
+  key      String
+  value    String @default("")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, key])
+  @@map("settings")
+}
+
+model Service {
+  id        Int      @id @default(autoincrement())
+  branchId  Int?     @map("branch_id")
+  name      String
+  category  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch  Branch?  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  batches Batch[]
+
+  @@map("services")
+}
+
+model Client {
+  id                Int       @id @default(autoincrement())
+  branchId          Int       @map("branch_id")
+  code              String    @unique
+  firstName         String    @map("first_name")
+  lastName          String?   @map("last_name")
+  email             String?
+  phone             String
+  altPhone          String?   @map("alt_phone")
+  dob               DateTime? @db.Date
+  gender            String?
+  address1          String?
+  address2          String?
+  city              String?
+  state             String?
+  country           String?   @default("India")
+  pincode           String?
+  company           String?
+  gstNo             String?   @map("gst_no")
+  aadhaar           String?
+  pan               String?
+  sourcePromo       String?   @map("source_promo")
+  sourceEnquiry     String?   @map("source_enquiry")
+  primaryTag        String?   @map("primary_tag")
+  secondaryTag      String?   @map("secondary_tag")
+  employmentStatus  String?   @map("employment_status")
+  occupation        String?
+  clientRepId       Int?      @map("client_rep_id")
+  assignedTrainerId Int?      @map("assigned_trainer_id")
+  referralType      String?   @map("referral_type")
+  referralUserId    Int?      @map("referral_user_id")
+  referralClientId  Int?      @map("referral_client_id")
+  referralName      String?   @map("referral_name")
+  notes             String?
+  status            String    @default("enquiry")
+  appInstalled      Boolean   @default(false) @map("app_installed")
+  photo             String?
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch            Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  clientRep         User?               @relation("ClientRep", fields: [clientRepId], references: [id], onDelete: SetNull)
+  assignedTrainer   User?               @relation("ClientTrainer", fields: [assignedTrainerId], references: [id], onDelete: SetNull)
+  referralUser      User?               @relation("ClientReferrer", fields: [referralUserId], references: [id], onDelete: SetNull)
+  referralClient    Client?             @relation("ClientReferral", fields: [referralClientId], references: [id], onDelete: SetNull)
+  referredClients   Client[]            @relation("ClientReferral")
+  userAccounts      User[]              @relation("UserClientAccount")
+  emergencyContacts EmergencyContact[]
+  medical           ClientMedical[]
+  documents         Document[]
+  enquiries         Enquiry[]
+  followups         Followup[]
+  subscriptions     Subscription[]
+  payments          Payment[]
+  attendance        Attendance[]
+  batchMembers      BatchMember[]
+  classBookings     ClassBooking[]
+  appointments      Appointment[]
+  transformationRecords TransformationRecord[]
+  messages          Message[]
+  clientWorkouts    ClientWorkout[]
+  clientDiets       ClientDiet[]
+  challengeMembers  ChallengeMember[]
+  communityPosts    CommunityPost[]
+  walletTransactions WalletTransaction[]
+  orders            Order[]
+  writeOffs         WriteOff[]
+  classFeedback     ClassFeedback[]
+  sessionFeedback   SessionFeedback[]
+  programMembers    ProgramMember[]
+  feedbacks         Feedback[]
+  subscriptionEventsNewClient SubscriptionEvent[]
+
+  @@index([branchId])
+  @@index([phone])
+  @@index([status])
+  @@index([firstName, lastName])
+  @@map("clients")
+}
+
+model EmergencyContact {
+  id           Int     @id @default(autoincrement())
+  clientId     Int     @map("client_id")
+  name         String?
+  phone        String?
+  email        String?
+  relationship String?
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("emergency_contacts")
+}
+
+model ClientMedical {
+  id          Int     @id @default(autoincrement())
+  clientId    Int     @map("client_id")
+  questionKey String  @map("question_key")
+  answer      Boolean @default(false)
+  notes       String?
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, questionKey])
+  @@map("client_medical")
+}
+
+model Document {
+  id         Int      @id @default(autoincrement())
+  clientId   Int      @map("client_id")
+  name       String
+  path       String?
+  uploadedBy Int?     @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  storageKey String?  @map("storage_key")
+
+  client     Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  uploadedByUser User? @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@map("documents")
+}
+
+model Enquiry {
+  id                 Int      @id @default(autoincrement())
+  branchId           Int      @map("branch_id")
+  clientId           Int      @map("client_id")
+  code               String   @unique
+  date               DateTime @db.Date
+  handledBy          Int?     @map("handled_by")
+  stage              String   @default("untapped")
+  status             String   @default("open")
+  sourcePromo        String?  @map("source_promo")
+  sourceEnquiry      String?  @map("source_enquiry")
+  interestedServices String?  @map("interested_services")
+  expectedValuePaise Int?     @default(0) @map("expected_value_paise")
+  notes              String?
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  handledByUser User?   @relation(fields: [handledBy], references: [id], onDelete: SetNull)
+  followups  Followup[]
+
+  @@index([clientId])
+  @@index([status])
+  @@map("enquiries")
+}
+
+model Followup {
+  id                 Int       @id @default(autoincrement())
+  branchId           Int       @map("branch_id")
+  clientId           Int       @map("client_id")
+  enquiryId          Int?      @map("enquiry_id")
+  type               String    @default("Enquiry")
+  assignedTo         Int?      @map("assigned_to")
+  response           String?
+  convertibility     String?
+  expectedDate       DateTime? @map("expected_date") @db.Date
+  expectedAmountPaise Int?     @default(0) @map("expected_amount_paise")
+  dueDate            DateTime  @map("due_date") @db.Date
+  contactType        String?   @map("contact_type")
+  notes              String?
+  status             String    @default("open")
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdBy          Int?      @map("created_by")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  enquiry     Enquiry? @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  assignee    User?    @relation("FollowupAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+  creator     User?    @relation("FollowupCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([dueDate, status])
+  @@index([assignedTo])
+  @@map("followups")
+}
+
+model MembershipPlan {
+  id                  Int      @id @default(autoincrement())
+  branchId            Int      @map("branch_id")
+  name                String
+  description         String?
+  category            String?
+  categoriesJson      Json     @default("[]") @map("categories_json")
+  showInApp           Boolean  @default(true) @map("show_in_app")
+  restrictBuy         Boolean  @default(false) @map("restrict_buy")
+  allowClassBooking   Boolean  @default(true) @map("allow_class_booking")
+  disableMsgs         Boolean  @default(false) @map("disable_msgs")
+  tenureValue         Int      @default(1) @map("tenure_value")
+  tenureUnit          String   @default("months") @map("tenure_unit")
+  isOneTime           Boolean  @default(false) @map("is_one_time")
+  freezeDays          Int      @default(0) @map("freeze_days")
+  weeklyClassLimit    Int?     @default(0) @map("weekly_class_limit")
+  isFreeTrial         Boolean  @default(false) @map("is_free_trial")
+  pricePaise          Int      @default(0) @map("price_paise")
+  discountPricePaise  Int      @default(0) @map("discount_price_paise")
+  totalPricePaise     Int      @default(0) @map("total_price_paise")
+  sequence            Int      @default(0)
+  image               String?
+  appointmentType     String?  @map("appointment_type")
+  terms               String?
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  gatewayPlanId       String?  @map("gateway_plan_id")
+
+  branch          Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  trainers        PlanTrainer[]
+  subscriptions   Subscription[]
+  eventsNewPlan   SubscriptionEvent[]
+  comboItems      ComboItem[]
+
+  @@index([branchId])
+  @@map("membership_plans")
+}
+
+model PlanTrainer {
+  id               Int     @id @default(autoincrement())
+  planId           Int     @map("plan_id")
+  userId           Int     @map("user_id")
+  sessionCount     Int?    @default(0) @map("session_count")
+  unlimitedSessions Boolean @default(false) @map("unlimited_sessions")
+
+  plan MembershipPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, userId])
+  @@map("plan_trainers")
+}
+
+model Subscription {
+  id                     Int      @id @default(autoincrement())
+  branchId               Int      @map("branch_id")
+  code                   String   @unique
+  clientId               Int      @map("client_id")
+  planId                 Int      @map("plan_id")
+  trainerId              Int?     @map("trainer_id")
+  startDate              DateTime @map("start_date") @db.Date
+  endDate                DateTime @map("end_date") @db.Date
+  basePricePaise         Int      @default(0) @map("base_price_paise")
+  sellingPricePaise      Int      @default(0) @map("selling_price_paise")
+  discountPaise          Int      @default(0) @map("discount_paise")
+  cgstPaise              Int      @default(0) @map("cgst_paise")
+  sgstPaise              Int      @default(0) @map("sgst_paise")
+  totalAmountPaise       Int      @default(0) @map("total_amount_paise")
+  status                 String   @default("active")
+  paymentStatus          String   @default("pending") @map("payment_status")
+  sessionsTotal          Int?     @default(0) @map("sessions_total")
+  sessionsUsed           Int?     @default(0) @map("sessions_used")
+  freezeDaysUsed         Int      @default(0) @map("freeze_days_used")
+  couponId               Int?     @map("coupon_id")
+  couponDiscountPaise    Int      @default(0) @map("coupon_discount_paise")
+  previousSubscriptionId Int?     @map("previous_subscription_id")
+  notes                  String?
+  createdBy              Int?     @map("created_by")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch             Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client             Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  plan               MembershipPlan  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  trainer            User?           @relation("SubscriptionTrainer", fields: [trainerId], references: [id], onDelete: SetNull)
+  coupon             Coupon?         @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  previousSubscription Subscription?  @relation("SubscriptionRenewal", fields: [previousSubscriptionId], references: [id], onDelete: SetNull)
+  renewals           Subscription[]  @relation("SubscriptionRenewal")
+  creator            User?           @relation("SubscriptionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  events             SubscriptionEvent[]
+  payments           Payment[]
+  attendance         Attendance[]
+  sessionFeedback    SessionFeedback[]
+  writeOffs          WriteOff[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([endDate])
+  @@map("subscriptions")
+}
+
+model SubscriptionEvent {
+  id             Int      @id @default(autoincrement())
+  subscriptionId Int      @map("subscription_id")
+  type           String
+  fromDate       DateTime? @map("from_date") @db.Date
+  toDate         DateTime? @map("to_date") @db.Date
+  days           Int?     @default(0)
+  amountPaise    Int?     @default(0) @map("amount_paise")
+  feePaise       Int?     @default(0) @map("fee_paise")
+  newPlanId      Int?     @map("new_plan_id")
+  newClientId    Int?     @map("new_client_id")
+  reason         String?
+  createdBy      Int?     @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscription Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  newPlan      MembershipPlan? @relation(fields: [newPlanId], references: [id], onDelete: SetNull)
+  newClient    Client?       @relation(fields: [newClientId], references: [id], onDelete: SetNull)
+  creator      User?         @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId])
+  @@index([type])
+  @@map("subscription_events")
+}
+
+model Payment {
+  id                      Int      @id @default(autoincrement())
+  branchId                Int      @map("branch_id")
+  receiptNo               String   @unique @map("receipt_no")
+  invoiceNo               String?  @map("invoice_no")
+  clientId                Int      @map("client_id")
+  subscriptionId          Int?     @map("subscription_id")
+  amountPaise             Int      @default(0) @map("amount_paise")
+  totalPaise              Int      @default(0) @map("total_paise")
+  discountPaise           Int      @default(0) @map("discount_paise")
+  cgstPaise               Int      @default(0) @map("cgst_paise")
+  sgstPaise               Int      @default(0) @map("sgst_paise")
+  mode                    String   @default("Cash")
+  status                  String   @default("paid")
+  paidAt                  DateTime @map("paid_at") @db.Date
+  nextDueDate             DateTime? @map("next_due_date") @db.Date
+  notes                   String?
+  createdBy               Int?     @map("created_by")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  gatewayPaymentId        String?  @map("gateway_payment_id")
+  gatewayOrderId          String?  @map("gateway_order_id")
+  gatewaySubscriptionId   String?  @map("gateway_subscription_id")
+  gatewayStatus           String?  @map("gateway_status")
+  gatewayFeePaise         Int?     @map("gateway_fee_paise")
+
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  creator      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([subscriptionId])
+  @@index([paidAt])
+  @@index([mode])
+  @@map("payments")
+}
+
+model Attendance {
+  id             Int       @id @default(autoincrement())
+  branchId       Int       @map("branch_id")
+  clientId       Int       @map("client_id")
+  subscriptionId Int?      @map("subscription_id")
+  batchId        Int?      @map("batch_id")
+  checkinAt      DateTime  @map("checkin_at") @db.Timestamptz(6)
+  checkoutAt     DateTime? @map("checkout_at") @db.Timestamptz(6)
+  source         String    @default("manual")
+  createdBy      Int?      @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  batch        Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  creator      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([checkinAt])
+  @@index([branchId])
+  @@map("attendance")
+}
+
+model Batch {
+  id        Int       @id @default(autoincrement())
+  branchId  Int       @map("branch_id")
+  name      String
+  info      String?
+  capacity  Int       @default(0)
+  room      String?
+  trainerId Int?      @map("trainer_id")
+  serviceId Int?      @map("service_id")
+  startDate DateTime? @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+  gender    String?   @default("unisex")
+  image     String?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch     Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  trainer    User?          @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  service    Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  slots      BatchSlot[]
+  members    BatchMember[]
+  sessions   ClassSession[]
+  attendance Attendance[]
+
+  @@map("batches")
+}
+
+model BatchSlot {
+  id        Int    @id @default(autoincrement())
+  batchId   Int    @map("batch_id")
+  weekday   Int
+  startTime String @map("start_time")
+  endTime   String @map("end_time")
+  gender    String? @default("unisex")
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@map("batch_slots")
+}
+
+model BatchMember {
+  id       Int      @id @default(autoincrement())
+  batchId  Int      @map("batch_id")
+  clientId Int      @map("client_id")
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  batch  Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, clientId])
+  @@map("batch_members")
+}
+
+model ClassSession {
+  id        Int      @id @default(autoincrement())
+  batchId   Int      @map("batch_id")
+  date      DateTime @db.Date
+  startTime String   @map("start_time")
+  endTime   String   @map("end_time")
+  capacity  Int      @default(0)
+  room      String?
+  trainerId Int?     @map("trainer_id")
+  status    String   @default("scheduled")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  batch    Batch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  trainer  User?          @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  bookings ClassBooking[]
+  feedback ClassFeedback[]
+
+  @@index([date])
+  @@map("class_sessions")
+}
+
+model ClassBooking {
+  id       Int      @id @default(autoincrement())
+  sessionId Int     @map("session_id")
+  clientId Int      @map("client_id")
+  status   String   @default("booked")
+  bookedAt DateTime @default(now()) @map("booked_at") @db.Timestamptz(6)
+
+  session ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  client  Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, clientId])
+  @@map("class_bookings")
+}
+
+model Appointment {
+  id           Int      @id @default(autoincrement())
+  branchId     Int      @map("branch_id")
+  clientId     Int?     @map("client_id")
+  purpose      String
+  comments     String?
+  date         DateTime @db.Date
+  startTime    String   @map("start_time")
+  endTime      String   @map("end_time")
+  handledBy    Int?     @map("handled_by")
+  room         String?
+  status       String   @default("open")
+  notifyClient Boolean  @default(false) @map("notify_client")
+  createdBy    Int?     @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client       Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  handledByUser User?  @relation("AppointmentHandler", fields: [handledBy], references: [id], onDelete: SetNull)
+  creator      User?   @relation("AppointmentCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@map("appointments")
+}
+
+model Coupon {
+  id             Int      @id @default(autoincrement())
+  branchId       Int      @map("branch_id")
+  code           String   @unique
+  name           String?
+  type           String   @default("percent")
+  value          Int      @default(0)
+  validFrom      DateTime? @map("valid_from") @db.Date
+  validTo        DateTime? @map("valid_to") @db.Date
+  minAmountPaise Int?     @default(0) @map("min_amount_paise")
+  usageLimit     Int?     @default(0) @map("usage_limit")
+  usedCount      Int      @default(0) @map("used_count")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@map("coupons")
+}
+
+model ComboOffer {
+  id         Int      @id @default(autoincrement())
+  branchId   Int      @map("branch_id")
+  name       String
+  pricePaise Int      @default(0) @map("price_paise")
+  validFrom  DateTime? @map("valid_from") @db.Date
+  validTo    DateTime? @map("valid_to") @db.Date
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  items  ComboItem[]
+
+  @@map("combo_offers")
+}
+
+model ComboItem {
+  id      Int @id @default(autoincrement())
+  comboId Int @map("combo_id")
+  planId  Int @map("plan_id")
+
+  combo ComboOffer     @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  plan  MembershipPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@map("combo_items")
+}
+
+model Vendor {
+  id        Int      @id @default(autoincrement())
+  branchId  Int?     @map("branch_id")
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  gstNo     String?  @map("gst_no")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch   Branch?   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@map("vendors")
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  branchId    Int      @map("branch_id")
+  category    String
+  vendorId    Int?     @map("vendor_id")
+  amountPaise Int      @default(0) @map("amount_paise")
+  date        DateTime @db.Date
+  mode        String?  @default("Cash")
+  notes       String?
+  createdBy   Int?     @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  vendor  Vendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  creator User?   @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@map("expenses")
+}
+
+model Payroll {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  month           String
+  basePaise       Int      @default(0) @map("base_paise")
+  incentivesPaise Int      @default(0) @map("incentives_paise")
+  deductionsPaise Int      @default(0) @map("deductions_paise")
+  netPaise        Int      @default(0) @map("net_paise")
+  status          String   @default("pending")
+  paidAt          DateTime? @map("paid_at") @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
+  @@map("payroll")
+}
+
+model Target {
+  id             Int    @id @default(autoincrement())
+  userId         Int    @map("user_id")
+  period         String
+  targetPaise    Int    @default(0) @map("target_paise")
+  achievedPaise  Int    @default(0) @map("achieved_paise")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, period])
+  @@map("targets")
+}
+
+model LeaveRequest {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  fromDate  DateTime @map("from_date") @db.Date
+  toDate    DateTime @map("to_date") @db.Date
+  reason    String?
+  status    String   @default("pending")
+  decidedBy Int?     @map("decided_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User  @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decider   User? @relation("LeaveDecider", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@map("leave_requests")
+}
+
+model TransformationRecord {
+  id          Int      @id @default(autoincrement())
+  clientId    Int      @map("client_id")
+  trainerId   Int?     @map("trainer_id")
+  beforeImage String?  @map("before_image")
+  afterImage  String?  @map("after_image")
+  weightBefore String? @map("weight_before")
+  weightAfter String?  @map("weight_after")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client  Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  trainer User?  @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+
+  @@map("transformation_records")
+}
+
+model Message {
+  id          Int       @id @default(autoincrement())
+  branchId    Int?      @map("branch_id")
+  channel     String
+  clientId    Int?      @map("client_id")
+  recipient   String?
+  subject     String?
+  body        String?
+  status      String    @default("queued")
+  provider    String?
+  relatedType String?   @map("related_type")
+  relatedId   Int?      @map("related_id")
+  error       String?
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdBy   Int?      @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch  Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client  Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  creator User?   @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([channel])
+  @@index([status])
+  @@map("messages")
+}
+
+model ContentAsset {
+  id           Int      @id @default(autoincrement())
+  branchId     Int?     @map("branch_id")
+  type         String
+  title        String
+  body         String?
+  image        String?
+  metadataJson Json     @default("{}") @map("metadata_json")
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("content_assets")
+}
+
+model WorkoutPlan {
+  id        Int      @id @default(autoincrement())
+  branchId  Int?     @map("branch_id")
+  name      String
+  goal      String?
+  level     String?
+  daysJson  Json     @default("[]") @map("days_json")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch         Branch?         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  clientWorkouts ClientWorkout[]
+
+  @@map("workout_plans")
+}
+
+model DietPlan {
+  id        Int      @id @default(autoincrement())
+  branchId  Int?     @map("branch_id")
+  name      String
+  calories  Int?     @default(0)
+  mealsJson Json     @default("[]") @map("meals_json")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  clientDiets  ClientDiet[]
+
+  @@map("diet_plans")
+}
+
+model Exercise {
+  id           Int      @id @default(autoincrement())
+  branchId     Int?     @map("branch_id")
+  name         String
+  muscleGroup  String?  @map("muscle_group")
+  equipment    String?
+  mediaUrl     String?  @map("media_url")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("exercises")
+}
+
+model ClientWorkout {
+  id            Int      @id @default(autoincrement())
+  clientId      Int      @map("client_id")
+  workoutPlanId Int      @map("workout_plan_id")
+  assignedAt    DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedBy    Int?     @map("assigned_by")
+
+  client      Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  workoutPlan WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  assigner    User?       @relation(fields: [assignedBy], references: [id], onDelete: SetNull)
+
+  @@map("client_workouts")
+}
+
+model ClientDiet {
+  id         Int      @id @default(autoincrement())
+  clientId   Int      @map("client_id")
+  dietPlanId Int      @map("diet_plan_id")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedBy Int?     @map("assigned_by")
+
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dietPlan DietPlan @relation(fields: [dietPlanId], references: [id], onDelete: Cascade)
+  assigner User?    @relation(fields: [assignedBy], references: [id], onDelete: SetNull)
+
+  @@map("client_diets")
+}
+
+model Challenge {
+  id          Int       @id @default(autoincrement())
+  branchId    Int?      @map("branch_id")
+  title       String
+  description String?
+  startDate   DateTime? @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  rules       String?
+  status      String    @default("draft")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch?         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  teams  ChallengeTeam[]
+
+  @@map("challenges")
+}
+
+model ChallengeTeam {
+  id          Int    @id @default(autoincrement())
+  challengeId Int    @map("challenge_id")
+  name        String
+
+  challenge Challenge        @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  members   ChallengeMember[]
+
+  @@map("challenge_teams")
+}
+
+model ChallengeMember {
+  id       Int @id @default(autoincrement())
+  teamId   Int @map("team_id")
+  clientId Int @map("client_id")
+
+  team   ChallengeTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  client Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, clientId])
+  @@map("challenge_members")
+}
+
+model CommunityPost {
+  id          Int      @id @default(autoincrement())
+  branchId    Int?     @map("branch_id")
+  clientId    Int?     @map("client_id")
+  body        String?
+  image       String?
+  status      String   @default("pending")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  moderatedBy Int?     @map("moderated_by")
+
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client    Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  moderator User?   @relation(fields: [moderatedBy], references: [id], onDelete: SetNull)
+
+  @@map("community_posts")
+}
+
+model WalletCategory {
+  id       Int     @id @default(autoincrement())
+  branchId Int?    @map("branch_id")
+  name     String
+  active   Boolean @default(true)
+
+  branch     Branch?          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  activities WalletActivity[]
+
+  @@map("wallet_categories")
+}
+
+model WalletActivity {
+  id         Int     @id @default(autoincrement())
+  categoryId Int     @map("category_id")
+  name       String
+  pricePaise Int     @default(0) @map("price_paise")
+  sessions   Int?    @default(0)
+  active     Boolean @default(true)
+
+  category     WalletCategory      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+
+  @@map("wallet_activities")
+}
+
+model WalletTransaction {
+  id          Int      @id @default(autoincrement())
+  clientId    Int      @map("client_id")
+  activityId  Int?     @map("activity_id")
+  amountPaise Int      @default(0) @map("amount_paise")
+  type        String   @default("debit")
+  date        DateTime @db.Date
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client   Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  activity WalletActivity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  @@map("wallet_transactions")
+}
+
+model Store {
+  id          Int      @id @default(autoincrement())
+  branchId    Int?     @map("branch_id")
+  name        String
+  description String?
+  address     String?
+  phone       String?
+  email       String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch   Branch?   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  products Product[]
+  orders   Order[]
+
+  @@map("stores")
+}
+
+model Product {
+  id         Int     @id @default(autoincrement())
+  storeId    Int     @map("store_id")
+  name       String
+  pricePaise Int     @default(0) @map("price_paise")
+  stock      Int     @default(0)
+  image      String?
+  active     Boolean @default(true)
+
+  store      Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id            Int      @id @default(autoincrement())
+  storeId       Int?     @map("store_id")
+  clientId      Int?     @map("client_id")
+  totalPaise    Int      @default(0) @map("total_paise")
+  status        String   @default("pending")
+  paymentType   String?  @default("Cash") @map("payment_type")
+  paymentStatus String   @default("pending") @map("payment_status")
+  receivedPaise Int      @default(0) @map("received_paise")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  store  Store?      @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  client Client?     @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  items  OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id         Int @id @default(autoincrement())
+  orderId    Int @map("order_id")
+  productId  Int? @map("product_id")
+  qty        Int @default(1)
+  pricePaise Int @default(0) @map("price_paise")
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@map("order_items")
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  branchId    Int?     @map("branch_id")
+  userId      Int?     @map("user_id")
+  action      String
+  entity      String?
+  entityId    Int?     @map("entity_id")
+  detailsJson Json     @default("{}") @map("details_json")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_log")
+}
+
+model WriteOff {
+  id             Int      @id @default(autoincrement())
+  branchId       Int      @map("branch_id")
+  clientId       Int?     @map("client_id")
+  subscriptionId Int?     @map("subscription_id")
+  amountPaise    Int      @default(0) @map("amount_paise")
+  reason         String?
+  date           DateTime @db.Date
+  createdBy      Int?     @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  creator      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@map("write_offs")
+}
+
+model StaffAttendance {
+  id         Int       @id @default(autoincrement())
+  branchId   Int       @map("branch_id")
+  userId     Int       @map("user_id")
+  date       DateTime  @db.Date
+  checkinAt  DateTime? @map("checkin_at") @db.Timestamptz(6)
+  checkoutAt DateTime? @map("checkout_at") @db.Timestamptz(6)
+  status     String    @default("present")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("staff_attendance")
+}
+
+model ClassFeedback {
+  id        Int      @id @default(autoincrement())
+  sessionId Int?     @map("session_id")
+  clientId  Int?     @map("client_id")
+  rating    Int      @default(5)
+  comments  String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  session ClassSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  client  Client?       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("class_feedback")
+}
+
+model SessionFeedback {
+  id             Int      @id @default(autoincrement())
+  subscriptionId Int?     @map("subscription_id")
+  trainerId      Int?     @map("trainer_id")
+  clientId       Int?     @map("client_id")
+  rating         Int      @default(5)
+  comments       String?
+  status         String   @default("open")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  trainer      User?         @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  client       Client?       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("session_feedback")
+}
+
+model Program {
+  id          Int       @id @default(autoincrement())
+  branchId    Int       @map("branch_id")
+  name        String
+  description String?
+  schedule    String?
+  startDate   DateTime? @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  capacity    Int       @default(0)
+  trainerId   Int?      @map("trainer_id")
+  pricePaise  Int       @default(0) @map("price_paise")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch  Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  trainer User?           @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  members ProgramMember[]
+
+  @@map("programs")
+}
+
+model ProgramMember {
+  id        Int      @id @default(autoincrement())
+  programId Int      @map("program_id")
+  clientId  Int      @map("client_id")
+  joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  client  Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, clientId])
+  @@map("program_members")
+}
+
+model SmsRecharge {
+  id          Int      @id @default(autoincrement())
+  branchId    Int      @map("branch_id")
+  credits     Int      @default(0)
+  amountPaise Int      @default(0) @map("amount_paise")
+  reference   String?
+  createdBy   Int?     @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch  Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  creator User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@map("sms_recharges")
+}
+
+model Equipment {
+  id           Int       @id @default(autoincrement())
+  branchId     Int?      @map("branch_id")
+  name         String
+  serialNumber String?   @map("serial_number")
+  purchaseDate DateTime? @map("purchase_date") @db.Date
+  status       String    @default("Working")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("equipment")
+}
+
+model Event {
+  id          Int       @id @default(autoincrement())
+  branchId    Int?      @map("branch_id")
+  title       String
+  eventDate   DateTime? @map("event_date") @db.Date
+  type        String    @default("Gym Holiday")
+  wishText    String?   @map("wish_text")
+  description String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("events")
+}
+
+model Notice {
+  id          Int      @id @default(autoincrement())
+  branchId    Int?     @map("branch_id")
+  title       String
+  description String?
+  audience    String   @default("Customer")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("notices")
+}
+
+model Rule {
+  id          Int      @id @default(autoincrement())
+  branchId    Int?     @map("branch_id")
+  title       String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("rules")
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  branchId  Int?     @map("branch_id")
+  clientId  Int?     @map("client_id")
+  rating    Int?     @default(0)
+  body      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  client Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@map("feedback")
+}
+
+model BiometricDevice {
+  id           Int      @id @default(autoincrement())
+  branchId     Int?     @map("branch_id")
+  name         String
+  serialNumber String?  @map("serial_number")
+  deviceType   String?  @default("Attendance") @map("device_type")
+  server       String?  @default("ESSL")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("biometric_devices")
+}
+
+model UserBranch {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  branchId  Int      @map("branch_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, branchId])
+  @@map("user_branches")
+}
+
+model StaffTask {
+  id         Int       @id @default(autoincrement())
+  branchId   Int       @map("branch_id")
+  clientId   Int?      @map("client_id")
+  assignedTo Int?      @map("assigned_to")
+  kind       String
+  title      String
+  body       String?
+  status     String    @default("open")
+  dueDate    DateTime? @map("due_date") @db.Date
+  metadata   Json?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  assignee User?  @relation("StaffTaskAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  @@index([branchId, status])
+  @@map("staff_tasks")
+}
+
+model WebhookEvent {
+  id          Int       @id @default(autoincrement())
+  gateway     String
+  eventId     String    @unique @map("event_id")
+  eventType   String    @map("event_type")
+  payload     Json
+  status      String    @default("received")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
+
+  @@map("webhook_events")
+}
+
+model GatewaySubscription {
+  id                    Int      @id @default(autoincrement())
+  gatewaySubscriptionId String   @unique @map("gateway_subscription_id")
+  clientId              Int      @map("client_id")
+  planId                Int      @map("plan_id")
+  status                String
+  currentStart          DateTime @map("current_start") @db.Date
+  currentEnd            DateTime @map("current_end") @db.Date
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("gateway_subscriptions")
+}
+
+model AiRun {
+  id               Int      @id @default(autoincrement())
+  branchId         Int      @map("branch_id")
+  userId           Int      @map("user_id")
+  kind             String
+  context          Json
+  output           String?
+  promptTokens     Int      @default(0) @map("prompt_tokens")
+  completionTokens Int      @default(0) @map("completion_tokens")
+  latencyMs        Int      @default(0) @map("latency_ms")
+  status           String   @default("ok")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_runs")
+}
+
+model AiInsight {
+  id        Int      @id @default(autoincrement())
+  branchId  Int      @map("branch_id")
+  kind      String
+  forDate   DateTime @map("for_date") @db.Date
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, kind, forDate])
+  @@map("ai_insights")
 }
