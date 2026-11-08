@@ -1,19 +1,8 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DashboardClient } from "@/components/dashboard/dashboard-client";
+import { apiGetServer } from "@/lib/api-server";
+import type { DashboardResponse } from "@/lib/types";
 
-export default function DashboardPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Today at a glance.</p>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Setting up your workspace</CardTitle>
-          <CardDescription>The live dashboard arrives with the next task.</CardDescription>
-        </CardHeader>
-        <CardContent />
-      </Card>
-    </div>
-  );
+export default async function DashboardPage() {
+  const data = await apiGetServer<DashboardResponse>("/dashboard?range=today");
+  return <DashboardClient initialData={data} />;
 }
