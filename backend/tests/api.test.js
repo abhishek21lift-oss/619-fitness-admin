@@ -143,3 +143,66 @@ test("dashboard returns stats and zero-filled series for the range", async (t) =
   assert.ok(Array.isArray(res.body.recentPayments));
   assert.ok(Array.isArray(res.body.classes));
 });
+
+test("members endpoints require authentication", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  for (const path of ["/members", "/members/1", "/lookups"]) {
+    const res = await readJson(await fetch(`${app.base}/api/v1${path}`));
+    assert.equal(res.status, 401);
+  }
+});
+
+test("create, list and read a member", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  const headers = { "content-type": "application/json", cookie: session.cookie, "x-csrf-token": session.csrfToken };
+
+  const created = await readJson(await fetch(`${app.base}/api/v1/members`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ firstName: "Test", lastName: "Member", phone: "9876543210", email: "test@example.com" })
+  }));
+  assert.equal(created.status, 201);
+  assert.match(created.body.member.code, /^YDL-/);
+  assert.equal(created.body.member.status, "enquiry");
+
+  const list = await readJson(await fetch(`${app.base}/api/v1/members?q=9876543210`, { headers: { cookie: session.cookie } }));
+  assert.equal(list.status, 200);
+  assert.equal(list.body.total, 1);
+  assert.equal(list.body.rows[0].id, created.body.member.id);
+
+  const detail = await readJson(await fetch(`${app.base}/api/v1/members/${created.body.member.id}`, { headers: { cookie: session.cookie } }));
+  assert.equal(detail.status, 200);
+  assert.deepEqual(detail.body.subscriptions, []);
+});
+
+test("duplicate phone returns 409 and missing names return 400", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  const headers = { "content-type": "application/json", cookie: session.cookie, "x-csrf-token": session.csrfToken };
+  const body = JSON.stringify({ firstName: "Test", phone: "9876543210" });
+  await fetch(`${app.base}/api/v1/members`, { method: "POST", headers, body });
+  const duplicate = await readJson(await fetch(`${app.base}/api/v1/members`, { method: "POST", headers, body }));
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error.code, "DUPLICATE_PHONE");
+  assert.ok(duplicate.body.error.fields.existingId);
+
+  const invalid = await readJson(await fetch(`${app.base}/api/v1/members`, {
+    method: "POST", headers, body: JSON.stringify({ phone: "9876543211" })
+  }));
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.error.code, "VALIDATION_FAILED");
+});
+
+test("lookups return seeded trainers and plans", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  const res = await readJson(await fetch(`${app.base}/api/v1/lookups`, { headers: { cookie: session.cookie } }));
+  assert.equal(res.status, 200);
+  assert.ok(res.body.trainers.some((u) => u.name === "Narayan Chandel"));
+  assert.ok(res.body.plans.length > 0);
+});

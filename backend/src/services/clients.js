@@ -9,9 +9,14 @@ export function normalizePhone(value) {
 export function createClient(db, data, { force = false } = {}) {
   const firstName = String(data.firstName || "").trim();
   const phone = normalizePhone(data.phone);
-  if (!firstName) throw new Error("First name is required");
-  if (!phone) throw new Error("Mobile number is required");
-  if (!data.branchId) throw new Error("Branch is required");
+  const invalid = (message) => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+  };
+  if (!firstName) throw invalid("First name is required");
+  if (!phone) throw invalid("Mobile number is required");
+  if (!data.branchId) throw invalid("Branch is required");
 
   if (!force) {
     const duplicate = db
