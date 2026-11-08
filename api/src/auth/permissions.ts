@@ -1,0 +1,72 @@
+import type { SessionUser } from "./auth.types.js";
+
+const DEFAULTS: Record<string, string[]> = {
+  owner: ["*"],
+  manager: [
+    "members:*",
+    "enquiries:*",
+    "billing:*",
+    "attendance:*",
+    "classes:*",
+    "appointments:*",
+    "staff:read",
+    "reports:read",
+    "settings:read",
+    "tasks:*",
+    "notifications:*",
+    "trainer-content:*",
+    "facility:*",
+    "expenses:*",
+    "vendors:*",
+    "app-content:*",
+    "community:*",
+    "wallet:*",
+    "store:*",
+    "biometrics:read",
+    "sms:*",
+    "reports:*"
+  ],
+  front_desk: [
+    "members:*",
+    "enquiries:*",
+    "billing:*",
+    "attendance:*",
+    "appointments:*",
+    "payments:*",
+    "tasks:*",
+    "notifications:*"
+  ],
+  trainer: [
+    "members:assigned",
+    "classes:*",
+    "trainer-content:*",
+    "measurements:*",
+    "appointments:*",
+    "feedback:*"
+  ],
+  member: ["self:*"]
+};
+
+export function rolePermissions(role: string): string[] {
+  return DEFAULTS[role] ?? [];
+}
+
+function matches(granted: string, permission: string): boolean {
+  if (granted === "*" || granted === permission) return true;
+  return granted.endsWith(":*") && permission.startsWith(granted.slice(0, -1));
+}
+
+export function can(user: SessionUser | null, permission: string): boolean {
+  if (!user) return false;
+
+  const granted = [...rolePermissions(user.role)];
+  const overrides = user.permissionsJson;
+  if (overrides && typeof overrides === "object" && !Array.isArray(overrides)) {
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value !== true) continue;
+      granted.push(key === "all" ? "*" : key);
+    }
+  }
+
+  return granted.some((entry) => matches(entry, permission));
+}
