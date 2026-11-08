@@ -1,0 +1,152 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Dumbbell, LayoutDashboard, LogOut, Menu, Users } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger
+} from "@/components/ui/sheet";
+import { useSession } from "@/components/session-provider";
+import { apiSend } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+const navigation = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/members", label: "Members", icon: Users }
+];
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+        <Dumbbell className="size-4" />
+      </div>
+      <div className="leading-tight">
+        <p className="text-sm font-semibold tracking-tight">Your Digital Lift</p>
+        <p className="text-xs text-sidebar-foreground/60">Gym operations</p>
+      </div>
+    </div>
+  );
+}
+
+function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav className="space-y-1">
+      {navigation.map(({ href, label, icon: Icon }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              active
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+            )}
+          >
+            <Icon className="size-4" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function UserBlock() {
+  const { user, csrfToken } = useSession();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const logout = useMutation({
+    mutationFn: () => apiSend<void>("/auth/logout", { csrfToken }),
+    onSuccess: () => {
+      queryClient.clear();
+      router.replace("/login");
+      router.refresh();
+    }
+  });
+
+  return (
+    <div className="border-t border-sidebar-border pt-4">
+      <div className="flex items-center gap-3">
+        <div className="flex size-9 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold uppercase">
+          {user.name.slice(0, 1)}
+        </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-sm font-medium">{user.name}</p>
+          <p className="truncate text-xs capitalize text-sidebar-foreground/60">{user.role}</p>
+        </div>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mt-3 w-full justify-start text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+      >
+        <LogOut className="size-4" />
+        {logout.isPending ? "Signing out…" : "Sign out"}
+      </Button>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-svh bg-muted/30">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
+        <div className="px-1 pb-6">
+          <Brand />
+        </div>
+        <div className="flex-1">
+          <Navigation />
+        </div>
+        <UserBlock />
+      </aside>
+
+      <div className="md:pl-64">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open navigation">
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 bg-sidebar p-4 text-sidebar-foreground">
+              <SheetHeader className="px-0 pt-1 pb-4">
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <SheetDescription className="sr-only">Main menu</SheetDescription>
+                <Brand />
+              </SheetHeader>
+              <div className="flex h-[calc(100%-5rem)] flex-col">
+                <div className="flex-1">
+                  <Navigation />
+                </div>
+                <UserBlock />
+              </div>
+            </SheetContent>
+          </Sheet>
+          <Brand />
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl p-4 md:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,7 @@
 node_modules/
+.next/
+frontend/next-env.d.ts
+frontend/.env*.local
 backend/data/*.sqlite
 backend/data/*.sqlite-*
 frontend/public/uploads/*
@@ -13,3 +16,5 @@ inspection/*.png
 inspection/assets/
 .env
 *.log
+
+frontend/*.tsbuildinfo

@@ -6,13 +6,29 @@ local SQLite file.
 
 ## Run it
 
+The repo holds two apps: the Express API + legacy server-rendered UI (`backend/`) and the new
+Next.js admin (`frontend/`).
+
 ```bash
 npm install
+npm --prefix frontend install
+```
+
+Terminal 1 — API and legacy EJS app on <http://localhost:3000>:
+
+```bash
 npm start
 ```
 
-Open <http://localhost:3000>. Set `PORT` to change the port and `DATABASE_FILE` to use a different
-SQLite file.
+Terminal 2 — Next.js app on <http://localhost:3001>:
+
+```bash
+npm --prefix frontend run dev
+```
+
+The Next app proxies `/api/*` to the Express app, so both must be running. New pages (login,
+dashboard, members) live on `:3001`; every legacy URL keeps working on `:3000` during the migration.
+Set `PORT` to change the Express port and `DATABASE_FILE` to use a different SQLite file.
 
 Demo login: `admin@ydl.local` / `admin123` (override with `DEMO_PASSWORD`).
 
