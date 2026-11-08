@@ -1094,6 +1094,7 @@ git commit -m "feat(api): add SQLite extractor and migration transforms"
 
 **Interfaces:**
 - Produces: `importSnapshot(prisma, extract, options: { sourceUploadsDir: string; targetUploadsDir: string; asOfDate: string }): Promise<MigrationReport>`.
+- Produces: `api/scripts/import-postgres.ts` CLI with `--source <sqlite>`, `--uploads <dir>`, `--target-uploads <dir>`, `--as-of <YYYY-MM-DD>`, and `--out <dir>`; it calls `importSnapshot` and `writeReport`. The rehearsal runbook depends on these flags.
 - Produces: `MigrationReport`:
   ```ts
   type MigrationReport = {

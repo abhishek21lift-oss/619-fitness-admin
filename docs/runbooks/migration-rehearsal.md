@@ -2,7 +2,7 @@
 
 Use this runbook to import the production snapshot into two fresh Postgres databases and compare the reports. A rehearsal is successful only when both runs produce identical counts and totals and the report has no errors.
 
-> **Status:** the Task 9 importer (`api/scripts/import-postgres.ts`) is not implemented yet. This runbook is written against the interface in the Phase 0 plan: `importSnapshot(prisma, extract, { sourceUploadsDir, targetUploadsDir, asOfDate })` plus `writeReport(report, outDir)`. Until Task 9 lands, only steps 1–3 and 8 can be executed. Do not claim a rehearsal passed without both reports.
+> **Status:** the Task 9 importer (`api/scripts/import-postgres.ts`) is not implemented yet. This runbook is written against the interface in the Phase 0 plan: `importSnapshot(prisma, extract, { sourceUploadsDir, targetUploadsDir, asOfDate })` plus `writeReport(report, outDir)`, exposed through the CLI flags used in step 4. Until Task 9 lands, only steps 1–3 and 8 can be executed. Do not claim a rehearsal passed without both reports.
 
 ## Inputs
 
