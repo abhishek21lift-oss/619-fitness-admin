@@ -1,8 +1,8 @@
 # Your Digital Lift — local recreation
 
 A standalone gym-management application rebuilt from an authorised, logged-in inspection of the
-Your Digital Lift admin. It is server-rendered, needs no frontend build, and stores everything in a
-local SQLite file.
+Your Digital Lift admin. The original server-rendered UI and a new Next.js admin share one Express
+API and one local SQLite file.
 
 ## Run it
 
@@ -35,6 +35,39 @@ Demo login: `admin@ydl.local` / `admin123` (override with `DEMO_PASSWORD`).
 The first start creates `backend/data/ydl.sqlite`, applies `backend/db/schema.sql`, and seeds 70 synthetic members
 plus billing, attendance, classes, content and store data. The seed functions are idempotent. To
 start again from a clean database, stop the server, delete `backend/data/ydl.sqlite`, and start it again.
+
+## Next.js admin (phase 1)
+
+These pages are migrated to the Next app on `:3001`:
+
+- `/login` — staff sign-in
+- `/dashboard` — live stats, revenue and check-in charts, 7/30/90-day ranges
+- `/members` — search, status filter, pagination
+- `/members/[id]` — profile and subscriptions
+- `/members/new` — create a member
+
+Everything else stays on the legacy EJS app on `:3000` until later phases. Both UIs use the same
+session cookie and database, so signing in on either app works on the other.
+
+## API
+
+The Express app exposes a JSON API under `/api/v1`. The Next app proxies `/api/*` to it, keeping
+requests same-origin.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/auth/me` | Current user, branch and CSRF token |
+| POST | `/api/v1/auth/login` | Sign in (rotates the session) |
+| POST | `/api/v1/auth/logout` | Destroy the session |
+| GET | `/api/v1/dashboard?range=today\|7\|30\|90` | Stats, series and recent lists |
+| GET | `/api/v1/members?q=&status=&page=&limit=` | Search members |
+| GET | `/api/v1/members/:id` | Member and subscriptions |
+| POST | `/api/v1/members` | Create a member |
+| GET | `/api/v1/lookups` | Trainers, users, plans and services |
+
+Authentication uses the `ydl_session` cookie. Every mutating request must send the session's CSRF
+token in the `x-csrf-token` header; read it from `/auth/me` or the login response. Errors are JSON:
+`{ "error": { "code": "...", "message": "...", "fields"?: { ... } } }`. Money is integer paise.
 
 ## What is implemented
 
@@ -89,22 +122,34 @@ These are deliberate, not hidden failures:
 npm test
 ```
 
-The suite covers schema migration, seeding, enquiry handling, plan sales, coupon application,
-payments, freezing and attendance check-in/checkout.
+The backend suite covers schema migration, seeding, enquiry handling, plan sales, coupon
+application, payments, freezing, attendance check-in/checkout and the `/api/v1` endpoints.
+
+Frontend checks:
+
+```bash
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
 
 ## Layout
 
 ```
 backend/server.js        startup, seeding, graceful shutdown
 backend/src/app.js       Express app, security headers, route mounting
-backend/src/routes/      feature routes and the generic CRUD helper
+backend/src/api/         JSON API under /api/v1
+backend/src/routes/      legacy EJS feature routes and the generic CRUD helper
 backend/src/services/    billing, clients, attendance, dashboard queries
 backend/src/reports/     register and analysis definitions
 backend/db/schema.sql    full SQLite schema
 backend/src/seed.js      base branch, users and plans
 backend/src/seed-demo.js synthetic demo data (idempotent)
 backend/tests/           node:test suite
-frontend/views/          EJS pages and partials
-frontend/public/         CSS, client JavaScript, favicon, uploads
+frontend/views/          legacy EJS pages and partials
+frontend/public/         legacy CSS, client JavaScript, favicon, uploads
+frontend/src/app/        Next.js App Router pages
+frontend/src/components/ Next.js UI (app shell, dashboard, members, shadcn primitives)
+frontend/src/lib/        API clients, types, formatting and form schemas
 inspection/              page catalogue and source-app documentation
 ```
