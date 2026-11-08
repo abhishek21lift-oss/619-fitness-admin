@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,6 +23,7 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
+import { StatusBadge } from "@/components/members/status-badge";
 import { apiGet } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { MembersResponse } from "@/lib/types";
@@ -38,23 +38,6 @@ const statuses = [
   { value: "expired", label: "Expired" },
   { value: "inactive", label: "Inactive" }
 ];
-
-const badgeVariant = {
-  active: "default",
-  enquiry: "secondary",
-  frozen: "outline",
-  expired: "destructive",
-  inactive: "secondary"
-} as const;
-
-function StatusBadge({ status }: { status: string }) {
-  const variant = badgeVariant[status as keyof typeof badgeVariant] ?? "outline";
-  return (
-    <Badge variant={variant} className="capitalize">
-      {status}
-    </Badge>
-  );
-}
 
 export function MembersTable({ initialData }: { initialData: MembersResponse }) {
   const [search, setSearch] = useState("");

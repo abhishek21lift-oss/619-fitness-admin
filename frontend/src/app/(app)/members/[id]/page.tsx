@@ -1,0 +1,188 @@
+import { ArrowLeft, Plus } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/members/status-badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from "@/components/ui/table";
+import { ApiError } from "@/lib/api";
+import { apiGetServer } from "@/lib/api-server";
+import { formatDate, formatINR } from "@/lib/format";
+import type { MemberDetailResponse } from "@/lib/types";
+
+function Field({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div className="flex justify-between gap-4 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value || "—"}</dd>
+    </div>
+  );
+}
+
+export default async function MemberDetailPage({
+  params
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+
+  let detail: MemberDetailResponse;
+  try {
+    detail = await apiGetServer<MemberDetailResponse>(`/members/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+
+  const { member, subscriptions } = detail;
+  const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
+  const address = [member.address1, member.address2, member.city, member.state, member.pincode]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <div className="space-y-6">
+      <Link
+        href="/members"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+        Back to members
+      </Link>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
+            <StatusBadge status={member.status} />
+          </div>
+          <p className="font-mono text-xs text-muted-foreground">{member.code}</p>
+          <p className="text-sm text-muted-foreground">
+            {member.phone}
+            {member.email ? ` · ${member.email}` : ""}
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/members/new">
+            <Plus />
+            New member
+          </Link>
+        </Button>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Contact</CardTitle>
+            <CardDescription>Phone, email and address</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y">
+              <Field label="Mobile" value={member.phone} />
+              <Field label="Alternate" value={member.alt_phone} />
+              <Field label="Email" value={member.email} />
+              <Field label="Address" value={address} />
+              <Field label="Date of birth" value={member.dob ? formatDate(member.dob) : null} />
+              <Field label="Gender" value={member.gender} />
+            </dl>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Membership</CardTitle>
+            <CardDescription>Trainer and ownership</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="divide-y">
+              <Field label="Trainer" value={member.trainer?.name || member.trainer_name} />
+              <Field label="Client rep" value={member.rep?.name} />
+              <Field label="Source" value={member.source_promo} />
+              <Field label="Membership ends" value={member.membership_end ? formatDate(member.membership_end) : null} />
+            </dl>
+            {member.notes && (
+              <p className="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">{member.notes}</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Emergency contact</CardTitle>
+            <CardDescription>Who to call first</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {member.emergency ? (
+              <dl className="divide-y">
+                <Field label="Name" value={member.emergency.name} />
+                <Field label="Phone" value={member.emergency.phone} />
+                <Field label="Email" value={member.emergency.email} />
+                <Field label="Relationship" value={member.emergency.relationship} />
+              </dl>
+            ) : (
+              <p className="text-sm text-muted-foreground">No emergency contact on file.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Subscriptions</CardTitle>
+          <CardDescription>Plans sold to this member</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Plan</TableHead>
+                <TableHead>Period</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-right">Paid</TableHead>
+                <TableHead className="text-right">Balance</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {subscriptions.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-16 text-center text-sm text-muted-foreground">
+                    No subscriptions yet.
+                  </TableCell>
+                </TableRow>
+              )}
+              {subscriptions.map((subscription) => (
+                <TableRow key={subscription.id}>
+                  <TableCell className="font-medium">{subscription.plan_name}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {formatDate(subscription.start_date)} – {formatDate(subscription.end_date)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatINR(subscription.total_amount_paise)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatINR(subscription.paid_paise)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatINR(subscription.balance_paise)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={subscription.status} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -36,6 +36,7 @@ export interface Member {
   state?: string | null;
   pincode?: string | null;
   notes?: string | null;
+  source_promo?: string | null;
   status: string;
   assigned_trainer_id?: number | null;
   trainer_name?: string | null;
