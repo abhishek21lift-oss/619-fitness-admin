@@ -26,8 +26,12 @@ export class RedisService implements OnModuleDestroy {
     return this.client.get(key);
   }
 
-  del(key: string) {
-    return this.client.del(key);
+  del(...keys: string[]) {
+    return this.client.del(...keys);
+  }
+
+  keys(pattern: string) {
+    return this.client.keys(pattern);
   }
 
   async onModuleDestroy() {
