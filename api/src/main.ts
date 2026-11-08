@@ -1,14 +1,18 @@
 import "reflect-metadata";
-import cookieParser from "cookie-parser";
 import { NestFactory } from "@nestjs/core";
+import { SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
+import { configureApp } from "./app.setup.js";
 import { loadEnv } from "./config/env.js";
+import { buildOpenApiDocument } from "./openapi.js";
 
 async function bootstrap() {
   const env = loadEnv();
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix("api/v1");
-  app.use(cookieParser());
+  configureApp(app);
+  if (env.OPENAPI_ENABLED) {
+    SwaggerModule.setup("api/docs", app, buildOpenApiDocument(app));
+  }
   app.enableShutdownHooks();
   await app.listen(env.PORT);
 }

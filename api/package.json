@@ -15,7 +15,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "check:schema": "tsx scripts/check-schema.ts",
-    "openapi:generate": "tsx scripts/generate-openapi.ts"
+    "openapi:generate": "tsx scripts/generate-openapi.ts && openapi-typescript openapi.json -o ../frontend/src/lib/generated/api.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.4.0",
