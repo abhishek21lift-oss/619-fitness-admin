@@ -71,7 +71,7 @@ const FAQ = [
   ["How do I change the currency?", "Currency Setting saves the branch currency and tax percentage. Amounts are stored in paise. This build still formats totals in INR, so use the setting as a stored preference, not a live conversion."],
   ["How do I give a staff member access?", "Create the account under Staff → Add Staff Account, then open Staff Access Control and tick the areas they may use. Owners always have full access."],
   ["Can I import members?", "Member import is not part of this build. Add members individually or use the quick member form, then assign plans from Quick Billing."],
-  ["Where is the data stored?", "In a local SQLite database at data/ydl.sqlite. Back up that file to keep a copy of members, payments and attendance."],
+  ["Where is the data stored?", "In a local SQLite database at backend/data/ydl.sqlite. Back up that file to keep a copy of members, payments and attendance."],
   ["Why is a report empty?", "Reports only show records inside the selected date range. Widen the dates or clear the search. Registers that depend on a workflow stay empty until that workflow is used."],
   ["What happens when I deactivate a plan or service?", "It stays in historical receipts and subscriptions but is no longer offered for new sales. Existing members keep their current plan until it ends."]
 ];

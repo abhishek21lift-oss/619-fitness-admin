@@ -21,7 +21,8 @@ import storeRoutes from "./routes/store.js";
 import helpRoutes from "./routes/help.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(here, "..");
+const backendRoot = path.join(here, "..");
+const frontendRoot = path.join(backendRoot, "..", "frontend");
 
 export function createApp(db) {
   const app = express();
@@ -29,7 +30,7 @@ export function createApp(db) {
   app.locals.navGroups = JSON.parse(fs.readFileSync(path.join(here, "nav.json"), "utf8"));
 
   app.set("view engine", "ejs");
-  app.set("views", path.join(root, "views"));
+  app.set("views", path.join(frontendRoot, "views"));
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
 
@@ -40,7 +41,7 @@ export function createApp(db) {
     res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
     next();
   });
-  app.use("/static", express.static(path.join(root, "public"), { maxAge: "1h" }));
+  app.use("/static", express.static(path.join(frontendRoot, "public"), { maxAge: "1h" }));
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
   app.use(express.json({ limit: "1mb" }));
   app.use(sessionMiddleware(db));

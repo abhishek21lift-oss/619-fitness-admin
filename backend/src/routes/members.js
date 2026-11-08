@@ -2,6 +2,7 @@ import multer from "multer";
 import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { requireAuth } from "../auth.js";
 import { audit } from "../lib/audit.js";
 import { todayISO, addMonths } from "../lib/dates.js";
@@ -12,7 +13,8 @@ import { checkIn, attendanceForClient } from "../services/attendance.js";
 import { flash, pageParams } from "./_helpers.js";
 import { addFollowUp } from "../services/enquiries.js";
 
-const uploadDir = path.join(process.cwd(), "public", "uploads");
+const here = path.dirname(fileURLToPath(import.meta.url));
+const uploadDir = path.join(here, "..", "..", "..", "frontend", "public", "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 const upload = multer({
   storage: multer.diskStorage({

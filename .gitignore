@@ -1,9 +1,10 @@
 node_modules/
-data/*.sqlite
-data/*.sqlite-*
-public/uploads/*
-!public/uploads/.gitkeep
+backend/data/*.sqlite
+backend/data/*.sqlite-*
+frontend/public/uploads/*
+!frontend/public/uploads/.gitkeep
 .playwright-mcp/
+.superpowers/
 inspection/screens/
 inspection/full/
 inspection/*.json

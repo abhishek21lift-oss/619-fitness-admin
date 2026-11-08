@@ -16,9 +16,9 @@ SQLite file.
 
 Demo login: `admin@ydl.local` / `admin123` (override with `DEMO_PASSWORD`).
 
-The first start creates `data/ydl.sqlite`, applies `db/schema.sql`, and seeds 70 synthetic members
+The first start creates `backend/data/ydl.sqlite`, applies `backend/db/schema.sql`, and seeds 70 synthetic members
 plus billing, attendance, classes, content and store data. The seed functions are idempotent. To
-start again from a clean database, stop the server, delete `data/ydl.sqlite`, and start it again.
+start again from a clean database, stop the server, delete `backend/data/ydl.sqlite`, and start it again.
 
 ## What is implemented
 
@@ -79,15 +79,16 @@ payments, freezing and attendance check-in/checkout.
 ## Layout
 
 ```
-server.js               startup, seeding, graceful shutdown
-src/app.js              Express app, security headers, route mounting
-src/routes/             feature routes and the generic CRUD helper
-src/services/           billing, clients, attendance, dashboard queries
-src/reports/            register and analysis definitions
-db/schema.sql           full SQLite schema
-src/seed.js             base branch, users and plans
-src/seed-demo.js        synthetic demo data (idempotent)
-views/                  EJS pages and partials
-public/                 CSS, client JavaScript, favicon
-inspection/             page catalogue and source-app documentation
+backend/server.js        startup, seeding, graceful shutdown
+backend/src/app.js       Express app, security headers, route mounting
+backend/src/routes/      feature routes and the generic CRUD helper
+backend/src/services/    billing, clients, attendance, dashboard queries
+backend/src/reports/     register and analysis definitions
+backend/db/schema.sql    full SQLite schema
+backend/src/seed.js      base branch, users and plans
+backend/src/seed-demo.js synthetic demo data (idempotent)
+backend/tests/           node:test suite
+frontend/views/          EJS pages and partials
+frontend/public/         CSS, client JavaScript, favicon, uploads
+inspection/              page catalogue and source-app documentation
 ```
