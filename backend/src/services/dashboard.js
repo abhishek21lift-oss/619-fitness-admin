@@ -165,3 +165,80 @@ export function getDashboardStats(db, branchId, { from, to } = {}) {
     expiringDays
   };
 }
+
+export function dashboardRange(preset = "today", from, to) {
+  const today = todayISO();
+  if (preset === "7") return { from: addDays(today, -6), to: today, preset };
+  if (preset === "30") return { from: addDays(today, -29), to: today, preset };
+  if (preset === "90") return { from: addDays(today, -89), to: today, preset };
+  if (preset === "month") return { from: today.slice(0, 8) + "01", to: today, preset };
+  if (preset === "custom" && from && to) return { from, to, preset };
+  return { from: today, to: today, preset: "today" };
+}
+
+function datesBetween(from, to) {
+  const dates = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}
+
+export function getDashboardSeries(db, branchId, { from, to }) {
+  const revenueRows = db
+    .prepare(
+      `SELECT date(paid_at) AS day, SUM(amount_paise) AS total
+       FROM payments WHERE branch_id=? AND status!='cancelled' AND date(paid_at) BETWEEN ? AND ?
+       GROUP BY day`
+    )
+    .all(branchId, from, to);
+  const checkinRows = db
+    .prepare(
+      `SELECT date(checkin_at) AS day, COUNT(*) AS count
+       FROM attendance WHERE branch_id=? AND date(checkin_at) BETWEEN ? AND ?
+       GROUP BY day`
+    )
+    .all(branchId, from, to);
+  const revenue = new Map(revenueRows.map((row) => [row.day, Number(row.total) || 0]));
+  const checkins = new Map(checkinRows.map((row) => [row.day, Number(row.count) || 0]));
+  const dates = datesBetween(from, to);
+  return {
+    revenue: dates.map((date) => ({ date, amount_paise: revenue.get(date) || 0 })),
+    checkins: dates.map((date) => ({ date, count: checkins.get(date) || 0 }))
+  };
+}
+
+export function getDashboardPage(db, branchId, { preset = "today", from, to } = {}) {
+  const range = dashboardRange(preset, from, to);
+  const stats = getDashboardStats(db, branchId, range);
+  const series = getDashboardSeries(db, branchId, range);
+  const today = todayISO();
+
+  const expiring = db
+    .prepare(
+      `SELECT s.*, c.first_name, c.last_name, c.phone, p.name AS plan_name
+       FROM subscriptions s JOIN clients c ON c.id=s.client_id JOIN membership_plans p ON p.id=s.plan_id
+       WHERE s.branch_id=? AND s.status='active' AND s.end_date BETWEEN ? AND ?
+       ORDER BY s.end_date LIMIT 8`
+    )
+    .all(branchId, today, addDays(today, stats.expiringDays));
+  const followups = db
+    .prepare(
+      `SELECT f.*, c.first_name, c.last_name, c.phone FROM followups f JOIN clients c ON c.id=f.client_id
+       WHERE f.branch_id=? AND f.status='open' ORDER BY f.due_date ASC LIMIT 8`
+    )
+    .all(branchId);
+  const recentPayments = db
+    .prepare(
+      `SELECT p.*, c.first_name, c.last_name FROM payments p JOIN clients c ON c.id=p.client_id
+       WHERE p.branch_id=? ORDER BY p.paid_at DESC, p.id DESC LIMIT 6`
+    )
+    .all(branchId);
+  const classes = db
+    .prepare(
+      `SELECT cs.*, b.name AS batch_name, u.name AS trainer_name FROM class_sessions cs
+       JOIN batches b ON b.id=cs.batch_id LEFT JOIN users u ON u.id=cs.trainer_id
+       WHERE b.branch_id=? AND cs.date >= ? ORDER BY cs.date, cs.start_time LIMIT 5`
+    )
+    .all(branchId, today);
+
+  return { ...range, stats, series, expiring, followups, recentPayments, classes };
+}

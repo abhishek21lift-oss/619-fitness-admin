@@ -1,5 +1,6 @@
 import express from "express";
 import authApi from "./auth.js";
+import dashboardApi from "./dashboard.js";
 import { jsonError } from "./_helpers.js";
 
 export default function apiRouter(db) {
@@ -11,6 +12,7 @@ export default function apiRouter(db) {
   });
 
   authApi(router, db);
+  dashboardApi(router, db);
 
   router.use((req, res) => jsonError(res, 404, "NOT_FOUND", `No API route for ${req.method} ${req.originalUrl}`));
   return router;

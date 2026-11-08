@@ -116,3 +116,30 @@ test("unknown api routes return JSON 404", async (t) => {
   assert.equal(res.status, 404);
   assert.equal(res.body.error.code, "NOT_FOUND");
 });
+
+test("dashboard requires authentication", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const res = await readJson(await fetch(`${app.base}/api/v1/dashboard`));
+  assert.equal(res.status, 401);
+  assert.equal(res.body.error.code, "UNAUTHORIZED");
+});
+
+test("dashboard returns stats and zero-filled series for the range", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  const res = await readJson(await fetch(`${app.base}/api/v1/dashboard?range=7`, {
+    headers: { cookie: session.cookie }
+  }));
+  assert.equal(res.status, 200);
+  assert.equal(typeof res.body.stats.activeClients, "number");
+  assert.equal(res.body.series.revenue.length, 7);
+  assert.equal(res.body.series.checkins.length, 7);
+  assert.deepEqual(Object.keys(res.body.series.revenue[0]).sort(), ["amount_paise", "date"]);
+  assert.deepEqual(Object.keys(res.body.series.checkins[0]).sort(), ["count", "date"]);
+  assert.ok(Array.isArray(res.body.expiring));
+  assert.ok(Array.isArray(res.body.followups));
+  assert.ok(Array.isArray(res.body.recentPayments));
+  assert.ok(Array.isArray(res.body.classes));
+});
