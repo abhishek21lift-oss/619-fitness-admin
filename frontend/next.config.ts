@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const apiOrigin = process.env.API_ORIGIN || "http://localhost:3000";
+const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
 
 const nextConfig: NextConfig = {
   agentRules: false,

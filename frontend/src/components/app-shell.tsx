@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, LayoutDashboard, LogOut, Menu, Users } from "lucide-react";
+import { Dumbbell, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,8 @@ import {
 } from "@/components/ui/sheet";
 import { useSession } from "@/components/session-provider";
 import { apiSend } from "@/lib/api";
+import { navigation } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-
-const navigation = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/members", label: "Members", icon: Users }
-];
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -43,25 +39,35 @@ function Brand() {
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="space-y-1">
-      {navigation.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+    <nav className="space-y-4">
+      {navigation.map((group) => {
+        const Icon = group.icon;
         return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-            )}
-          >
-            <Icon className="size-4" />
-            {label}
-          </Link>
+          <div key={group.label} className="space-y-1">
+            <p className="flex items-center gap-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+              <Icon className="size-3" />
+              {group.label}
+            </p>
+            {group.items.map(({ href, label }) => {
+              const active = isActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
         );
       })}
     </nav>
@@ -114,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="px-1 pb-6">
           <Brand />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 overflow-y-auto">
           <Navigation />
         </div>
         <UserBlock />
@@ -135,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Brand />
               </SheetHeader>
               <div className="flex h-[calc(100%-5rem)] flex-col">
-                <div className="flex-1">
+                <div className="flex-1 overflow-y-auto">
                   <Navigation />
                 </div>
                 <UserBlock />

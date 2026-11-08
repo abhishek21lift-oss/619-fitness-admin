@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { ApiError, parseJson } from "./api";
 import type { MeResponse } from "./types";
 
-const apiOrigin = process.env.API_ORIGIN || "http://localhost:3000";
+const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
 
 export async function apiGetServer<T>(path: string): Promise<T> {
   const cookie = (await cookies()).toString();

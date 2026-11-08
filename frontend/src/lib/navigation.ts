@@ -1,0 +1,54 @@
+import {
+  BarChart3, Building2, CalendarCheck, CalendarDays, Clock, CreditCard, Dumbbell,
+  Fingerprint, GitBranch, HelpCircle, LayoutDashboard, MessageSquare, Receipt,
+  Search, Settings, ShoppingBag, Smartphone, Sparkles, Trophy, UserCog, Users, Wallet
+} from "lucide-react";
+
+export const navigation = [
+  { label: "Dashboard", icon: LayoutDashboard, items: [{ label: "Dashboard", href: "/dashboard", phase: "1" }] },
+  { label: "Members", icon: Users, items: [
+    { label: "Members", href: "/members", phase: "1" },
+    { label: "Birthdays", href: "/members/birthdays", phase: "1" }
+  ] },
+  { label: "Enquiries", icon: Search, items: [{ label: "Enquiries", href: "/enquiries", phase: "2" }] },
+  { label: "Memberships", icon: CreditCard, items: [{ label: "Plans & subscriptions", href: "/memberships", phase: "1" }] },
+  { label: "Billing", icon: Receipt, items: [
+    { label: "Payments", href: "/billing", phase: "1" },
+    { label: "Dues", href: "/billing/dues", phase: "1" }
+  ] },
+  { label: "Attendance", icon: CalendarCheck, items: [{ label: "Check-ins", href: "/attendance", phase: "2" }] },
+  { label: "Classes", icon: CalendarDays, items: [{ label: "Classes", href: "/classes", phase: "2" }] },
+  { label: "Appointments", icon: Clock, items: [{ label: "Appointments", href: "/appointments", phase: "2" }] },
+  { label: "Staff", icon: UserCog, items: [{ label: "Staff", href: "/staff", phase: "2" }] },
+  { label: "Trainer content", icon: Dumbbell, items: [
+    { label: "Workout plans", href: "/trainer-content/workouts", phase: "3b" },
+    { label: "Diet plans", href: "/trainer-content/diets", phase: "3b" }
+  ] },
+  { label: "Facility", icon: Building2, items: [
+    { label: "Equipment", href: "/facility/equipment", phase: "3" },
+    { label: "Notices", href: "/facility/notices", phase: "3" }
+  ] },
+  { label: "Payroll & expenses", icon: Wallet, items: [
+    { label: "Payroll", href: "/payroll", phase: "3b" },
+    { label: "Expenses", href: "/expenses", phase: "3b" }
+  ] },
+  { label: "Multi-branch", icon: GitBranch, items: [{ label: "Branches", href: "/branches", phase: "3b" }] },
+  { label: "App content", icon: Smartphone, items: [{ label: "App content", href: "/app-content", phase: "3" }] },
+  { label: "Community & wallet", icon: Trophy, items: [
+    { label: "Community", href: "/community", phase: "3b" },
+    { label: "Wallet", href: "/wallet", phase: "3b" }
+  ] },
+  { label: "Store & e-commerce", icon: ShoppingBag, items: [
+    { label: "Store", href: "/store", phase: "3c" },
+    { label: "Course orders", href: "/store/course-orders", phase: "3c" }
+  ] },
+  { label: "Biometrics", icon: Fingerprint, items: [{ label: "Biometrics", href: "/biometrics", phase: "3c" }] },
+  { label: "SMS & email", icon: MessageSquare, items: [
+    { label: "Messaging", href: "/messaging", phase: "3c" },
+    { label: "SMS recharges", href: "/messaging/sms-recharges", phase: "3c" }
+  ] },
+  { label: "Reports", icon: BarChart3, items: [{ label: "Reports", href: "/reports", phase: "3" }] },
+  { label: "Settings", icon: Settings, items: [{ label: "Settings", href: "/settings", phase: "3" }] },
+  { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] },
+  { label: "AI", icon: Sparkles, items: [{ label: "AI assistant", href: "/ai", phase: "4" }] }
+] as const;
