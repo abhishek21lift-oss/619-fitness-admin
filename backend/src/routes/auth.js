@@ -2,29 +2,7 @@ import express from "express";
 import { attemptLogin, destroySession, loginSession, requireAuth } from "../auth.js";
 import { hashPassword, verifyPassword } from "../lib/passwords.js";
 import { audit } from "../lib/audit.js";
-
-const attempts = new Map();
-
-function throttled(key) {
-  const now = Date.now();
-  const entry = attempts.get(key) || { count: 0, since: now };
-  if (now - entry.since > 5 * 60 * 1000) {
-    entry.count = 0;
-    entry.since = now;
-  }
-  return entry.count >= 10;
-}
-
-function recordFailure(key) {
-  const now = Date.now();
-  const entry = attempts.get(key) || { count: 0, since: now };
-  if (now - entry.since > 5 * 60 * 1000) {
-    entry.count = 0;
-    entry.since = now;
-  }
-  entry.count += 1;
-  attempts.set(key, entry);
-}
+import { clearFailures, isThrottled, recordFailure } from "../lib/login-throttle.js";
 
 export default function authRoutes(app) {
   app.get("/", (req, res) => res.redirect(req.user ? "/fitness-center/dashboard/" : "/fitness-center/login/"));
@@ -40,7 +18,7 @@ export default function authRoutes(app) {
     const nextUrl = String(req.body.next || "/fitness-center/dashboard/");
     const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/fitness-center/dashboard/";
     const key = `${req.ip}:${email.toLowerCase()}`;
-    if (throttled(key)) {
+    if (isThrottled(key)) {
       return res.status(429).render("pages/login.ejs", {
         title: "Sign in",
         bodyClass: "login-body",
@@ -61,7 +39,7 @@ export default function authRoutes(app) {
         email
       });
     }
-    attempts.delete(key);
+    clearFailures(key);
     destroySession(app.locals.db, req.sessionRaw);
     const session = loginSession(app.locals.db, res, user.id);
     audit(app.locals.db, { branchId: user.branch_id, userId: user.id, action: "auth.login", entity: "user", entityId: user.id, details: {} });

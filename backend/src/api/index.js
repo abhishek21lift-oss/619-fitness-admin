@@ -1,0 +1,17 @@
+import express from "express";
+import authApi from "./auth.js";
+import { jsonError } from "./_helpers.js";
+
+export default function apiRouter(db) {
+  const router = express.Router();
+
+  router.use((req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
+  authApi(router, db);
+
+  router.use((req, res) => jsonError(res, 404, "NOT_FOUND", `No API route for ${req.method} ${req.originalUrl}`));
+  return router;
+}

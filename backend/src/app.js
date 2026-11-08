@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { csrfProtection, sessionMiddleware } from "./auth.js";
 import { registerHelpers } from "./format.js";
+import apiRouter from "./api/index.js";
 import authRoutes from "./routes/auth.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import memberRoutes from "./routes/members.js";
@@ -45,6 +46,7 @@ export function createApp(db) {
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
   app.use(express.json({ limit: "1mb" }));
   app.use(sessionMiddleware(db));
+  app.use("/api/v1", apiRouter(db));
   app.use((req, res, next) => {
     res.locals.navGroups = app.locals.navGroups;
     res.locals.currency = "INR";

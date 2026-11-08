@@ -1,0 +1,118 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createDb, migrate } from "../src/db.js";
+import { seedBase } from "../src/seed.js";
+import { createApp } from "../src/app.js";
+
+function start() {
+  const db = createDb(":memory:");
+  migrate(db);
+  seedBase(db, { today: "2026-11-05" });
+  const server = createApp(db).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return {
+    db,
+    server,
+    base,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          db.close();
+          resolve();
+        });
+        server.closeAllConnections?.();
+      })
+  };
+}
+
+function cookieFrom(res) {
+  const raw = res.headers.getSetCookie().find((c) => c.startsWith("ydl_session="));
+  return raw ? raw.split(";")[0] : "";
+}
+
+async function readJson(res) {
+  return { status: res.status, body: await res.json(), cookie: cookieFrom(res) };
+}
+
+async function signIn(base) {
+  const anon = await readJson(await fetch(`${base}/api/v1/auth/me`));
+  const login = await readJson(
+    await fetch(`${base}/api/v1/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": anon.body.csrfToken, cookie: anon.cookie },
+      body: JSON.stringify({ email: "admin@ydl.local", password: "admin123" })
+    })
+  );
+  return { cookie: login.cookie, csrfToken: login.body.csrfToken, user: login.body.user };
+}
+
+test("anonymous /auth/me creates a session and returns a csrf token", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const res = await readJson(await fetch(`${app.base}/api/v1/auth/me`));
+  assert.equal(res.status, 200);
+  assert.equal(res.body.user, null);
+  assert.ok(res.body.csrfToken.length >= 20);
+  assert.match(res.cookie, /^ydl_session=/);
+});
+
+test("login rejects a missing csrf token with JSON 403", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const res = await readJson(
+    await fetch(`${app.base}/api/v1/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "admin@ydl.local", password: "admin123" })
+    })
+  );
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error.code, "CSRF_INVALID");
+});
+
+test("login rejects wrong credentials", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const anon = await readJson(await fetch(`${app.base}/api/v1/auth/me`));
+  const res = await readJson(
+    await fetch(`${app.base}/api/v1/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": anon.body.csrfToken, cookie: anon.cookie },
+      body: JSON.stringify({ email: "admin@ydl.local", password: "wrong" })
+    })
+  );
+  assert.equal(res.status, 401);
+  assert.equal(res.body.error.code, "INVALID_CREDENTIALS");
+});
+
+test("login returns the user and a live session cookie", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  assert.equal(session.user.email, "admin@ydl.local");
+  const me = await readJson(await fetch(`${app.base}/api/v1/auth/me`, { headers: { cookie: session.cookie } }));
+  assert.equal(me.status, 200);
+  assert.equal(me.body.user.email, "admin@ydl.local");
+  assert.equal(me.body.csrfToken, session.csrfToken);
+});
+
+test("logout destroys the session", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const session = await signIn(app.base);
+  const out = await fetch(`${app.base}/api/v1/auth/logout`, {
+    method: "POST",
+    headers: { cookie: session.cookie, "x-csrf-token": session.csrfToken }
+  });
+  assert.equal(out.status, 204);
+  const me = await readJson(await fetch(`${app.base}/api/v1/auth/me`, { headers: { cookie: session.cookie } }));
+  assert.equal(me.body.user, null);
+});
+
+test("unknown api routes return JSON 404", async (t) => {
+  const app = start();
+  t.after(() => app.close());
+  const res = await readJson(await fetch(`${app.base}/api/v1/does-not-exist`));
+  assert.equal(res.status, 404);
+  assert.equal(res.body.error.code, "NOT_FOUND");
+});
