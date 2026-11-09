@@ -16,6 +16,7 @@ import {
 import { useSession } from "@/components/session-provider";
 import { apiSend } from "@/lib/api";
 import { navigation } from "@/lib/navigation";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
@@ -38,17 +39,22 @@ function Brand() {
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { user } = useSession();
   return (
     <nav className="space-y-4">
       {navigation.map((group) => {
         const Icon = group.icon;
+        const items = group.items.filter(
+          (item) => !item.permission || can(user, item.permission)
+        );
+        if (items.length === 0) return null;
         return (
           <div key={group.label} className="space-y-1">
             <p className="flex items-center gap-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
               <Icon className="size-3" />
               {group.label}
             </p>
-            {group.items.map(({ href, label }) => {
+            {items.map(({ href, label }) => {
               const active = isActive(pathname, href);
               return (
                 <Link

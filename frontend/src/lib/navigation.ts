@@ -1,25 +1,42 @@
 import {
   BarChart3, Building2, CalendarCheck, CalendarDays, Clock, CreditCard, Dumbbell,
   Fingerprint, GitBranch, HelpCircle, LayoutDashboard, MessageSquare, Receipt,
-  Search, Settings, ShoppingBag, Smartphone, Sparkles, Trophy, UserCog, Users, Wallet
+  Search, Settings, ShoppingBag, Smartphone, Sparkles, Trophy, UserCog, Users, Wallet,
+  type LucideIcon
 } from "lucide-react";
 
-export const navigation = [
+export type NavItem = {
+  label: string;
+  href: string;
+  phase: string;
+  permission?: string;
+};
+
+export type NavGroup = {
+  label: string;
+  icon: LucideIcon;
+  items: NavItem[];
+};
+
+export const navigation: NavGroup[] = [
   { label: "Dashboard", icon: LayoutDashboard, items: [{ label: "Dashboard", href: "/dashboard", phase: "1" }] },
   { label: "Members", icon: Users, items: [
     { label: "Members", href: "/members", phase: "1" },
     { label: "Birthdays", href: "/members/birthdays", phase: "1" }
   ] },
-  { label: "Enquiries", icon: Search, items: [{ label: "Enquiries", href: "/enquiries", phase: "2" }] },
+  { label: "Enquiries", icon: Search, items: [
+    { label: "Enquiries", href: "/enquiries", phase: "2", permission: "enquiries:read" },
+    { label: "Follow-ups", href: "/enquiries/follow-ups", phase: "2", permission: "enquiries:read" }
+  ] },
   { label: "Memberships", icon: CreditCard, items: [{ label: "Plans & subscriptions", href: "/memberships", phase: "1" }] },
   { label: "Billing", icon: Receipt, items: [
     { label: "Payments", href: "/billing", phase: "1" },
     { label: "Dues", href: "/billing/dues", phase: "1" }
   ] },
-  { label: "Attendance", icon: CalendarCheck, items: [{ label: "Check-ins", href: "/attendance", phase: "2" }] },
-  { label: "Classes", icon: CalendarDays, items: [{ label: "Classes", href: "/classes", phase: "2" }] },
-  { label: "Appointments", icon: Clock, items: [{ label: "Appointments", href: "/appointments", phase: "2" }] },
-  { label: "Staff", icon: UserCog, items: [{ label: "Staff", href: "/staff", phase: "2" }] },
+  { label: "Attendance", icon: CalendarCheck, items: [{ label: "Check-ins", href: "/attendance", phase: "2", permission: "attendance:read" }] },
+  { label: "Classes", icon: CalendarDays, items: [{ label: "Classes", href: "/classes", phase: "2", permission: "classes:read" }] },
+  { label: "Appointments", icon: Clock, items: [{ label: "Appointments", href: "/appointments", phase: "2", permission: "appointments:read" }] },
+  { label: "Staff", icon: UserCog, items: [{ label: "Staff", href: "/staff", phase: "2", permission: "staff:read" }] },
   { label: "Trainer content", icon: Dumbbell, items: [
     { label: "Workout plans", href: "/trainer-content/workouts", phase: "3b" },
     { label: "Diet plans", href: "/trainer-content/diets", phase: "3b" }
@@ -51,4 +68,4 @@ export const navigation = [
   { label: "Settings", icon: Settings, items: [{ label: "Settings", href: "/settings", phase: "3" }] },
   { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] },
   { label: "AI", icon: Sparkles, items: [{ label: "AI assistant", href: "/ai", phase: "4" }] }
-] as const;
+];

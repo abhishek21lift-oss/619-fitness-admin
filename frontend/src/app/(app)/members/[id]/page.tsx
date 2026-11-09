@@ -46,12 +46,18 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function MemberDetailPage({
-  params
+  params,
+  searchParams
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ enquiry?: string; enquiryCode?: string }>;
 }) {
   const { id } = await params;
+  const query = await searchParams;
   if (!/^\d+$/.test(id)) notFound();
+  const enquiryId = query.enquiry && /^\d+$/.test(query.enquiry) ? Number(query.enquiry) : undefined;
+  const enquiryCode =
+    query.enquiryCode && /^ENQ-\d+$/.test(query.enquiryCode) ? query.enquiryCode : null;
 
   let detail: MemberDetailResponse;
   let medical: MedicalResponse;
@@ -119,6 +125,12 @@ export default async function MemberDetailPage({
           </Button>
         </div>
       </div>
+
+      {enquiryId && (
+        <div className="rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+          Converting enquiry {enquiryCode ?? `#${enquiryId}`}. Sell a plan to mark it converted.
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
@@ -191,6 +203,7 @@ export default async function MemberDetailPage({
           payments={memberPayments}
           lookups={lookups}
           settings={settings}
+          enquiryId={enquiryId}
         />
       ) : (
         <Card>

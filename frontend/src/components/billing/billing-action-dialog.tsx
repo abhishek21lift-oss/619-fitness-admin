@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/components/session-provider";
 import { StatusBadge } from "@/components/members/status-badge";
@@ -165,19 +165,30 @@ export function BillingPanel({
   subscriptions,
   payments,
   lookups,
-  settings
+  settings,
+  enquiryId
 }: {
   member: Member;
   subscriptions: Subscription[];
   payments: PaymentRow[];
   lookups: LookupsResponse;
   settings: BillingSettings | null;
+  enquiryId?: number;
 }) {
   const { user, csrfToken } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode | null>(null);
   const [form, setForm] = useState<FormState>({});
+  const openedEnquiry = useRef(false);
+  useEffect(() => {
+    if (!enquiryId || openedEnquiry.current || !settings) return;
+    if (!["owner", "manager", "front_desk"].includes(user.role)) return;
+    openedEnquiry.current = true;
+    open("sale");
+    // shortcut: opens once per mount; revisit if the profile gains client-side enquiry switching
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enquiryId]);
 
   const transferMembers = useQuery({
     queryKey: ["members", "transfer"],
@@ -190,6 +201,9 @@ export function BillingPanel({
       submit(next, state),
     onSuccess: (_result, variables) => {
       toast.success(successMessages[variables.next]);
+      if (variables.next === "sale" && enquiryId) {
+        router.replace(`/members/${member.id}`);
+      }
       setMode(null);
       queryClient.invalidateQueries({ queryKey: ["member", member.id] });
       queryClient.invalidateQueries({ queryKey: ["members"] });
@@ -346,6 +360,7 @@ export function BillingPanel({
           csrfToken,
           body: {
             clientId: member.id,
+            ...(enquiryId ? { enquiryId } : {}),
             planId: num(state.planId, "Choose a plan."),
             trainerId: state.trainerId ? Number(state.trainerId) : null,
             startDate: state.startDate || undefined,

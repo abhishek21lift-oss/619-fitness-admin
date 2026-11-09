@@ -4,6 +4,7 @@ export interface User {
   email: string;
   role: string;
   branch_id: number;
+  permissions: string[];
 }
 
 export interface Branch {
@@ -261,6 +262,95 @@ export interface Followup {
   phone: string;
   due_date: string;
   notes?: string | null;
+}
+
+export interface EnquiryRow {
+  id: number;
+  branch_id: number;
+  client_id: number;
+  code: string;
+  date: string;
+  handled_by: number | null;
+  stage: string;
+  status: string;
+  source_promo: string | null;
+  source_enquiry: string | null;
+  interested_services: number[];
+  expected_value_paise: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  client_code: string;
+  first_name: string;
+  last_name: string | null;
+  phone: string;
+  handled_by_name: string | null;
+  next_followup: string | null;
+  next_assignee: string | null;
+}
+
+export interface EnquiriesResponse {
+  rows: EnquiryRow[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface FollowupRow {
+  id: number;
+  branch_id: number;
+  client_id: number;
+  enquiry_id: number | null;
+  type: string;
+  assigned_to: number | null;
+  response: string | null;
+  convertibility: string | null;
+  expected_date: string | null;
+  expected_amount_paise: number;
+  due_date: string;
+  contact_type: string | null;
+  notes: string | null;
+  status: string;
+  completed_at: string | null;
+  created_by: number | null;
+  created_at: string;
+  client_code: string;
+  first_name: string;
+  last_name: string | null;
+  phone: string;
+  assigned_name: string | null;
+  enquiry_code: string | null;
+}
+
+export interface FollowupCounts {
+  open: number;
+  due: number;
+  missed: number;
+  done: number;
+  closed: number;
+  expected: number;
+}
+
+export interface FollowupsResponse {
+  rows: FollowupRow[];
+  counts: FollowupCounts;
+  tab: string;
+}
+
+export interface EnquiryLookups {
+  staff: LookupUser[];
+  trainers: LookupUser[];
+  services: ServiceJson[];
+  sources: string[];
+  responses: string[];
+  convertibility: string[];
+  employment: string[];
+}
+
+export interface EnquiryCreateResponse {
+  client: Member;
+  enquiry: EnquiryRow;
+  followup: FollowupRow;
 }
 
 export interface RecentPayment {
