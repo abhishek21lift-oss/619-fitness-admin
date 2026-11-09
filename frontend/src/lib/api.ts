@@ -58,3 +58,24 @@ export function apiSend<T>(
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(parseJson<T>);
 }
+
+export function apiUpload<T>(
+  path: string,
+  {
+    file,
+    fields,
+    csrfToken
+  }: { file: File; fields?: Record<string, string>; csrfToken: string }
+): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  for (const [key, value] of Object.entries(fields ?? {})) form.append(key, value);
+  return fetch(`/api/v1${path}`, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "x-csrf-token": csrfToken
+    },
+    body: form
+  }).then(parseJson<T>);
+}

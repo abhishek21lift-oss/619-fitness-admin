@@ -1,26 +1,41 @@
 import { randomUUID } from "node:crypto";
+import { access, mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { Injectable } from "@nestjs/common";
 import { ApiError } from "../common/api-error.js";
 import { dateOnly } from "../common/dates.js";
 import { writeAudit } from "../common/audit.js";
+import { loadEnv } from "../config/env.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import type { SessionUser } from "../auth/auth.types.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../db/prisma.service.js";
-import type {
-  CreateMemberInput,
-  ListMembersQuery,
-  UpdateMemberInput
+import {
+  MEDICAL_QUESTIONS,
+  type CreateMemberInput,
+  type ListMembersQuery,
+  type UpdateMemberInput
 } from "./members.schemas.js";
 import {
   clientBaseInclude,
   clientListInclude,
+  documentInclude,
   serializeClient,
+  serializeDocument,
   serializePlan,
   serializeService,
   serializeSubscription,
   subscriptionInclude
 } from "./members.serializer.js";
+
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+export const UPLOAD_MIME_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "application/pdf": ".pdf"
+};
 
 function normalizePhone(value: string | null | undefined): string {
   return String(value ?? "").replace(/[^\d]/g, "").slice(-15);
@@ -375,5 +390,199 @@ export class MembersService {
         .filter((row): row is NonNullable<typeof row> => Boolean(row))
         .map((row) => serializeClient(row, row.subscriptions[0] ?? null))
     };
+  }
+
+  async medical(user: SessionUser, id: number) {
+    await this.findScopedClient(user, id);
+    const rows = await this.prisma.clientMedical.findMany({
+      where: { clientId: id },
+      orderBy: { id: "asc" }
+    });
+    return {
+      questions: MEDICAL_QUESTIONS.map((question) => ({ ...question })),
+      answers: Object.fromEntries(rows.map((row) => [row.questionKey, row.answer])),
+      notes: rows[0]?.notes ?? null
+    };
+  }
+
+  async saveMedical(
+    user: SessionUser,
+    id: number,
+    input: { answers: Record<string, boolean | undefined>; notes?: string | null }
+  ) {
+    await this.findScopedClient(user, id);
+    const keys = MEDICAL_QUESTIONS.map((question) => question.key);
+    const supplied = keys.filter((key) => input.answers[key] !== undefined);
+    const notes = text(input.notes);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.clientMedical.deleteMany({
+        where: { clientId: id, questionKey: { notIn: [...supplied] } }
+      });
+      for (const key of supplied) {
+        await tx.clientMedical.upsert({
+          where: { clientId_questionKey: { clientId: id, questionKey: key } },
+          create: {
+            clientId: id,
+            questionKey: key,
+            answer: Boolean(input.answers[key]),
+            notes
+          },
+          update: { answer: Boolean(input.answers[key]), notes }
+        });
+      }
+      await writeAudit(tx, {
+        branchId: this.branchId(user),
+        userId: user.id,
+        action: "client.medical",
+        entity: "client",
+        entityId: id
+      });
+    });
+
+    return this.medical(user, id);
+  }
+
+  async documents(user: SessionUser, id: number) {
+    await this.findScopedClient(user, id);
+    const rows = await this.prisma.document.findMany({
+      where: { clientId: id },
+      include: documentInclude,
+      orderBy: { id: "desc" }
+    });
+    return { rows: rows.map(serializeDocument) };
+  }
+
+  async addDocument(
+    user: SessionUser,
+    id: number,
+    file: { originalname: string; mimetype: string; size: number; buffer: Buffer } | undefined,
+    name?: string
+  ) {
+    await this.findScopedClient(user, id);
+    const extension = file ? UPLOAD_MIME_EXTENSIONS[file.mimetype] : undefined;
+    if (!file || !file.size || !extension) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+        file: "Choose a JPG, PNG, WebP or PDF file up to 5 MB"
+      });
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+        file: "Maximum size is 5 MB"
+      });
+    }
+
+    const storageKey = `members/${id}/${randomUUID()}${extension}`;
+    const absolutePath = join(this.uploadRoot(), storageKey);
+    await mkdir(dirname(absolutePath), { recursive: true });
+    await writeFile(absolutePath, file.buffer);
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const document = await tx.document.create({
+          data: {
+            clientId: id,
+            name: (text(name) ?? file.originalname).slice(0, 255),
+            storageKey,
+            uploadedBy: user.id
+          },
+          include: documentInclude
+        });
+        await writeAudit(tx, {
+          branchId: this.branchId(user),
+          userId: user.id,
+          action: "client.document.add",
+          entity: "document",
+          entityId: document.id,
+          details: { clientId: id, storageKey }
+        });
+        return serializeDocument(document);
+      });
+    } catch (error) {
+      await rm(absolutePath, { force: true }).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async documentFile(user: SessionUser, id: number, documentId: number) {
+    await this.findScopedClient(user, id);
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId, clientId: id },
+      include: documentInclude
+    });
+    if (!document) throw new ApiError(404, "NOT_FOUND", "Document not found.");
+    if (!document.storageKey) {
+      throw new ApiError(404, "NOT_FOUND", "Document file is not available.");
+    }
+    const absolutePath = resolve(this.uploadRoot(), document.storageKey);
+    try {
+      await access(absolutePath);
+    } catch {
+      throw new ApiError(404, "NOT_FOUND", "Document file is not available.");
+    }
+    return { document: serializeDocument(document), absolutePath };
+  }
+
+  async deleteDocument(user: SessionUser, id: number, documentId: number) {
+    await this.findScopedClient(user, id);
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId, clientId: id }
+    });
+    if (!document) throw new ApiError(404, "NOT_FOUND", "Document not found.");
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.document.delete({ where: { id: document.id } });
+      await writeAudit(tx, {
+        branchId: this.branchId(user),
+        userId: user.id,
+        action: "client.document.delete",
+        entity: "document",
+        entityId: document.id,
+        details: { clientId: id }
+      });
+    });
+
+    if (document.storageKey) {
+      await rm(resolve(this.uploadRoot(), document.storageKey), { force: true }).catch(
+        () => undefined
+      );
+    }
+  }
+
+  async referrals(user: SessionUser, query: { q?: string }) {
+    const where: Prisma.ClientWhereInput = {
+      branchId: this.branchId(user),
+      ...this.trainerScope(user),
+      OR: [
+        { referralClientId: { not: null } },
+        { referralUserId: { not: null } },
+        { referralName: { not: null } }
+      ]
+    };
+    if (query.q) {
+      where.AND = [
+        {
+          OR: [
+            { firstName: { contains: query.q, mode: "insensitive" } },
+            { lastName: { contains: query.q, mode: "insensitive" } },
+            { phone: { contains: query.q } },
+            { code: { contains: query.q, mode: "insensitive" } }
+          ]
+        }
+      ];
+    }
+
+    const rows = await this.prisma.client.findMany({
+      where,
+      include: clientListInclude,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }]
+    });
+    return {
+      rows: rows.map((row) => serializeClient(row, row.subscriptions[0] ?? null))
+    };
+  }
+
+  private uploadRoot(): string {
+    return resolve(loadEnv().UPLOAD_DIR);
   }
 }

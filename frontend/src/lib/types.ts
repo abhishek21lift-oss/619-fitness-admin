@@ -46,6 +46,7 @@ export interface Member {
   membership_status?: string | null;
   trainer?: { id: number; name: string; phone?: string | null } | null;
   rep?: { id: number; name: string } | null;
+  referrer?: { id: number; code: string; name: string } | null;
   emergency?: {
     name?: string | null;
     phone?: string | null;
@@ -76,6 +77,36 @@ export interface MembersResponse {
 export interface MemberDetailResponse {
   member: Member;
   subscriptions: Subscription[];
+}
+
+export interface MedicalQuestion {
+  key: string;
+  label: string;
+}
+
+export interface MedicalResponse {
+  questions: MedicalQuestion[];
+  answers: Record<string, boolean>;
+  notes: string | null;
+}
+
+export interface DocumentRow {
+  id: number;
+  client_id: number;
+  name: string;
+  path: string | null;
+  storage_key: string | null;
+  uploaded_by: number | null;
+  uploaded_by_name: string | null;
+  created_at: string;
+}
+
+export interface DocumentsResponse {
+  rows: DocumentRow[];
+}
+
+export interface ReferralsResponse {
+  rows: Member[];
 }
 
 export interface DashboardStats {

@@ -5,6 +5,7 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3002),
+  UPLOAD_DIR: z.string().default("../uploads"),
   SESSION_COOKIE_SECURE: z
     .enum(["true", "false"])
     .default("false")

@@ -46,6 +46,48 @@ export const listMembersSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(25)
 });
 
+export const MEDICAL_QUESTIONS = [
+  { key: "heart", label: "Heart condition" },
+  { key: "diabetes", label: "Diabetes" },
+  { key: "chest_pain", label: "Chest pain during exercise" },
+  { key: "faintness", label: "Faintness or dizziness" },
+  { key: "back_joint", label: "Back or joint pain" },
+  { key: "asthma", label: "Asthma or breathing condition" },
+  { key: "medication", label: "Taking medication" },
+  { key: "surgery", label: "Recent surgery" },
+  { key: "injury", label: "Recent injury" },
+  { key: "pregnancy", label: "Pregnancy" },
+  { key: "allergies", label: "Allergies" },
+  { key: "none", label: "No medical problem" }
+] as const;
+
+const answer = z.boolean().optional();
+
+export const saveMedicalSchema = z
+  .object({
+    answers: z
+      .strictObject({
+        heart: answer,
+        diabetes: answer,
+        chest_pain: answer,
+        faintness: answer,
+        back_joint: answer,
+        asthma: answer,
+        medication: answer,
+        surgery: answer,
+        injury: answer,
+        pregnancy: answer,
+        allergies: answer,
+        none: answer
+      }),
+    notes: z.string().trim().max(2000).nullable().optional()
+  })
+  .strict();
+
+export const referralsQuerySchema = z.object({
+  q: z.string().trim().optional()
+});
+
 export const birthdaysSchema = z.object({
   month: z.string().regex(/^(0?[1-9]|1[0-2])$/, "Month must be 01 to 12")
 });

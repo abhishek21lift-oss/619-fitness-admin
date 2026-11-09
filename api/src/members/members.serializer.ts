@@ -4,6 +4,7 @@ import { isoDate } from "../common/dates.js";
 export const clientBaseInclude = {
   assignedTrainer: { select: { id: true, name: true, phone: true } },
   clientRep: { select: { id: true, name: true } },
+  referralClient: { select: { id: true, code: true, firstName: true, lastName: true } },
   emergencyContacts: { orderBy: { id: "desc" as const }, take: 1 }
 } satisfies Prisma.ClientInclude;
 
@@ -82,6 +83,15 @@ export function serializeClient(client: ClientBase, latest: LatestSubscription) 
         }
       : null,
     rep: client.clientRep ? { id: client.clientRep.id, name: client.clientRep.name } : null,
+    referrer: client.referralClient
+      ? {
+          id: client.referralClient.id,
+          code: client.referralClient.code,
+          name: [client.referralClient.firstName, client.referralClient.lastName]
+            .filter(Boolean)
+            .join(" ")
+        }
+      : null,
     emergency: emergency
       ? {
           name: emergency.name,
@@ -175,5 +185,24 @@ export function serializeService(service: Service) {
     category: service.category,
     active: service.active,
     created_at: service.createdAt.toISOString()
+  };
+}
+
+export const documentInclude = {
+  uploadedByUser: { select: { name: true } }
+} satisfies Prisma.DocumentInclude;
+
+export type DocumentWithUser = Prisma.DocumentGetPayload<{ include: typeof documentInclude }>;
+
+export function serializeDocument(document: DocumentWithUser) {
+  return {
+    id: document.id,
+    client_id: document.clientId,
+    name: document.name,
+    path: document.path,
+    storage_key: document.storageKey,
+    uploaded_by: document.uploadedBy,
+    uploaded_by_name: document.uploadedByUser?.name ?? null,
+    created_at: document.createdAt.toISOString()
   };
 }

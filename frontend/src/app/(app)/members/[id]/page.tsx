@@ -2,6 +2,8 @@ import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/members/status-badge";
+import { DocumentsCard } from "@/components/members/documents-card";
+import { MedicalCard } from "@/components/members/medical-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -15,7 +17,11 @@ import {
 import { ApiError } from "@/lib/api";
 import { apiGetServer } from "@/lib/api-server";
 import { formatDate, formatINR } from "@/lib/format";
-import type { MemberDetailResponse } from "@/lib/types";
+import type {
+  DocumentsResponse,
+  MedicalResponse,
+  MemberDetailResponse
+} from "@/lib/types";
 
 function Field({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -35,8 +41,14 @@ export default async function MemberDetailPage({
   if (!/^\d+$/.test(id)) notFound();
 
   let detail: MemberDetailResponse;
+  let medical: MedicalResponse;
+  let documents: DocumentsResponse;
   try {
-    detail = await apiGetServer<MemberDetailResponse>(`/members/${id}`);
+    [detail, medical, documents] = await Promise.all([
+      apiGetServer<MemberDetailResponse>(`/members/${id}`),
+      apiGetServer<MedicalResponse>(`/members/${id}/medical`),
+      apiGetServer<DocumentsResponse>(`/members/${id}/documents`)
+    ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
@@ -113,6 +125,14 @@ export default async function MemberDetailPage({
             <dl className="divide-y">
               <Field label="Trainer" value={member.trainer?.name || member.trainer_name} />
               <Field label="Client rep" value={member.rep?.name} />
+              <Field
+                label="Referred by"
+                value={
+                  member.referrer
+                    ? `${member.referrer.name} (${member.referrer.code})`
+                    : member.referral_name
+                }
+              />
               <Field label="Source" value={member.source_promo} />
               <Field label="Membership ends" value={member.membership_end ? formatDate(member.membership_end) : null} />
             </dl>
@@ -191,6 +211,11 @@ export default async function MemberDetailPage({
           </Table>
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <MedicalCard memberId={member.id} initial={medical} />
+        <DocumentsCard memberId={member.id} rows={documents.rows} />
+      </div>
     </div>
   );
 }
