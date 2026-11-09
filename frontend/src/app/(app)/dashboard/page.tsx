@@ -1,8 +1,5 @@
-import { DashboardClient } from "@/components/dashboard/dashboard-client";
-import { apiGetServer } from "@/lib/api-server";
-import type { DashboardResponse } from "@/lib/types";
+import { ModulePlaceholder } from "@/components/module-placeholder";
 
-export default async function DashboardPage() {
-  const data = await apiGetServer<DashboardResponse>("/dashboard?range=today");
-  return <DashboardClient initialData={data} />;
+export default function DashboardPage() {
+  return <ModulePlaceholder label="Dashboard" phase="1" />;
 }
