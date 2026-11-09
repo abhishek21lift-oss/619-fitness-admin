@@ -94,7 +94,7 @@ Read routes require `members:read`; writes require `members:write`. Declare `bir
 - Lookups only return active users, active trainers, active plans ordered by `sequence, id`, and active services for the branch or global (`branchId = null`).
 - Add `"members:read"` to the trainer defaults in `api/src/auth/permissions.ts`.
 
-- [ ] **Step 1: Write the failing date tests**
+- [x] **Step 1: Write the failing date tests**
 
 ```ts
 // api/test/dates.spec.ts
@@ -117,16 +117,16 @@ describe("dates", () => {
 });
 ```
 
-- [ ] **Step 2: Run the date test and watch it fail**
+- [x] **Step 2: Run the date test and watch it fail**
 
 Run: `npm test -- dates.spec`
 Expected: FAIL because `src/common/dates.js` does not exist.
 
-- [ ] **Step 3: Implement the date and audit helpers**
+- [x] **Step 3: Implement the date and audit helpers**
 
 Copy the arithmetic from `backend/src/lib/dates.js`. `writeAudit` creates one `auditLog` row with `detailsJson` defaulting to `{}`.
 
-- [ ] **Step 4: Write the failing members API tests**
+- [x] **Step 4: Write the failing members API tests**
 
 ```ts
 // api/test/members.e2e-spec.ts
@@ -169,12 +169,12 @@ describe("members", () => {
 });
 ```
 
-- [ ] **Step 5: Run the members tests and watch them fail**
+- [x] **Step 5: Run the members tests and watch them fail**
 
 Run: `npm test -- members.e2e-spec`
 Expected: FAIL with 404 for `/api/v1/members` and `/api/v1/lookups`.
 
-- [ ] **Step 6: Implement the members module**
+- [x] **Step 6: Implement the members module**
 
 Add `MembersModule` to `AppModule`. Implement the service with Prisma `findMany`/`findFirst` and a serializer. Use `dateOnly`/`isoDate` for `dob` and subscription dates. Use `$queryRaw` for birthdays:
 
@@ -184,12 +184,12 @@ WHERE branch_id = $1 AND dob IS NOT NULL AND EXTRACT(MONTH FROM dob) = $2
 ORDER BY EXTRACT(DAY FROM dob), first_name
 ```
 
-- [ ] **Step 7: Run the members and date tests**
+- [x] **Step 7: Run the members and date tests**
 
 Run: `npm test -- members.e2e-spec dates.spec`
 Expected: PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add api/src/common api/src/members api/src/app.module.ts api/src/auth/permissions.ts api/test/helpers/auth.ts api/test/members.e2e-spec.ts api/test/dates.spec.ts
@@ -215,7 +215,7 @@ git commit -m "feat(api): add the member directory, lookups and shared date help
 - Produces: `MemberForm({ lookups, member }: { lookups: LookupsResponse; member?: Member })`. When `member` is present, the form PATCHes `/members/:id`; otherwise it POSTs `/members`.
 - Produces: `/members` server page passing `initialData` to `MembersTable`; `/members/[id]` server page passing `MemberDetailResponse` to the existing layout; `/members/[id]/edit` server page; `/members/birthdays` server page with a month `<select>`.
 
-- [ ] **Step 1: Write the page contracts**
+- [x] **Step 1: Write the page contracts**
 
 `/members/page.tsx`:
 
@@ -228,13 +228,13 @@ export default async function MembersPage() {
 
 `/members/birthdays/page.tsx` receives `searchParams: Promise<{ month?: string }>`, defaults to the current Kolkata month, fetches `/members/birthdays?month=${month}`, renders a native `<form method="get">` month selector, a table of name/phone/DOB, and links to `/members/[id]`.
 
-- [ ] **Step 2: Extend the member schema and form for edit**
+- [x] **Step 2: Extend the member schema and form for edit**
 
 Add to `frontend/src/lib/schemas.ts`: `altPhone`, `address1`, `address2`, `city`, `state`, `pincode`, `emergencyName`, `emergencyPhone`, `emergencyEmail`, `emergencyRelationship`, `referralName`, `referralClientId` (all optional strings). Keep the existing required rules for `firstName` and `phone`.
 
 `MemberForm` default values come from `member` when editing; `gender`, `sourcePromo`, and `assignedTrainerId` map from the API shape. Add a second card "Contact and emergency" with the new fields. On success: invalidate `members` and `dashboard`, toast, then `router.push(`/members/${member.id}`)` and `router.refresh()`.
 
-- [ ] **Step 3: Build the edit page**
+- [x] **Step 3: Build the edit page**
 
 ```tsx
 const { id } = await params;
@@ -245,11 +245,11 @@ const [{ member }, lookups] = await Promise.all([
 return <MemberForm lookups={lookups} member={member} />;
 ```
 
-- [ ] **Step 4: Add an Edit button and fresh data to the profile page**
+- [x] **Step 4: Add an Edit button and fresh data to the profile page**
 
 Add an `Edit` link to `/members/[id]/edit`. Keep the existing contact/membership/emergency cards and subscriptions table. Add a "New member" link and a "Back to members" link. Do not remove the existing fields the page already renders.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 ```bash
@@ -259,11 +259,11 @@ npm --prefix frontend run build
 ```
 Expected: all pass.
 
-- [ ] **Step 6: Manual smoke check**
+- [x] **Step 6: Manual smoke check**
 
 Start Postgres/Redis, the API on `3002`, and Next on `3101`. Sign in as `admin@ydl.local` / `admin123`. Open `/members`, create a member, open the profile, edit the email, open `/members/birthdays`, and change the month. Expected: list refreshes, profile shows the saved email, birthdays filter changes.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/src/app/\(app\)/members frontend/src/components/members/member-form.tsx frontend/src/lib/schemas.ts frontend/src/lib/types.ts
@@ -316,7 +316,7 @@ All routes require `members:read`; upload/delete require `members:write` plus CS
 - Referrals list returns members where `referralClientId`, `referralUserId`, or `referralName` is set, plus `referrer: { id, code, name } | null` in `MemberJson`.
 - Audit `client.medical`, `client.document.add`, `client.document.delete`.
 
-- [ ] **Step 1: Write the failing record tests**
+- [x] **Step 1: Write the failing record tests**
 
 ```ts
 it("saves the fixed medical questions and clears omitted answers", async () => { /* PUT heart+none, then PUT diabetes only; heart absent */ });
@@ -335,24 +335,24 @@ it("does not let a trainer upload to an unassigned member", async () => { /* exp
 it("lists referred members with the referrer", async () => { /* assert referrer.code */ });
 ```
 
-- [ ] **Step 2: Run the tests and watch them fail**
+- [x] **Step 2: Run the tests and watch them fail**
 
 Run: `npm test -- member-records.e2e-spec`
 Expected: FAIL with 404 for the new routes.
 
-- [ ] **Step 3: Implement the API**
+- [x] **Step 3: Implement the API**
 
 Add `UPLOAD_DIR: z.string().default("../uploads")` to `api/src/config/env.ts`. Use Nest's `FileInterceptor("file", { limits: { fileSize: 5 * 1024 * 1024 }, fileFilter })` with the buffer available on `@UploadedFile()`. Type the file as `{ originalname: string; mimetype: string; size: number; buffer: Buffer }`; do not add `@types/multer`.
 
-- [ ] **Step 4: Build the profile cards**
+- [x] **Step 4: Build the profile cards**
 
 `MedicalCard` receives `{ memberId, initial }`, renders labelled checkboxes for the 12 questions and a notes textarea, and PUTs the form. `DocumentsCard` receives `{ memberId, rows }`, renders a file input, calls `apiUpload`, lists name/date/download link, and deletes with confirmation. Add both to the profile page under the existing cards, plus a "Referred by" row on the membership card and a link to the referrals page.
 
-- [ ] **Step 5: Add the referrals page**
+- [x] **Step 5: Add the referrals page**
 
 Create `frontend/src/app/(app)/members/referrals/page.tsx` that server-fetches `/members/referrals` and renders a table (member, phone, referrer, referral name). Link it from `/members`.
 
-- [ ] **Step 6: Run the tests and frontend checks**
+- [x] **Step 6: Run the tests and frontend checks**
 
 ```bash
 npm test -- member-records.e2e-spec
@@ -361,7 +361,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add api/src/members api/src/config/env.ts api/test/member-records.e2e-spec.ts frontend/src/components/members frontend/src/app/\(app\)/members frontend/src/lib/api.ts frontend/src/lib/types.ts
@@ -433,7 +433,7 @@ Reads require `billing:read`; plan/service/coupon/combo/settings writes require 
 - Numbering: inside the caller's transaction, run `SELECT pg_advisory_xact_lock(hashtext('receipt_no'))` (and `invoice_no`), then `SELECT COALESCE(MAX(CAST(SUBSTRING(receipt_no FROM '(\d+)$') AS BIGINT)), 0) FROM payments WHERE receipt_no LIKE $1`, where `$1 = '<prefix>-%'`. Compose `${prefix}-${String(max + 1).padStart(6, "0")}`. The advisory locks serialize concurrent allocation; the unique constraint on `receipt_no` is the backstop.
 - Audit every write.
 
-- [ ] **Step 1: Write the failing permission matrix test**
+- [x] **Step 1: Write the failing permission matrix test**
 
 ```ts
 // api/test/permissions.spec.ts
@@ -463,7 +463,7 @@ describe("permission defaults", () => {
 });
 ```
 
-- [ ] **Step 2: Write the failing catalog and numbering tests**
+- [x] **Step 2: Write the failing catalog and numbering tests**
 
 ```ts
 it("creates a plan with trainers and updates it", async () => { /* POST /plans, assert trainer_ids, PATCH price, assert total_price_paise */ });
@@ -479,21 +479,21 @@ it("resolves percent and amount coupons with validity and usage limits", async (
 it("creates a combo with plan items", async () => { /* POST /combos, assert plan_names */ });
 ```
 
-- [ ] **Step 3: Run the tests and watch them fail**
+- [x] **Step 3: Run the tests and watch them fail**
 
 Run: `npm test -- permissions.spec billing-catalog.e2e-spec`
 Expected: FAIL on missing permissions and 404 routes.
 
-- [ ] **Step 4: Implement the catalog, settings, and numbering services**
+- [x] **Step 4: Implement the catalog, settings, and numbering services**
 
 Use `$transaction` for plan + trainers replacement and combo + items. Use `settings.upsert` on `{ branchId_key: { branchId, key } }`. `peek` opens its own transaction only to call the numbering methods and roll back; simpler: compute the max with a read outside a lock for display (the authoritative allocation happens inside the sale). Do not expose the advisory lock in `peek`.
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `npm test -- permissions.spec billing-catalog.e2e-spec`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/src/billing api/src/app.module.ts api/src/auth/permissions.ts api/test/permissions.spec.ts api/test/billing-catalog.e2e-spec.ts
@@ -590,7 +590,7 @@ Reads require `billing:read`; sale/payment/renew require `billing:sell`; freeze/
 
 **Receipt rules:** resolve the payment in the session branch; return the payment, its subscription (with plan name, terms, coupon code), the client, the branch (name/address/phone/email/gst_no), and all non-cancelled payments for the subscription ordered by id. `balance_paise` uses the balance formula above.
 
-- [ ] **Step 1: Write the failing sale tests**
+- [x] **Step 1: Write the failing sale tests**
 
 ```ts
 it("sells a plan and creates a receipt with the expected totals", async () => {
@@ -613,7 +613,7 @@ it("applies a coupon and increments its used count", async () => { /* 10% off, u
 it("sells a zero-price trial and records a zero-rupee receipt", async () => { /* plan price 0, total 0, payment status paid */ });
 ```
 
-- [ ] **Step 2: Write the failing lifecycle and concurrency tests**
+- [x] **Step 2: Write the failing lifecycle and concurrency tests**
 
 ```ts
 it("records the remaining balance as a second payment", async () => { /* addPayment 100000 => balance 0, payment_status paid */ });
@@ -641,21 +641,21 @@ it("edits a payment only for the owner", async () => { /* desk 403, manager 403,
 it("returns 404 for another branch's subscription", async () => { /* cross-branch GET/POST => 404 */ });
 ```
 
-- [ ] **Step 3: Run the tests and watch them fail**
+- [x] **Step 3: Run the tests and watch them fail**
 
 Run: `npm test -- billing.e2e-spec`
 Expected: FAIL with 404 for the new routes.
 
-- [ ] **Step 4: Implement the ledger**
+- [x] **Step 4: Implement the ledger**
 
 Use one Prisma interactive transaction per mutation. For `sell`, `addPayment`, and `cancel`, take the subscription row lock (`SELECT ... FOR UPDATE`) before reading the balance. For numbering, take the advisory lock inside the same transaction. Use `writeAudit(tx, ...)` before the transaction commits.
 
-- [ ] **Step 5: Run the ledger tests**
+- [x] **Step 5: Run the ledger tests**
 
 Run: `npm test -- billing.e2e-spec`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/src/billing api/test/billing.e2e-spec.ts
@@ -693,15 +693,15 @@ git commit -m "feat(api): add the billing ledger and subscription lifecycle"
 - Receipt page: branch header, receipt/invoice numbers, member details, plan period, selling price, discount, coupon, CGST/SGST, bill total, paid across receipts, balance, payment history, terms, and notes. Add `print:hidden` to the app sidebar/header and receipt actions, and `print:p-0`/`print:shadow-none` to the receipt sheet. The legacy `/static/uploads/*` path is never referenced.
 - Link the receipt number on the profile to `/billing/receipts/[paymentId]`.
 
-- [ ] **Step 1: Add the shared primitives**
+- [x] **Step 1: Add the shared primitives**
 
 Create `dialog.tsx` and `money-input.tsx`. `MoneyInput` displays `(value / 100).toFixed(2)` and parses with `Math.round(Number(raw) * 100)`; an empty field becomes 0. It must be controlled and labelled by the caller.
 
-- [ ] **Step 2: Build the member billing panel**
+- [x] **Step 2: Build the member billing panel**
 
 Wire the dialog to the member page. Fetch `lookups` and `billing/settings` in parallel with the detail on the server. Show the current subscription balance and status in the table.
 
-- [ ] **Step 3: Build the receipt page**
+- [x] **Step 3: Build the receipt page**
 
 ```tsx
 const { id } = await params;
@@ -711,7 +711,7 @@ return <ReceiptPrint receipt={receipt} />;
 
 `ReceiptPrint` is a client component only because of the print button; the sheet itself can be server-rendered.
 
-- [ ] **Step 4: Run a full manual flow**
+- [x] **Step 4: Run a full manual flow**
 
 Start the API on `3002` and Next on `3101`. As owner:
 1. Open a member with no subscription, sell the Bronze plan for ₹2,000 with ₹1,000 received.
@@ -723,7 +723,7 @@ Start the API on `3002` and Next on `3101`. As owner:
 7. Cancel the original subscription with no refund; confirm the member stays active because the renewed subscription is current.
 8. Repeat as front desk: the discount field must fail with `PERMISSION_DENIED`, and the payment edit link must not be available.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 ```bash
 npm --prefix frontend run typecheck
@@ -731,7 +731,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/components/ui/dialog.tsx frontend/src/components/ui/money-input.tsx frontend/src/components/billing frontend/src/app/\(app\)/members/\[id\]/page.tsx frontend/src/app/\(app\)/billing/receipts frontend/src/components/app-shell.tsx frontend/src/app/globals.css frontend/src/lib
@@ -763,23 +763,23 @@ git commit -m "feat(web): add member billing actions and printable receipts"
 - Plan/coupon/combo forms are client components using `apiSend`; they refresh their query after save. Only users with `settings:write` see the save buttons.
 - The settings form is a single PATCH to `/billing/settings`; services are managed in a small list with add and toggle.
 
-- [ ] **Step 1: Add the page shells and data fetching**
+- [x] **Step 1: Add the page shells and data fetching**
 
 Server pages fetch the initial lists with `apiGetServer` and pass them to client components, matching `MembersTable` and `DashboardClient`. Use `page/limit` query state in the client.
 
-- [ ] **Step 2: Build the catalog panels**
+- [x] **Step 2: Build the catalog panels**
 
 Plans: list with name, tenure, price, subscribers, active toggle, edit, create. Coupons: list with code, type, value, validity, used/limit, active toggle, create. Combos: list with name, price, plans, create with plan multi-select.
 
-- [ ] **Step 3: Build the registers**
+- [x] **Step 3: Build the registers**
 
 Payments register: filter bar, summary cards, table, pagination, receipt links. Dues: filter bar, table, total outstanding, links. Keep the existing visual language (`Card`, `Table`, `Button`, `Input`, `Select`).
 
-- [ ] **Step 4: Build the billing settings page**
+- [x] **Step 4: Build the billing settings page**
 
 Show the current prefixes and next numbers as read-only, edit rates/days/prefixes, and list services with add/toggle. Link it from `/memberships`.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 ```bash
 npm --prefix frontend run typecheck
@@ -789,7 +789,7 @@ npm --prefix frontend run build
 
 Manual: as owner, edit a plan price, create a coupon, create a combo, change `cgst_rate`, and confirm the next sale pre-fills the new tax. As front desk, confirm the save/toggle controls are unavailable and direct API calls fail.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/app/\(app\)/memberships frontend/src/app/\(app\)/billing frontend/src/app/\(app\)/settings frontend/src/components/billing frontend/src/lib/types.ts
@@ -827,7 +827,7 @@ git commit -m "feat(web): add memberships, payments, dues and billing settings s
 - `classes`: up to 5 upcoming class sessions with `date`, `start_time`, `batch_name`, `trainer_name`. If the classes tables are empty, return `[]`.
 - Return `from`, `to`, and `preset`.
 
-- [ ] **Step 1: Write the failing dashboard tests**
+- [x] **Step 1: Write the failing dashboard tests**
 
 ```ts
 it("requires authentication", async () => { /* GET /dashboard => 401 */ });
@@ -842,16 +842,16 @@ it("returns the legacy stats keys the frontend renders", async () => { /* active
 it("scopes every list to the session branch", async () => { /* branch B sees no branch A payments/expiring */ });
 ```
 
-- [ ] **Step 2: Run the tests and watch them fail**
+- [x] **Step 2: Run the tests and watch them fail**
 
 Run: `npm test -- dashboard.e2e-spec`
 Expected: FAIL with 404 for `/api/v1/dashboard`.
 
-- [ ] **Step 3: Implement the dashboard**
+- [x] **Step 3: Implement the dashboard**
 
 Use parameterized raw SQL for the subscription-derived counts and the zero-filled series. Use Prisma `findMany` for the four lists. Compute `expiringDays` from settings with default 7.
 
-- [ ] **Step 4: Re-enable the dashboard page**
+- [x] **Step 4: Re-enable the dashboard page**
 
 ```tsx
 export default async function DashboardPage() {
@@ -862,7 +862,7 @@ export default async function DashboardPage() {
 
 Keep the existing `DashboardClient`, `StatsCards`, `RevenueChart`, `CheckinsChart`, and `RecentLists` components unchanged unless the response shape requires a field fix.
 
-- [ ] **Step 5: Run the tests and frontend checks**
+- [x] **Step 5: Run the tests and frontend checks**
 
 ```bash
 npm test -- dashboard.e2e-spec
@@ -871,7 +871,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/src/dashboard api/src/app.module.ts api/test/dashboard.e2e-spec.ts frontend/src/app/\(app\)/dashboard/page.tsx
@@ -892,7 +892,7 @@ git commit -m "feat: add the dashboard API and re-enable the dashboard screen"
 - Consumes every route and service from Tasks 1–8.
 - Produces a single deterministic exit test and an evidence document with command output, the manual walkthrough result, and the remaining blockers.
 
-- [ ] **Step 1: Write the failing exit test**
+- [x] **Step 1: Write the failing exit test**
 
 ```ts
 it("runs the member, sale, payment, renewal, freeze and receipt flow", async () => {
@@ -933,12 +933,12 @@ it("enforces the front-desk money restrictions end to end", async () => {
 });
 ```
 
-- [ ] **Step 2: Run the exit test and watch it fail**
+- [x] **Step 2: Run the exit test and watch it fail**
 
 Run: `npm test -- phase1-exit.e2e-spec`
 Expected: FAIL until the API is complete.
 
-- [ ] **Step 3: Run the full verification**
+- [x] **Step 3: Run the full verification**
 
 ```bash
 npm test                         # legacy, unchanged, 23/23
@@ -953,11 +953,11 @@ npm --prefix frontend run build
 
 Expected: legacy 23/23, schema check `64 legacy tables checked`, all API tests pass, lint/build clean.
 
-- [ ] **Step 4: Run the browser walkthrough and record it**
+- [x] **Step 4: Run the browser walkthrough and record it**
 
 Start Postgres/Redis, the API on `3002` (the worktree `.env` points at the seeded dev database), and Next on `3101`. Sign in as owner and perform the Task 6 flow on `/members`, `/memberships`, `/billing`, `/billing/dues`, `/dashboard`, and a printed receipt. Then sign in as the imported front-desk user `sonam@ydl.local` (password `admin123` on the rehearsal data) and confirm the hidden controls and the 403 responses. Record the exact steps and results in the evidence document.
 
-- [ ] **Step 5: Write the evidence document**
+- [x] **Step 5: Write the evidence document**
 
 `docs/superpowers/plans/2026-11-09-phase-1-evidence.md` must contain:
 - Branch and latest commit.
@@ -967,7 +967,7 @@ Start Postgres/Redis, the API on `3002` (the worktree `.env` points at the seede
 - The browser walkthrough result and any UI issues.
 - Remaining blockers from Phase 0 and the explicit note that Phase 1 screens are not exposed to staff until those close.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/test/phase1-exit.e2e-spec.ts docs/superpowers/plans/2026-11-09-phase-1-evidence.md docs/superpowers/plans/2026-11-09-phase-1-members-billing.md
