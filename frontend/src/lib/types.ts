@@ -353,6 +353,96 @@ export interface EnquiryCreateResponse {
   followup: FollowupRow;
 }
 
+export interface AttendanceRow {
+  id: number;
+  branch_id: number;
+  client_id: number;
+  subscription_id: number | null;
+  batch_id: number | null;
+  checkin_at: string;
+  checkout_at: string | null;
+  source: string;
+  created_by: number | null;
+  created_at: string;
+  client_code: string;
+  first_name: string;
+  last_name: string | null;
+  phone: string;
+  gender: string | null;
+  client_status: string;
+  plan_name: string | null;
+  end_date: string | null;
+  batch_name: string | null;
+}
+
+export interface TrafficSummary {
+  checkins: number;
+  current: number;
+  men: number;
+  women: number;
+  other: number;
+}
+
+export interface TrafficResponse {
+  rows: AttendanceRow[];
+  summary: TrafficSummary;
+  from: string;
+  to: string;
+}
+
+export interface LeaderboardRow {
+  id: number;
+  code: string;
+  first_name: string;
+  last_name: string | null;
+  phone: string;
+  visits: number;
+  last_visit: string;
+  open_visits: number;
+}
+
+export interface LeaderboardResponse {
+  rows: LeaderboardRow[];
+  from: string;
+  to: string;
+}
+
+export interface MemberAttendanceResponse {
+  current: AttendanceRow | null;
+  rows: AttendanceRow[];
+}
+
+export interface StaffAttendanceRow {
+  id: number;
+  branch_id: number;
+  user_id: number;
+  date: string;
+  checkin_at: string | null;
+  checkout_at: string | null;
+  status: string;
+  name: string;
+  role: string;
+  designation: string | null;
+}
+
+export interface StaffAttendanceSummary {
+  id: number;
+  name: string;
+  role: string;
+  present: number;
+  absent: number;
+  leave: number;
+  half_day: number;
+  records: number;
+}
+
+export interface StaffAttendanceResponse {
+  month: string;
+  users: LookupUser[];
+  rows: StaffAttendanceRow[];
+  summary: StaffAttendanceSummary[];
+}
+
 export interface RecentPayment {
   id: number;
   first_name: string;

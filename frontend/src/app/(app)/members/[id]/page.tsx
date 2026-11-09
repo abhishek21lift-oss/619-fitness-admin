@@ -5,6 +5,7 @@ import { BillingPanel } from "@/components/billing/billing-action-dialog";
 import { StatusBadge } from "@/components/members/status-badge";
 import { DocumentsCard } from "@/components/members/documents-card";
 import { MedicalCard } from "@/components/members/medical-card";
+import { MemberAttendanceCard } from "@/components/attendance/member-attendance-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -23,6 +24,7 @@ import type {
   DocumentsResponse,
   LookupsResponse,
   MedicalResponse,
+  MemberAttendanceResponse,
   MemberDetailResponse,
   PaymentsResponse
 } from "@/lib/types";
@@ -62,14 +64,16 @@ export default async function MemberDetailPage({
   let detail: MemberDetailResponse;
   let medical: MedicalResponse;
   let documents: DocumentsResponse;
+  let attendance: MemberAttendanceResponse | null;
   let lookups: LookupsResponse | null;
   let settings: BillingSettings | null;
   let payments: PaymentsResponse | null;
   try {
-    [detail, medical, documents, lookups, settings, payments] = await Promise.all([
+    [detail, medical, documents, attendance, lookups, settings, payments] = await Promise.all([
       apiGetServer<MemberDetailResponse>(`/members/${id}`),
       apiGetServer<MedicalResponse>(`/members/${id}/medical`),
       apiGetServer<DocumentsResponse>(`/members/${id}/documents`),
+      optional(apiGetServer<MemberAttendanceResponse>(`/attendance/members/${id}`)),
       optional(apiGetServer<LookupsResponse>("/lookups")),
       optional(apiGetServer<BillingSettings>("/billing/settings")),
       optional(apiGetServer<PaymentsResponse>("/payments?limit=200"))
@@ -258,6 +262,7 @@ export default async function MemberDetailPage({
       )}
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <MemberAttendanceCard memberId={member.id} initial={attendance} />
         <MedicalCard memberId={member.id} initial={medical} />
         <DocumentsCard memberId={member.id} rows={documents.rows} />
       </div>
