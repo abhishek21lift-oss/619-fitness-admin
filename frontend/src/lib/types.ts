@@ -559,3 +559,87 @@ export interface ReceiptResponse {
   payments: PaymentRow[];
   balance_paise: number;
 }
+
+export interface StaffRow {
+  id: number;
+  branch_id: number | null;
+  role: string;
+  employee_type: string | null;
+  name: string;
+  email: string;
+  phone: string | null;
+  emergency_phone: string | null;
+  dob: string | null;
+  gender: string | null;
+  designation: string | null;
+  photo: string | null;
+  experience_years: number | null;
+  client_limit: number | null;
+  show_in_app: boolean;
+  service_type: string | null;
+  is_active: boolean;
+  permissions_json: Record<string, boolean>;
+  salary_paise: number | null;
+  salary_period: string | null;
+  late_penalty_paise: number | null;
+  deduct_absent: boolean;
+  address1: string | null;
+  address2: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  pincode: string | null;
+  created_at: string;
+  clients: number;
+  upcoming_classes: number;
+}
+
+export interface StaffResponse {
+  rows: StaffRow[];
+}
+
+export interface AccessControlRow {
+  id: number;
+  name: string;
+  role: string;
+  extra_permissions: string[];
+  default_permissions: string[];
+  effective_permissions: string[];
+}
+
+export interface AccessControlResponse {
+  rows: AccessControlRow[];
+  roles: string[];
+  permissions: string[];
+}
+
+export interface TargetRow {
+  user_id: number;
+  name: string;
+  role: string;
+  period: string;
+  target_paise: number;
+  achieved_paise: number;
+}
+
+export interface TargetsResponse {
+  period: string;
+  rows: TargetRow[];
+}
+
+export interface LeaveRow {
+  id: number;
+  user_id: number;
+  from_date: string;
+  to_date: string;
+  reason: string | null;
+  status: string;
+  decided_by: number | null;
+  created_at: string;
+  name: string;
+  role: string;
+}
+
+export interface LeaveResponse {
+  rows: LeaveRow[];
+}
