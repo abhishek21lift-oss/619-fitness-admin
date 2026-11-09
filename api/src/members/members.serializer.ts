@@ -17,7 +17,9 @@ export const clientListInclude = {
 } satisfies Prisma.ClientInclude;
 
 export const subscriptionInclude = {
-  plan: { select: { name: true, tenureUnit: true, tenureValue: true } },
+  plan: {
+    select: { name: true, tenureUnit: true, tenureValue: true, freezeDays: true, terms: true }
+  },
   trainer: { select: { name: true } },
   coupon: { select: { code: true } },
   payments: { select: { amountPaise: true, status: true } },

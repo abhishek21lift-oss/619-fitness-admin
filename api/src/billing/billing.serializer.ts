@@ -1,11 +1,14 @@
 import { isoDate } from "../common/dates.js";
 import type {
+  Branch,
   ComboItem,
   ComboOffer,
   Coupon,
   MembershipPlan,
+  Payment,
   PlanTrainer,
-  Service
+  Service,
+  WriteOff
 } from "../generated/prisma/client.js";
 
 type PlanWithRelations = MembershipPlan & {
@@ -92,5 +95,71 @@ export function serializeCombo(combo: ComboWithItems) {
     created_at: combo.createdAt.toISOString(),
     plan_ids: combo.items.map((item) => item.planId),
     plan_names: combo.items.map((item) => item.plan.name).join(", ")
+  };
+}
+
+export function serializePayment(payment: Payment) {
+  return {
+    id: payment.id,
+    branch_id: payment.branchId,
+    receipt_no: payment.receiptNo,
+    invoice_no: payment.invoiceNo,
+    client_id: payment.clientId,
+    subscription_id: payment.subscriptionId,
+    amount_paise: payment.amountPaise,
+    total_paise: payment.totalPaise,
+    discount_paise: payment.discountPaise,
+    cgst_paise: payment.cgstPaise,
+    sgst_paise: payment.sgstPaise,
+    mode: payment.mode,
+    status: payment.status,
+    paid_at: isoDate(payment.paidAt),
+    next_due_date: payment.nextDueDate ? isoDate(payment.nextDueDate) : null,
+    notes: payment.notes,
+    created_by: payment.createdBy,
+    created_at: payment.createdAt.toISOString(),
+    gateway_payment_id: payment.gatewayPaymentId,
+    gateway_order_id: payment.gatewayOrderId,
+    gateway_subscription_id: payment.gatewaySubscriptionId,
+    gateway_status: payment.gatewayStatus,
+    gateway_fee_paise: payment.gatewayFeePaise
+  };
+}
+
+export function serializeWriteOff(writeOff: WriteOff) {
+  return {
+    id: writeOff.id,
+    branch_id: writeOff.branchId,
+    client_id: writeOff.clientId,
+    subscription_id: writeOff.subscriptionId,
+    amount_paise: writeOff.amountPaise,
+    reason: writeOff.reason,
+    date: isoDate(writeOff.date),
+    created_by: writeOff.createdBy,
+    created_at: writeOff.createdAt.toISOString()
+  };
+}
+
+export function serializeBranch(branch: Branch) {
+  const settings =
+    branch.settingsJson && typeof branch.settingsJson === "object" && !Array.isArray(branch.settingsJson)
+      ? (branch.settingsJson as Record<string, unknown>)
+      : {};
+  return {
+    id: branch.id,
+    name: branch.name,
+    code: branch.code,
+    address1: branch.address1,
+    address2: branch.address2,
+    city: branch.city,
+    state: branch.state,
+    country: branch.country,
+    pincode: branch.pincode,
+    phone: branch.phone,
+    email: branch.email,
+    logo: branch.logo,
+    currency: branch.currency,
+    timezone: branch.timezone,
+    gst_no: typeof settings.gst_no === "string" ? settings.gst_no : null
   };
 }

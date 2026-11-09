@@ -51,7 +51,7 @@ export class NumberingService {
     });
     const prefix = cleanPrefix(setting?.value, PREFIX_DEFAULTS[key]);
 
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${kind === "receipt" ? "receipt_no" : "invoice_no"}))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${kind === "receipt" ? "receipt_no" : "invoice_no"}))`;
     const max = await this.maxSuffix(tx, kind, prefix);
     return compose(prefix, max);
   }
