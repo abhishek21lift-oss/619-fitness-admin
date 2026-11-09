@@ -116,7 +116,7 @@ function UserBlock() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-muted/30">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex print:hidden">
         <div className="px-1 pb-6">
           <Brand />
         </div>
@@ -126,8 +126,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <UserBlock />
       </aside>
 
-      <div className="md:pl-64">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:hidden">
+      <div className="md:pl-64 print:pl-0">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:hidden print:hidden">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open navigation">
@@ -151,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Brand />
         </header>
 
-        <main className="mx-auto w-full max-w-6xl p-4 md:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl p-4 md:p-8 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );

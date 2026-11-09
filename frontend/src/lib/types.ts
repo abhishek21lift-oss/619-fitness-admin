@@ -12,6 +12,12 @@ export interface Branch {
   code: string;
   city?: string | null;
   state?: string | null;
+  address1?: string | null;
+  address2?: string | null;
+  pincode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  gst_no?: string | null;
 }
 
 export interface MeResponse {
@@ -57,14 +63,33 @@ export interface Member {
 
 export interface Subscription {
   id: number;
+  branch_id?: number;
+  code?: string;
+  client_id?: number;
+  plan_id?: number;
+  trainer_id?: number | null;
   plan_name: string;
   start_date: string;
   end_date: string;
+  base_price_paise?: number;
+  selling_price_paise?: number;
+  discount_paise?: number;
+  cgst_paise?: number;
+  sgst_paise?: number;
   total_amount_paise: number;
   paid_paise: number;
+  written_off_paise?: number;
   balance_paise: number;
   status: string;
+  payment_status?: string;
+  freeze_days_used?: number;
+  coupon_id?: number | null;
+  coupon_discount_paise?: number;
+  coupon_code?: string | null;
+  previous_subscription_id?: number | null;
+  notes?: string | null;
   trainer_name?: string | null;
+  terms?: string | null;
 }
 
 export interface MembersResponse {
@@ -199,4 +224,58 @@ export interface LookupsResponse {
   trainers: LookupUser[];
   plans: LookupPlan[];
   services: LookupService[];
+}
+
+export interface BillingSettings {
+  cgst_rate: number;
+  sgst_rate: number;
+  expiring_days: number;
+  freeze_max_days: number;
+  receipt_prefix: string;
+  invoice_prefix: string;
+  next_receipt_no: string;
+  next_invoice_no: string;
+}
+
+export interface PaymentRow {
+  id: number;
+  branch_id: number;
+  receipt_no: string;
+  invoice_no: string | null;
+  client_id: number;
+  subscription_id: number | null;
+  amount_paise: number;
+  total_paise: number;
+  discount_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  mode: string;
+  status: string;
+  paid_at: string;
+  next_due_date: string | null;
+  notes: string | null;
+  created_at?: string;
+}
+
+export interface PaymentsResponse {
+  rows: PaymentRow[];
+  total: number;
+  page: number;
+  limit: number;
+  summary: {
+    total_paise: number;
+    paid_paise: number;
+    cancelled_paise: number;
+    balance_paise: number;
+  };
+  mode_totals: Array<{ mode: string; total_paise: number }>;
+}
+
+export interface ReceiptResponse {
+  payment: PaymentRow;
+  subscription: Subscription | null;
+  client: Member;
+  branch: Branch;
+  payments: PaymentRow[];
+  balance_paise: number;
 }

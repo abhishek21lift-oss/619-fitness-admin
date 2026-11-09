@@ -1,6 +1,7 @@
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BillingPanel } from "@/components/billing/billing-action-dialog";
 import { StatusBadge } from "@/components/members/status-badge";
 import { DocumentsCard } from "@/components/members/documents-card";
 import { MedicalCard } from "@/components/members/medical-card";
@@ -18,10 +19,22 @@ import { ApiError } from "@/lib/api";
 import { apiGetServer } from "@/lib/api-server";
 import { formatDate, formatINR } from "@/lib/format";
 import type {
+  BillingSettings,
   DocumentsResponse,
+  LookupsResponse,
   MedicalResponse,
-  MemberDetailResponse
+  MemberDetailResponse,
+  PaymentsResponse
 } from "@/lib/types";
+
+async function optional<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return null;
+    throw error;
+  }
+}
 
 function Field({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -43,11 +56,17 @@ export default async function MemberDetailPage({
   let detail: MemberDetailResponse;
   let medical: MedicalResponse;
   let documents: DocumentsResponse;
+  let lookups: LookupsResponse | null;
+  let settings: BillingSettings | null;
+  let payments: PaymentsResponse | null;
   try {
-    [detail, medical, documents] = await Promise.all([
+    [detail, medical, documents, lookups, settings, payments] = await Promise.all([
       apiGetServer<MemberDetailResponse>(`/members/${id}`),
       apiGetServer<MedicalResponse>(`/members/${id}/medical`),
-      apiGetServer<DocumentsResponse>(`/members/${id}/documents`)
+      apiGetServer<DocumentsResponse>(`/members/${id}/documents`),
+      optional(apiGetServer<LookupsResponse>("/lookups")),
+      optional(apiGetServer<BillingSettings>("/billing/settings")),
+      optional(apiGetServer<PaymentsResponse>("/payments?limit=200"))
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
@@ -55,6 +74,9 @@ export default async function MemberDetailPage({
   }
 
   const { member, subscriptions } = detail;
+  const memberPayments = (payments?.rows ?? []).filter(
+    (payment) => payment.client_id === member.id
+  );
   const name = [member.first_name, member.last_name].filter(Boolean).join(" ");
   const address = [member.address1, member.address2, member.city, member.state, member.pincode]
     .filter(Boolean)
@@ -162,55 +184,65 @@ export default async function MemberDetailPage({
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Subscriptions</CardTitle>
-          <CardDescription>Plans sold to this member</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Plan</TableHead>
-                <TableHead>Period</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Paid</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subscriptions.length === 0 && (
+      {lookups && settings ? (
+        <BillingPanel
+          member={member}
+          subscriptions={subscriptions}
+          payments={memberPayments}
+          lookups={lookups}
+          settings={settings}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Subscriptions</CardTitle>
+            <CardDescription>Plans sold to this member</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={6} className="h-16 text-center text-sm text-muted-foreground">
-                    No subscriptions yet.
-                  </TableCell>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Period</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="text-right">Paid</TableHead>
+                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              )}
-              {subscriptions.map((subscription) => (
-                <TableRow key={subscription.id}>
-                  <TableCell className="font-medium">{subscription.plan_name}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(subscription.start_date)} – {formatDate(subscription.end_date)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatINR(subscription.total_amount_paise)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatINR(subscription.paid_paise)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatINR(subscription.balance_paise)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={subscription.status} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {subscriptions.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-16 text-center text-sm text-muted-foreground">
+                      No subscriptions yet.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {subscriptions.map((subscription) => (
+                  <TableRow key={subscription.id}>
+                    <TableCell className="font-medium">{subscription.plan_name}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(subscription.start_date)} – {formatDate(subscription.end_date)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatINR(subscription.total_amount_paise)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatINR(subscription.paid_paise)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatINR(subscription.balance_paise)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={subscription.status} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <MedicalCard memberId={member.id} initial={medical} />
