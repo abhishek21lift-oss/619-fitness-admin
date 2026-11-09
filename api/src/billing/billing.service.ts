@@ -477,6 +477,7 @@ export class BillingService {
       await this.prisma.$transaction([
         this.prisma.payment.findMany({
           where,
+          include: { client: { select: { firstName: true, lastName: true } } },
           orderBy: [{ paidAt: "desc" }, { id: "desc" }],
           skip: (query.page - 1) * query.limit,
           take: query.limit
@@ -499,7 +500,10 @@ export class BillingService {
 
     const paid = paidAgg._sum.amountPaise ?? 0;
     return {
-      rows: rows.map(serializePayment),
+      rows: rows.map((row) => ({
+        ...serializePayment(row),
+        client_name: [row.client.firstName, row.client.lastName].filter(Boolean).join(" ")
+      })),
       total,
       page: query.page,
       limit: query.limit,

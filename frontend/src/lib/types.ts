@@ -66,6 +66,9 @@ export interface Subscription {
   branch_id?: number;
   code?: string;
   client_id?: number;
+  client_name?: string | null;
+  client_code?: string | null;
+  client_phone?: string | null;
   plan_id?: number;
   trainer_id?: number | null;
   plan_name: string;
@@ -97,6 +100,86 @@ export interface MembersResponse {
   total: number;
   page: number;
   limit: number;
+}
+
+export interface PlanJson {
+  id: number;
+  branch_id: number;
+  name: string;
+  description: string | null;
+  category: string | null;
+  categories_json: number[];
+  show_in_app: boolean;
+  restrict_buy: boolean;
+  allow_class_booking: boolean;
+  disable_msgs: boolean;
+  tenure_value: number;
+  tenure_unit: string;
+  is_one_time: boolean;
+  freeze_days: number;
+  weekly_class_limit: number | null;
+  is_free_trial: boolean;
+  price_paise: number;
+  discount_price_paise: number;
+  total_price_paise: number;
+  sequence: number;
+  image: string | null;
+  appointment_type: string | null;
+  terms: string | null;
+  active: boolean;
+  created_at: string;
+  gateway_plan_id: string | null;
+  trainer_ids: number[];
+  subscriber_count: number;
+}
+
+export interface CouponJson {
+  id: number;
+  branch_id: number;
+  code: string;
+  name: string | null;
+  type: "percent" | "flat";
+  value: number;
+  valid_from: string | null;
+  valid_to: string | null;
+  min_amount_paise: number | null;
+  usage_limit: number | null;
+  used_count: number;
+  active: boolean;
+  created_at: string;
+}
+
+export interface ComboJson {
+  id: number;
+  branch_id: number;
+  name: string;
+  price_paise: number;
+  valid_from: string | null;
+  valid_to: string | null;
+  active: boolean;
+  created_at: string;
+  plan_ids: number[];
+  plan_names: string;
+}
+
+export interface ServiceJson {
+  id: number;
+  branch_id: number | null;
+  name: string;
+  category: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface SubscriptionListResponse {
+  rows: Subscription[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface DuesResponse extends SubscriptionListResponse {
+  total_paise: number;
 }
 
 export interface MemberDetailResponse {
@@ -243,6 +326,7 @@ export interface PaymentRow {
   receipt_no: string;
   invoice_no: string | null;
   client_id: number;
+  client_name?: string | null;
   subscription_id: number | null;
   amount_paise: number;
   total_paise: number;

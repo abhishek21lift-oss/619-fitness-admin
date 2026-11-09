@@ -17,6 +17,7 @@ export const clientListInclude = {
 } satisfies Prisma.ClientInclude;
 
 export const subscriptionInclude = {
+  client: { select: { firstName: true, lastName: true, code: true, phone: true } },
   plan: {
     select: { name: true, tenureUnit: true, tenureValue: true, freezeDays: true, terms: true }
   },
@@ -115,6 +116,11 @@ export function serializeSubscription(subscription: SubscriptionWithRelations) {
     branch_id: subscription.branchId,
     code: subscription.code,
     client_id: subscription.clientId,
+    client_name: [subscription.client.firstName, subscription.client.lastName]
+      .filter(Boolean)
+      .join(" "),
+    client_code: subscription.client.code,
+    client_phone: subscription.client.phone,
     plan_id: subscription.planId,
     trainer_id: subscription.trainerId,
     start_date: isoDate(subscription.startDate),
