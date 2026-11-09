@@ -227,6 +227,22 @@ export interface DashboardStats {
   totalClients: number;
   newClients: number;
   expiringDays: number;
+  frozenClients: number;
+  inactiveClients: number;
+  totalEnquiries: number;
+  openEnquiries: number;
+  renewals: number;
+  upgrades: number;
+  appointments: number;
+  classes: number;
+  birthdays: number;
+  anniversaries: number;
+  liveInstalls: number;
+  activePt: number;
+  expiredPt: number;
+  pendingRenewals: number;
+  expiredSubscriptions: number;
+  todaySale: number;
 }
 
 export interface ExpiringMember {
