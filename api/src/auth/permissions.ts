@@ -12,6 +12,10 @@ const DEFAULTS: Record<string, string[]> = {
     "staff:read",
     "reports:read",
     "settings:read",
+    "settings:write",
+    "payments:discount",
+    "payments:refund",
+    "payments:write-off",
     "tasks:*",
     "notifications:*",
     "trainer-content:*",
@@ -32,7 +36,6 @@ const DEFAULTS: Record<string, string[]> = {
     "billing:*",
     "attendance:*",
     "appointments:*",
-    "payments:*",
     "tasks:*",
     "notifications:*"
   ],

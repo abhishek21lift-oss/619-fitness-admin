@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import type { SessionUser } from "../src/auth/auth.types.js";
+import { can } from "../src/auth/permissions.js";
+
+describe("permission defaults", () => {
+  it("lets front desk sell and adjust but not manage money or settings", () => {
+    const desk = { role: "front_desk", permissionsJson: {} } as SessionUser;
+    expect(can(desk, "billing:sell")).toBe(true);
+    expect(can(desk, "billing:adjust")).toBe(true);
+    expect(can(desk, "settings:write")).toBe(false);
+    expect(can(desk, "payments:edit")).toBe(false);
+    expect(can(desk, "payments:discount")).toBe(false);
+    expect(can(desk, "payments:refund")).toBe(false);
+    expect(can(desk, "payments:write-off")).toBe(false);
+  });
+
+  it("lets a manager refund and write off but not edit a recorded payment", () => {
+    const manager = { role: "manager", permissionsJson: {} } as SessionUser;
+    expect(can(manager, "settings:write")).toBe(true);
+    expect(can(manager, "payments:refund")).toBe(true);
+    expect(can(manager, "payments:write-off")).toBe(true);
+    expect(can(manager, "payments:edit")).toBe(false);
+  });
+
+  it("scopes trainers to member reads", () => {
+    const trainer = { role: "trainer", permissionsJson: {} } as SessionUser;
+    expect(can(trainer, "members:read")).toBe(true);
+    expect(can(trainer, "billing:read")).toBe(false);
+  });
+});
