@@ -37,6 +37,7 @@ const DEFAULTS: Record<string, string[]> = {
     "notifications:*"
   ],
   trainer: [
+    "members:read",
     "members:assigned",
     "classes:*",
     "trainer-content:*",
