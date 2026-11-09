@@ -5,6 +5,7 @@ import { Injectable } from "@nestjs/common";
 import { ApiError } from "../common/api-error.js";
 import { dateOnly } from "../common/dates.js";
 import { writeAudit } from "../common/audit.js";
+import { normalizePhone } from "../common/phone.js";
 import { loadEnv } from "../config/env.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import type { SessionUser } from "../auth/auth.types.js";
@@ -25,7 +26,8 @@ import {
   serializePlan,
   serializeService,
   serializeSubscription,
-  subscriptionInclude
+  subscriptionInclude,
+  type ClientBase
 } from "./members.serializer.js";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -36,10 +38,6 @@ export const UPLOAD_MIME_EXTENSIONS: Record<string, string> = {
   "image/webp": ".webp",
   "application/pdf": ".pdf"
 };
-
-function normalizePhone(value: string | null | undefined): string {
-  return String(value ?? "").replace(/[^\d]/g, "").slice(-15);
-}
 
 function text(value: string | null | undefined): string | null {
   if (value == null) return null;
@@ -72,6 +70,73 @@ const emergencyKeys = [
   "emergencyEmail",
   "emergencyRelationship"
 ] as const;
+
+export async function createClientInTx(
+  tx: Prisma.TransactionClient,
+  user: SessionUser,
+  branchId: number,
+  input: CreateMemberInput,
+  status = "enquiry"
+): Promise<ClientBase> {
+  const created = await tx.client.create({
+    data: {
+      branchId,
+      code: `TMP-${randomUUID()}`,
+      firstName: input.firstName.trim(),
+      lastName: text(input.lastName),
+      email: email(input.email),
+      phone: normalizePhone(input.phone),
+      altPhone: normalizePhone(input.altPhone) || null,
+      dob: input.dob ? dateOnly(input.dob) : null,
+      gender: input.gender ? input.gender : null,
+      address1: text(input.address1),
+      address2: text(input.address2),
+      city: text(input.city),
+      state: text(input.state),
+      country: text(input.country) ?? "India",
+      pincode: text(input.pincode),
+      company: text(input.company),
+      gstNo: text(input.gstNo),
+      aadhaar: text(input.aadhaar),
+      pan: text(input.pan),
+      sourcePromo: text(input.sourcePromo) ?? "Unknown",
+      sourceEnquiry: text(input.sourceEnquiry),
+      employmentStatus: text(input.employmentStatus),
+      occupation: text(input.occupation),
+      assignedTrainerId: input.assignedTrainerId ?? null,
+      referralType: text(input.referralType),
+      referralUserId: input.referralUserId ?? null,
+      referralName: text(input.referralName),
+      referralClientId: input.referralClientId ?? null,
+      notes: text(input.notes),
+      status
+    }
+  });
+
+  const updated = await tx.client.update({
+    where: { id: created.id },
+    data: { code: `YDL-${100000000 + created.id}` }
+  });
+
+  const emergency = emergencyCreateData(input);
+  if (emergency) {
+    await tx.emergencyContact.create({ data: { clientId: created.id, ...emergency } });
+  }
+
+  await writeAudit(tx, {
+    branchId,
+    userId: user.id,
+    action: "client.create",
+    entity: "client",
+    entityId: created.id,
+    details: { code: updated.code }
+  });
+
+  return tx.client.findUniqueOrThrow({
+    where: { id: created.id },
+    include: clientBaseInclude
+  });
+}
 
 @Injectable()
 export class MembersService {
@@ -206,56 +271,7 @@ export class MembersService {
         );
       }
 
-      const created = await tx.client.create({
-        data: {
-          branchId,
-          code: `TMP-${randomUUID()}`,
-          firstName: input.firstName.trim(),
-          lastName: text(input.lastName),
-          email: email(input.email),
-          phone,
-          altPhone: normalizePhone(input.altPhone) || null,
-          dob: input.dob ? dateOnly(input.dob) : null,
-          gender: input.gender ? input.gender : null,
-          address1: text(input.address1),
-          address2: text(input.address2),
-          city: text(input.city),
-          state: text(input.state),
-          country: text(input.country) ?? "India",
-          pincode: text(input.pincode),
-          sourcePromo: text(input.sourcePromo) ?? "Unknown",
-          sourceEnquiry: text(input.sourceEnquiry),
-          assignedTrainerId: input.assignedTrainerId ?? null,
-          referralName: text(input.referralName),
-          referralClientId: input.referralClientId ?? null,
-          notes: text(input.notes),
-          status: "enquiry"
-        }
-      });
-
-      const updated = await tx.client.update({
-        where: { id: created.id },
-        data: { code: `YDL-${100000000 + created.id}` }
-      });
-
-      const emergency = emergencyCreateData(input);
-      if (emergency) {
-        await tx.emergencyContact.create({ data: { clientId: created.id, ...emergency } });
-      }
-
-      await writeAudit(tx, {
-        branchId,
-        userId: user.id,
-        action: "client.create",
-        entity: "client",
-        entityId: created.id,
-        details: { code: updated.code }
-      });
-
-      return tx.client.findUniqueOrThrow({
-        where: { id: created.id },
-        include: clientBaseInclude
-      });
+      return createClientInTx(tx, user, branchId, input, "enquiry");
     });
 
     return serializeClient(client, null);
@@ -297,11 +313,21 @@ export class MembersService {
       if (input.state !== undefined) data.state = text(input.state);
       if (input.country !== undefined) data.country = text(input.country);
       if (input.pincode !== undefined) data.pincode = text(input.pincode);
+      if (input.company !== undefined) data.company = text(input.company);
+      if (input.gstNo !== undefined) data.gstNo = text(input.gstNo);
+      if (input.aadhaar !== undefined) data.aadhaar = text(input.aadhaar);
+      if (input.pan !== undefined) data.pan = text(input.pan);
       if (input.sourcePromo !== undefined) data.sourcePromo = text(input.sourcePromo);
       if (input.sourceEnquiry !== undefined) data.sourceEnquiry = text(input.sourceEnquiry);
+      if (input.employmentStatus !== undefined) {
+        data.employmentStatus = text(input.employmentStatus);
+      }
+      if (input.occupation !== undefined) data.occupation = text(input.occupation);
       if (input.assignedTrainerId !== undefined) {
         data.assignedTrainerId = input.assignedTrainerId ?? null;
       }
+      if (input.referralType !== undefined) data.referralType = text(input.referralType);
+      if (input.referralUserId !== undefined) data.referralUserId = input.referralUserId ?? null;
       if (input.referralName !== undefined) data.referralName = text(input.referralName);
       if (input.referralClientId !== undefined) {
         data.referralClientId = input.referralClientId ?? null;

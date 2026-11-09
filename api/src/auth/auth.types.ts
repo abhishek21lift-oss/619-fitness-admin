@@ -12,6 +12,7 @@ export type PublicUser = {
   email: string;
   role: string;
   branch_id: number;
+  permissions: string[];
 };
 
 export type LoadedSession = {

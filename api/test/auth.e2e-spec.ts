@@ -78,7 +78,8 @@ describe("auth", () => {
       name: "Abhishek Katiyar",
       email: "admin@ydl.local",
       role: "owner",
-      branch_id: branchId
+      branch_id: branchId,
+      permissions: ["*"]
     });
 
     const me = await agent.get("/api/v1/auth/me").expect(200);

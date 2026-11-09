@@ -60,9 +60,7 @@ function matches(granted: string, permission: string): boolean {
   return granted.endsWith(":*") && permission.startsWith(granted.slice(0, -1));
 }
 
-export function can(user: SessionUser | null, permission: string): boolean {
-  if (!user) return false;
-
+export function effectivePermissions(user: SessionUser): string[] {
   const granted = [...rolePermissions(user.role)];
   const overrides = user.permissionsJson;
   if (overrides && typeof overrides === "object" && !Array.isArray(overrides)) {
@@ -71,6 +69,10 @@ export function can(user: SessionUser | null, permission: string): boolean {
       granted.push(key === "all" ? "*" : key);
     }
   }
+  return granted;
+}
 
-  return granted.some((entry) => matches(entry, permission));
+export function can(user: SessionUser | null, permission: string): boolean {
+  if (!user) return false;
+  return effectivePermissions(user).some((entry) => matches(entry, permission));
 }

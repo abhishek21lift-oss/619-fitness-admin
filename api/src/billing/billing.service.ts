@@ -794,6 +794,28 @@ export class BillingService {
     const code = `SUB-${100000000 + created.id}`;
     await tx.subscription.update({ where: { id: created.id }, data: { code } });
 
+    if (input.enquiryId) {
+      const enquiry = await tx.enquiry.findFirst({
+        where: { id: input.enquiryId, branchId, clientId: client.id }
+      });
+      if (!enquiry) throw new ApiError(404, "NOT_FOUND", "Enquiry not found.");
+      if (enquiry.status === "lost" || enquiry.status === "deleted") {
+        throw new ApiError(400, "ENQUIRY_CLOSED", "This enquiry is closed.");
+      }
+      await tx.enquiry.update({
+        where: { id: enquiry.id },
+        data: { status: "converted", stage: "successful" }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "enquiry.convert",
+        entity: "enquiry",
+        entityId: enquiry.id,
+        details: { subscriptionId: created.id }
+      });
+    }
+
     if (coupon.coupon) {
       await tx.coupon.update({
         where: { id: coupon.coupon.id },

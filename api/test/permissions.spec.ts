@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionUser } from "../src/auth/auth.types.js";
-import { can } from "../src/auth/permissions.js";
+import { can, effectivePermissions } from "../src/auth/permissions.js";
 
 describe("permission defaults", () => {
   it("lets front desk sell and adjust but not manage money or settings", () => {
@@ -26,5 +26,20 @@ describe("permission defaults", () => {
     const trainer = { role: "trainer", permissionsJson: {} } as SessionUser;
     expect(can(trainer, "members:read")).toBe(true);
     expect(can(trainer, "billing:read")).toBe(false);
+  });
+
+  it("returns role defaults plus additive overrides", () => {
+    const desk = {
+      role: "front_desk",
+      permissionsJson: { "attendance:write": true, "staff:access": true }
+    } as SessionUser;
+    expect(effectivePermissions(desk)).toContain("members:*");
+    expect(effectivePermissions(desk)).toContain("attendance:write");
+  });
+
+  it("maps the all override to the wildcard", () => {
+    const manager = { role: "manager", permissionsJson: { all: true } } as SessionUser;
+    expect(effectivePermissions(manager)).toContain("*");
+    expect(can(manager, "staff:access")).toBe(true);
   });
 });

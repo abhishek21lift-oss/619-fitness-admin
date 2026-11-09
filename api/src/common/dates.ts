@@ -56,3 +56,23 @@ export function daysBetween(from: string, to: string): number {
   const end = parseISO(to).getTime();
   return Math.round((end - start) / 86400000);
 }
+
+export function kolkataDayStart(iso: string): Date {
+  return new Date(parseISO(iso).getTime() - 5.5 * 3600000);
+}
+
+export function kolkataDayEnd(iso: string): Date {
+  return new Date(kolkataDayStart(iso).getTime() + 86400000 - 1);
+}
+
+export function kolkataDateTime(iso: string, time: string): Date {
+  const [hour, minute] = String(time).slice(0, 5).split(":").map(Number);
+  return new Date(kolkataDayStart(iso).getTime() + (hour || 0) * 3600000 + (minute || 0) * 60000);
+}
+
+export function monthRange(month: string): { from: string; to: string } {
+  const [year, monthNumber] = String(month).slice(0, 7).split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const prefix = `${year}-${String(monthNumber).padStart(2, "0")}`;
+  return { from: `${prefix}-01`, to: `${prefix}-${String(lastDay).padStart(2, "0")}` };
+}

@@ -88,7 +88,8 @@ export const saleInputSchema = z
     nextDueDate: optionalDate,
     notes: optionalText(2000),
     batchId: z.number().int().positive().nullable().optional(),
-    previousSubscriptionId: z.number().int().positive().nullable().optional()
+    previousSubscriptionId: z.number().int().positive().nullable().optional(),
+    enquiryId: z.number().int().positive().optional()
   })
   .strict();
 

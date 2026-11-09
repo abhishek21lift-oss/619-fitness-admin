@@ -7,6 +7,7 @@ import { PrismaService } from "../db/prisma.service.js";
 import { RedisService } from "../db/redis.service.js";
 import { SESSION_COOKIE, SESSION_DAYS, type LoadedSession, type PublicUser, type SessionUser } from "./auth.types.js";
 import { hashArgon2, verifyArgon2, verifyScrypt } from "./password.js";
+import { effectivePermissions } from "./permissions.js";
 
 const MAX_ATTEMPTS = 10;
 const THROTTLE_SECONDS = 300;
@@ -90,7 +91,8 @@ export class AuthService {
       name: user.name,
       email: user.email,
       role: user.role,
-      branch_id: user.branchId ?? branchId
+      branch_id: user.branchId ?? branchId,
+      permissions: effectivePermissions(user)
     };
   }
 
