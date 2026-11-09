@@ -643,3 +643,44 @@ export interface LeaveRow {
 export interface LeaveResponse {
   rows: LeaveRow[];
 }
+
+export interface AppointmentRow {
+  id: number;
+  branch_id: number;
+  client_id: number | null;
+  purpose: string;
+  comments: string | null;
+  date: string;
+  start_time: string;
+  end_time: string;
+  handled_by: number | null;
+  room: string | null;
+  status: string;
+  notify_client: boolean;
+  created_by: number | null;
+  created_at: string;
+  client_code: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string | null;
+  staff_name: string | null;
+}
+
+export interface AppointmentsResponse {
+  rows: AppointmentRow[];
+  from: string;
+  to: string;
+}
+
+export interface AppointmentLookups {
+  staff: LookupUser[];
+  clients: Array<{
+    id: number;
+    code: string;
+    first_name: string;
+    last_name: string | null;
+    phone: string;
+  }>;
+  statuses: string[];
+  purposes: string[];
+}
