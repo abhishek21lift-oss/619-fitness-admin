@@ -39,6 +39,8 @@ export interface Member {
   source_promo?: string | null;
   status: string;
   assigned_trainer_id?: number | null;
+  referral_name?: string | null;
+  referral_client_id?: number | null;
   trainer_name?: string | null;
   membership_end?: string | null;
   membership_status?: string | null;
@@ -150,6 +152,10 @@ export interface LookupPlan {
   tenure_unit?: string;
   tenure_value?: number;
   total_amount_paise?: number;
+  price_paise?: number;
+  discount_price_paise?: number;
+  total_price_paise?: number;
+  freeze_days?: number;
 }
 
 export interface LookupService {

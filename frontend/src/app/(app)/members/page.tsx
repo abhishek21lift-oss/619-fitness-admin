@@ -1,5 +1,8 @@
-import { ModulePlaceholder } from "@/components/module-placeholder";
+import { MembersTable } from "@/components/members/members-table";
+import { apiGetServer } from "@/lib/api-server";
+import type { MembersResponse } from "@/lib/types";
 
-export default function MembersPage() {
-  return <ModulePlaceholder label="Members" phase="1" />;
+export default async function MembersPage() {
+  const initialData = await apiGetServer<MembersResponse>("/members?page=1&limit=25");
+  return <MembersTable initialData={initialData} />;
 }

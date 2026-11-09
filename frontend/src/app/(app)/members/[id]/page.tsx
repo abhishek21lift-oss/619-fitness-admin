@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/members/status-badge";
@@ -70,12 +70,20 @@ export default async function MemberDetailPage({
             {member.email ? ` · ${member.email}` : ""}
           </p>
         </div>
-        <Button asChild>
-          <Link href="/members/new">
-            <Plus />
-            New member
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link href={`/members/${member.id}/edit`}>
+              <Pencil />
+              Edit
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/members/new">
+              <Plus />
+              New member
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
