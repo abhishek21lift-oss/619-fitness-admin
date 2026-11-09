@@ -83,10 +83,10 @@ function validity(from: string | null, to: string | null) {
 
 export function CombosPanel({
   initialData,
-  plans
+  initialPlans
 }: {
   initialData: ComboJson[];
-  plans: PlanJson[];
+  initialPlans: PlanJson[];
 }) {
   const { user, csrfToken } = useSession();
   const queryClient = useQueryClient();
@@ -101,6 +101,14 @@ export function CombosPanel({
     placeholderData: (previous) => previous
   });
   const combos = query.data.rows;
+
+  const plansQuery = useQuery({
+    queryKey: ["plans"],
+    queryFn: () => apiGet<{ rows: PlanJson[] }>("/plans"),
+    initialData: { rows: initialPlans },
+    placeholderData: (previous) => previous
+  });
+  const plans = plansQuery.data.rows;
 
   const save = useMutation({
     mutationFn: () =>

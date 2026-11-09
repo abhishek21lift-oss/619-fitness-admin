@@ -54,7 +54,7 @@ export default async function MembershipsPage() {
           <CouponsPanel initialData={coupons.rows} />
         </TabsContent>
         <TabsContent value="combos" className="mt-2">
-          <CombosPanel initialData={combos.rows} plans={plans.rows} />
+          <CombosPanel initialData={combos.rows} initialPlans={plans.rows} />
         </TabsContent>
       </Tabs>
     </div>

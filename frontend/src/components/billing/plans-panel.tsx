@@ -178,7 +178,7 @@ export function PlansPanel({ initialData }: { initialData: PlanJson[] }) {
       weeklyClassLimit: plan?.weekly_class_limit ?? 0,
       isFreeTrial: plan?.is_free_trial ?? false,
       pricePaise: form.pricePaise,
-      discountPricePaise: form.discountPricePaise || undefined,
+      discountPricePaise: form.discountPricePaise,
       planDiscountPaise: plan
         ? Math.max(0, plan.discount_price_paise - plan.total_price_paise)
         : 0,
