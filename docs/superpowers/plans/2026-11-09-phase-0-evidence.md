@@ -13,7 +13,7 @@
 | `npm test` (legacy) | 23/23 pass, includes maintenance mode and WAL-safe backup |
 | `npm --prefix api run db:generate` | Prisma client generated |
 | `npm --prefix api run check:schema` | `64 legacy tables checked` |
-| `npm --prefix api test` | 28/28 pass across 8 files |
+| `npm --prefix api test` | 30/30 pass across 9 files |
 | `npm --prefix api run lint` | clean |
 | `npm --prefix api run build` | clean |
 | `npm --prefix frontend run typecheck` | clean |
@@ -48,15 +48,17 @@ Permission tests also pass: owner/manager/front-desk/trainer denials, `members:a
 
 ## Backup and restore
 
-Run against a freshly generated synthetic fixture because the production snapshot has not been supplied:
+Run against the local legacy database at `/home/oem/Desktop/ydl/backend/data/ydl.sqlite`:
 
 ```
 { integrity: 'ok', clients: 70 }
-source clients=70 payments=60 subscriptions=60
-backup clients=70 payments=60 subscriptions=60
+source clients=70 payments=62 subscriptions=62
+backup clients=70 payments=62 subscriptions=62
 ```
 
-The backup target was self-contained and the source file was not modified. `PRAGMA integrity_check` returned `ok`.
+The WAL-safe `VACUUM INTO` backup is `/tmp/opencode/phase0-rehearsal/ydl-2026-11-08.sqlite` with SHA-256 `32b96e9dcf0d3888843c4723648e84f762df107384888ed2408204cd4ec24d99`. The backup is self-contained, `PRAGMA integrity_check` returned `ok`, and the source file was not modified.
+
+The snapshot is the local legacy database. Its provenance as the production snapshot is not confirmed, and it holds 70 clients while `inspection/DOCUMENTATION.md` describes 1,130. Staff must confirm which dataset is current before cutover.
 
 ## Frontend shell
 
@@ -67,30 +69,58 @@ The backup target was self-contained and the source file was not modified. `PRAG
 
 ## Migration rehearsals
 
-**Blocked.** The production SQLite snapshot, WAL, uploads, and staff hashes have not been received, and Task 9 (the importer and report writer) is intentionally paused until they arrive. Therefore:
+Task 9 is implemented in `api/scripts/import-postgres.ts`, `api/scripts/migration-report.ts`, and `api/test/migration.e2e-spec.ts`. Two fresh databases were migrated and imported from the same snapshot with `--as-of 2026-11-08`:
 
-- No production row counts or financial totals exist yet.
-- No two-run comparison has been performed.
-- The Task 8 extractor was exercised on the synthetic fixture only: 64 tables, 70 clients, 60 payments.
-- The Phase 0 plan expected 62 synthetic payments; the deterministic fixture generates 60. The test asserts 60. This is recorded as a stale plan expectation, not a data loss.
+| Check | Run A | Run B |
+| --- | --- | --- |
+| Database | `ydl_rehearsal_a` | `ydl_rehearsal_b` |
+| Tables imported | 63 | 63 |
+| `sessions` skipped | 81 source rows, 0 imported | 81 source rows, 0 imported |
+| Clients | 70 | 70 |
+| Subscriptions | 62 | 62 |
+| Payments | 62 | 62 |
+| Attendance | 668 | 668 |
+| Payments total | 39,360,000 paise | 39,360,000 paise |
+| Subscriptions total | 39,360,000 paise | 39,360,000 paise |
+| Balances total | 3,101,162 paise | 3,101,162 paise |
+| Duplicate receipts / invoices | none | none |
+| Client status changes | 28 | 28 |
+| Files copied / missing | 0 / 0 | 0 / 0 |
+| Receipt numbering | `RCPT-000062` → `RCPT-000063` | same |
+| Invoice numbering | `INV-000062` → `INV-000063` | same |
+| Errors | none | none |
 
-## Staging login
+- The source totals were computed independently from the same snapshot and match the imported Postgres totals exactly.
+- The comparison script in `docs/runbooks/migration-rehearsal.md` reported `rehearsals match`.
+- All 136 FK constraints were dropped for the import and restored before commit; the transaction would have rolled back on any violation.
+- The report maps all four staff permission rows. Unknown legacy keys (`batches`, `workouts`, `diets`) are preserved in the report and left unmapped; the trainer role defaults already cover the new trainer-content permissions.
+- Generated reports and uploads are under `/tmp/opencode/phase0-rehearsal/`; they are not committed.
+- The uploads directory contains no referenced files, so file copying is exercised by the automated test, not by this snapshot.
 
-**Blocked.** Deployment and DNS access have not been supplied, so login against a staging Postgres instance has not been run.
+The automated migration test also passes: 2/2, including explicit-id preservation, sequence reset for new clients, upload copying, and missing-file reporting.
+
+## Login against Postgres
+
+Login against the imported Postgres data passed: API on port 3003 pointing at `ydl_rehearsal_a`, anonymous `/auth/me` issued a CSRF token, and `admin@ydl.local` / `admin123` returned `200` as owner. The scrypt hash was upgraded to Argon2id on login, proving the imported staff hashes work.
+
+This is a local Postgres login. Login against a deployed staging instance is still blocked because deployment and DNS access have not been supplied; do not describe the local run as staging.
 
 ## Open data issues
 
-- The plan's synthetic payment count (62) does not match the current deterministic seed (60).
-- Legacy `clients.status` is a stale cache. The real importer will derive status from subscriptions as of the snapshot date and record every change for review.
-- Historical receipt and invoice duplicates can only be enumerated once the production snapshot is imported; the report must list them for staff review rather than renumber automatically.
-- Legacy uploads live under `frontend/public/uploads`; the migration report must list every missing file before cutover.
+- The candidate snapshot's provenance is unconfirmed: 70 clients locally versus the 1,130 described in `inspection/DOCUMENTATION.md`.
+- Legacy `clients.status` is a stale cache. The importer changed 28 clients to `inactive` as of the snapshot date because they had no current active subscription; every change is in the report for staff review.
+- Historical receipt and invoice duplicates are none in this snapshot, but the report must still be reviewed on the confirmed production copy rather than renumbering automatically.
+- Legacy uploads contain no referenced files in this snapshot. A production uploads directory must be supplied to exercise file migration on real files.
+- Deployed staging login, production snapshot sign-off, and staff sign-off of the permission mappings remain external exit items.
 
 ## Phase 0 status
 
-Every check that can run without production data passes. Phase 0 is **not complete**:
+Implementation is complete: Tasks 1–11 are done, including the importer, report writer, and the two-run rehearsal. All automated checks pass.
 
-- Production snapshot, WAL, uploads, and staff hashes are outstanding.
-- Task 9 import rehearsals (two identical runs) are outstanding.
-- Staging login against Postgres is outstanding.
+Phase 0 is **not closed for production cutover** until these external items are confirmed:
 
-Do not start Phase 1 screens until these exit items are closed.
+- The local snapshot is confirmed as the production snapshot, or a fresher production copy replaces it.
+- Login against deployed staging Postgres passes.
+- Staff sign off the permission mappings and the 28 client status changes.
+
+Do not expose Phase 1 screens to staff until the external items close. Phase 1 code work against seed or rehearsal data may begin.

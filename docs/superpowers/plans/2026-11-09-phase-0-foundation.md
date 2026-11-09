@@ -1133,8 +1133,8 @@ Assert:
 expect(report.errors).toEqual([]);
 expect(report.skipped).toEqual(["sessions"]);
 expect(report.tables.find((t) => t.name === "clients")).toMatchObject({ source: 70, target: 70 });
-expect(report.tables.find((t) => t.name === "subscriptions")).toMatchObject({ source: 62, target: 62 });
-expect(report.tables.find((t) => t.name === "payments")).toMatchObject({ source: 62, target: 62 });
+expect(report.tables.find((t) => t.name === "subscriptions")).toMatchObject({ source: 60, target: 60 });
+expect(report.tables.find((t) => t.name === "payments")).toMatchObject({ source: 60, target: 60 });
 expect(report.tables.find((t) => t.name === "attendance")).toMatchObject({ source: 668, target: 668 });
 expect(report.financials.paymentsTotalPaise).toBe(sourcePaymentsTotal);
 expect(report.financials.subscriptionsTotalPaise).toBe(sourceSubscriptionsTotal);
