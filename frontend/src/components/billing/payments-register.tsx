@@ -34,6 +34,7 @@ const modes = ["Cash", "UPI", "Card", "Online", "Cheque", "NEFT", "RazorPay", "G
 const statuses = [
   { value: "all", label: "All statuses" },
   { value: "paid", label: "Paid" },
+  { value: "pending", label: "Pending" },
   { value: "cancelled", label: "Cancelled" }
 ];
 
