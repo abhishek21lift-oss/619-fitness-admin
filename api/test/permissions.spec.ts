@@ -22,6 +22,13 @@ describe("permission defaults", () => {
     expect(can(manager, "payments:edit")).toBe(false);
   });
 
+  it("lets a manager manage staff records but not access control", () => {
+    const manager = { role: "manager", permissionsJson: {} } as SessionUser;
+    expect(can(manager, "staff:read")).toBe(true);
+    expect(can(manager, "staff:write")).toBe(true);
+    expect(can(manager, "staff:access")).toBe(false);
+  });
+
   it("scopes trainers to member reads", () => {
     const trainer = { role: "trainer", permissionsJson: {} } as SessionUser;
     expect(can(trainer, "members:read")).toBe(true);
