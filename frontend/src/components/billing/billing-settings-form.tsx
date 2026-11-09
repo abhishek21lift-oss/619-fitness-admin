@@ -228,7 +228,7 @@ export function BillingSettingsForm({
                     id="settings-receipt-prefix"
                     required
                     maxLength={12}
-                    pattern="[A-Za-z0-9_-]{1,12}"
+                    pattern="[A-Za-z0-9_\-]{1,12}"
                     disabled={!canWrite}
                     value={form.receiptPrefix}
                     onChange={(event) => update({ receiptPrefix: event.target.value })}
@@ -240,7 +240,7 @@ export function BillingSettingsForm({
                     id="settings-invoice-prefix"
                     required
                     maxLength={12}
-                    pattern="[A-Za-z0-9_-]{1,12}"
+                    pattern="[A-Za-z0-9_\-]{1,12}"
                     disabled={!canWrite}
                     value={form.invoicePrefix}
                     onChange={(event) => update({ invoicePrefix: event.target.value })}
