@@ -29,7 +29,8 @@ const DEFAULTS: Record<string, string[]> = {
     "store:*",
     "biometrics:read",
     "sms:*",
-    "reports:*"
+    "reports:*",
+    "feedback:*"
   ],
   front_desk: [
     "members:*",

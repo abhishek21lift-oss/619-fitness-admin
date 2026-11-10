@@ -29,6 +29,17 @@ describe("permission defaults", () => {
     expect(can(manager, "staff:access")).toBe(false);
   });
 
+  it("gives managers feedback access and keeps front desk out", () => {
+    const manager = { role: "manager", permissionsJson: {} } as SessionUser;
+    const trainer = { role: "trainer", permissionsJson: {} } as SessionUser;
+    const desk = { role: "front_desk", permissionsJson: {} } as SessionUser;
+    expect(can(manager, "feedback:read")).toBe(true);
+    expect(can(manager, "feedback:write")).toBe(true);
+    expect(can(trainer, "feedback:read")).toBe(true);
+    expect(can(desk, "feedback:read")).toBe(false);
+    expect(can(desk, "feedback:write")).toBe(false);
+  });
+
   it("scopes trainers to member reads", () => {
     const trainer = { role: "trainer", permissionsJson: {} } as SessionUser;
     expect(can(trainer, "members:read")).toBe(true);

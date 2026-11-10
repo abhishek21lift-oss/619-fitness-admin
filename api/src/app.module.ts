@@ -7,8 +7,10 @@ import { ClassesModule } from "./classes/classes.module.js";
 import { DashboardModule } from "./dashboard/dashboard.module.js";
 import { DbModule } from "./db/db.module.js";
 import { EnquiriesModule } from "./enquiries/enquiries.module.js";
+import { FeedbackModule } from "./feedback/feedback.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { MembersModule } from "./members/members.module.js";
+import { ProgramsModule } from "./programs/programs.module.js";
 import { StaffModule } from "./staff/staff.module.js";
 
 @Module({
@@ -23,7 +25,9 @@ import { StaffModule } from "./staff/staff.module.js";
     AttendanceModule,
     StaffModule,
     AppointmentsModule,
-    ClassesModule
+    ClassesModule,
+    ProgramsModule,
+    FeedbackModule
   ]
 })
 export class AppModule {}
