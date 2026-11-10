@@ -684,3 +684,72 @@ export interface AppointmentLookups {
   statuses: string[];
   purposes: string[];
 }
+
+export interface BatchSlotJson {
+  id: number;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  gender: string | null;
+}
+
+export interface BatchRow {
+  id: number;
+  branch_id: number;
+  name: string;
+  info: string | null;
+  capacity: number;
+  room: string | null;
+  trainer_id: number | null;
+  service_id: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  gender: string | null;
+  image: string | null;
+  active: boolean;
+  created_at: string;
+  trainer_name: string | null;
+  service_name: string | null;
+  members: number;
+  slots: BatchSlotJson[];
+}
+
+export interface BatchesResponse {
+  rows: BatchRow[];
+}
+
+export interface BatchResponse {
+  batch: BatchRow;
+}
+
+export interface BatchMembersResponse {
+  batch: BatchRow;
+  members: Array<Member & { joined_at: string }>;
+  available: Member[];
+}
+
+export interface ClassSessionRow {
+  id: number;
+  batch_id: number;
+  date: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  room: string | null;
+  trainer_id: number | null;
+  status: string;
+  created_at: string;
+  batch_name: string;
+  batch_capacity: number;
+  trainer_name: string | null;
+  booked: number;
+  waiting: number;
+  attended: number;
+  no_show: number;
+}
+
+export interface ClassSessionsResponse {
+  rows: ClassSessionRow[];
+  from: string;
+  to: string;
+}
