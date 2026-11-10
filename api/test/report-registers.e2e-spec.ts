@@ -217,8 +217,7 @@ describe("money registers", () => {
   });
 
   describe("recurring payments register", () => {
-    it("returns outstanding recurring plans with the next due date", async () => {
-      const body = await report("recurring-subs-register", YEAR_END);
+    it("returns outstanding recurring plans with the next due date", async () => {      const body = await report("recurring-subs-register", YEAR_END);
 
       expect(body.rows).toHaveLength(1);
       expect(body.rows[0]).toEqual({
@@ -238,6 +237,29 @@ describe("money registers", () => {
         { label: "Recurring plans", value: 1 },
         { label: "Outstanding", value: 50000, type: "money" }
       ]);
+    });
+
+    it("shows the purchase date on the Kolkata calendar day", async () => {
+      await ctx.prisma.subscription.create({
+        data: {
+          branchId: fixtures.clients.c1.branchId,
+          code: "S-IST-1",
+          clientId: fixtures.clients.c1.id,
+          planId: fixtures.plans.standard.id,
+          trainerId: fixtures.users.trainer1.id,
+          startDate: new Date("2026-10-02T00:00:00.000Z"),
+          endDate: new Date("2026-11-30T00:00:00.000Z"),
+          totalAmountPaise: 100000,
+          status: "active",
+          paymentStatus: "pending",
+          createdAt: new Date("2026-10-01T19:00:00.000Z")
+        }
+      });
+
+      const body = await report("recurring-subs-register", YEAR_END);
+      const row = body.rows.find((item) => item.start_date === "2026-10-02");
+
+      expect(row?.created_at).toBe("2026-10-02");
     });
   });
 

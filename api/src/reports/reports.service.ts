@@ -51,7 +51,12 @@ export class ReportsService {
   private async execute(user: SessionUser, def: ReportDefinition, query: ReportQuery) {
     const branchId = this.branchId(user, def);
     const { from, to } = resolveReportRange(def, query);
-    const ctx = { branchId, from, to, like: searchPattern(query.q) };
+    const ctx = {
+      branchId,
+      from,
+      to,
+      like: def.searchable ? searchPattern(query.q) : null
+    };
     return { from, to, ...(await runDefinition(this.prisma, def, ctx)) };
   }
 

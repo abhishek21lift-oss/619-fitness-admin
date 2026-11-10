@@ -288,7 +288,8 @@ export const REGISTERS: ReportDefinition[] = [
     range: "all",
     searchable: true,
     build({ branchId, from, to, like }) {
-      return Prisma.sql`SELECT s.id, s.code, s.start_date, s.end_date, s.total_amount_paise, s.status, s.payment_status, s.created_at,
+      return Prisma.sql`SELECT s.id, s.code, s.start_date, s.end_date, s.total_amount_paise, s.status, s.payment_status,
+          to_char(s.created_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS created_at,
           c.id AS client_id, c.code AS client_code, c.first_name, c.last_name, c.phone, pl.name AS plan_name,
           (SELECT COALESCE(SUM(p.amount_paise),0) FROM payments p WHERE p.subscription_id=s.id AND p.status!='cancelled') AS paid_paise,
           (SELECT MIN(p.next_due_date) FROM payments p WHERE p.subscription_id=s.id AND p.next_due_date IS NOT NULL) AS next_due_date
