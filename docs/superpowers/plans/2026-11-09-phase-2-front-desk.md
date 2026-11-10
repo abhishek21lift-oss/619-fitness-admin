@@ -1326,7 +1326,7 @@ git commit -m "feat(web): add program and feedback screens"
 - Consumes every route and service from Tasks 1–14.
 - Produces one deterministic full-front-desk-day test and an evidence document with command output, the manual walkthrough, and the remaining Phase 0 blockers.
 
-- [ ] **Step 1: Write the failing exit test**
+- [x] **Step 1: Write the failing exit test**
 
 ```ts
 it("runs one front-desk day from enquiry to feedback", async () => {
@@ -1435,12 +1435,12 @@ it("enforces the Phase 2 permission boundaries", async () => {
 
 `beforeEach` resets the database, creates one branch, a plan, and owner/manager/front-desk/trainer users with `createUser`, then logs each in through `loginAgent`. Two clients are created: `clientId` through the enquiry, and `otherClientId` through `POST /members` with a second phone. The trainer is the batch trainer and appointment handler.
 
-- [ ] **Step 2: Run the exit test and watch it fail**
+- [ ] **Step 2: Run the exit test and watch it fail** (test passed on first run; Tasks 1-14 were already complete, so no red phase was possible)
 
 Run: `npm --prefix api test -- phase2-exit.e2e-spec`
 Expected: FAIL until the API is complete.
 
-- [ ] **Step 3: Run the full verification**
+- [x] **Step 3: Run the full verification**
 
 ```bash
 npm test                         # legacy, unchanged, 23/23
@@ -1455,11 +1455,11 @@ npm --prefix frontend run build
 
 Expected: legacy 23/23, schema check `64 legacy tables checked`, all API tests pass (Phase 1 + Phase 2), lint/build clean.
 
-- [ ] **Step 4: Run the browser walkthrough and record it**
+- [x] **Step 4: Run the browser walkthrough and record it**
 
 Start Postgres/Redis, the API on `3002` against the seeded dev database, and Next on `3101`. As front desk, create an enquiry, complete a follow-up, convert it to a sale, check in and out, and create an appointment. As owner/manager, create a batch and session, book two members, mark one attended, set a target, mark staff attendance, approve leave, create a program, enroll a member, and read program attendance. As trainer, record class and session feedback and confirm the Staff and Enquiries groups are hidden. Record exact steps and results in the evidence document.
 
-- [ ] **Step 5: Write the evidence document**
+- [x] **Step 5: Write the evidence document**
 
 `docs/superpowers/plans/2026-11-09-phase-2-evidence.md` must contain:
 - Branch and latest commit.
@@ -1469,7 +1469,7 @@ Start Postgres/Redis, the API on `3002` against the seeded dev database, and Nex
 - The browser walkthrough result and any UI issues.
 - Remaining Phase 0 blockers and the explicit note that Phase 1/2 screens are not exposed to staff until they close.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/test/phase2-exit.e2e-spec.ts docs/superpowers/plans/2026-11-09-phase-2-evidence.md docs/superpowers/plans/2026-11-09-phase-2-front-desk.md
