@@ -793,3 +793,88 @@ export interface BatchAttendanceResponse {
   from: string;
   to: string;
 }
+
+export interface ProgramRow {
+  id: number;
+  branch_id: number;
+  name: string;
+  description: string | null;
+  schedule: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  capacity: number;
+  trainer_id: number | null;
+  price_paise: number;
+  active: boolean;
+  created_at: string;
+  trainer_name: string | null;
+  enrolled: number;
+}
+
+export interface ProgramsResponse {
+  rows: ProgramRow[];
+}
+
+export interface ProgramResponse {
+  program: ProgramRow;
+}
+
+export interface ProgramMemberRow extends Member {
+  joined_at: string;
+  visits: number;
+}
+
+export interface ProgramMembersResponse {
+  program: ProgramRow;
+  members: ProgramMemberRow[];
+  available: Member[];
+}
+
+export interface ProgramAttendanceResponse {
+  programs: ProgramRow[];
+  program: ProgramRow | null;
+  members: ProgramMemberRow[];
+  from: string;
+  to: string;
+}
+
+export interface ClassFeedbackRow {
+  id: number;
+  session_id: number | null;
+  client_id: number | null;
+  rating: number;
+  comments: string | null;
+  created_at: string;
+  client_code: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  session_date: string | null;
+  batch_name: string | null;
+}
+
+export interface ClassFeedbackResponse {
+  rows: ClassFeedbackRow[];
+  from: string;
+  to: string;
+}
+
+export interface SessionFeedbackRow {
+  id: number;
+  subscription_id: number | null;
+  trainer_id: number | null;
+  client_id: number | null;
+  rating: number;
+  comments: string | null;
+  status: string;
+  created_at: string;
+  client_code: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  trainer_name: string | null;
+}
+
+export interface SessionFeedbackResponse {
+  rows: SessionFeedbackRow[];
+  from: string;
+  to: string;
+}
