@@ -393,6 +393,7 @@ export async function seedReportFixtures(
       stage: "tapped",
       status: "converted",
       sourcePromo: "Facebook",
+      sourceEnquiry: "Facebook",
       expectedValuePaise: 50000,
       createdAt: at("2026-10-01")
     }
@@ -407,6 +408,7 @@ export async function seedReportFixtures(
       stage: "untapped",
       status: "open",
       sourcePromo: "Google",
+      sourceEnquiry: "Google",
       expectedValuePaise: 30000,
       createdAt: at("2026-10-02")
     }

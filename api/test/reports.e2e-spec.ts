@@ -35,6 +35,29 @@ const SLUGS = [
   "recurring-subs-register"
 ];
 
+const ANALYSIS_SLUGS = [
+  "gym-traffic",
+  "gym-members-report",
+  "gym-enquiry-report",
+  "gym-collection-analysis",
+  "gym-subscription-analysis",
+  "followup-analysis",
+  "conversion-analysis",
+  "enquiry-analysis",
+  "staff-conversion-analysis",
+  "gym-expense-analysis",
+  "profit-loss-analysis",
+  "payments-graph",
+  "sales-leaderboard",
+  "daily-collection-analysis",
+  "pt-analysis",
+  "tr-sales-leaderboard",
+  "revenue-forecast",
+  "measurement_list",
+  "lead-source-analysis",
+  "multi-branch-analysis"
+];
+
 describe("reports contract", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let app: INestApplication;
@@ -93,17 +116,21 @@ describe("reports contract", () => {
     ({ agent: ownerBAgent } = await loginAgent(app, "owner-b@example.com"));
   });
 
-  it("lists the twenty-three registers and no analyses", async () => {
+  it("lists the twenty-three registers and twenty analyses", async () => {
     const res = await managerAgent.get("/api/v1/reports").expect(200);
 
     expect(res.body.registers.map((item: { slug: string }) => item.slug)).toEqual(SLUGS);
-    expect(res.body.analysis).toEqual([]);
+    expect(res.body.analysis.map((item: { slug: string }) => item.slug)).toEqual(ANALYSIS_SLUGS);
     const allSlugs = [...res.body.registers, ...res.body.analysis].map(
       (item: { slug: string }) => item.slug
     );
+    expect(allSlugs).toHaveLength(43);
     expect(new Set(allSlugs).size).toBe(allSlugs.length);
     for (const item of res.body.registers) {
       expect(item.searchable).toBe(true);
+    }
+    for (const item of res.body.analysis) {
+      expect(item.searchable).toBe(false);
     }
   });
 
