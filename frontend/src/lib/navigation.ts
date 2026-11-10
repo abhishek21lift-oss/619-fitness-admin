@@ -19,7 +19,7 @@ export type NavGroup = {
 };
 
 export const navigation: NavGroup[] = [
-  { label: "Dashboard", icon: LayoutDashboard, items: [{ label: "Dashboard", href: "/dashboard", phase: "1" }] },
+  { label: "Dashboard", icon: LayoutDashboard, items: [{ label: "Dashboard", href: "/dashboard", phase: "1", permission: "billing:read" }] },
   { label: "Members", icon: Users, items: [
     { label: "Members", href: "/members", phase: "1" },
     { label: "Birthdays", href: "/members/birthdays", phase: "1" }
