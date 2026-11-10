@@ -26,7 +26,13 @@ export const GRANTABLE_PERMISSIONS = [
   "trainer-content:read",
   "trainer-content:write",
   "feedback:read",
-  "feedback:write"
+  "feedback:write",
+  "notifications:read",
+  "notifications:write",
+  "facility:read",
+  "facility:write",
+  "app-content:read",
+  "app-content:write"
 ] as const;
 
 export const STAFF_ROLES = ["manager", "front_desk", "trainer"] as const;
