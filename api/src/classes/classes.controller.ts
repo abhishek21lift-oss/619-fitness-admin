@@ -18,14 +18,20 @@ import { RequirePermission } from "../auth/require-permission.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
+  batchAttendanceQuerySchema,
   batchMembersSchema,
+  bookSchema,
+  bookingStatusSchema,
   createBatchSchema,
   createSessionSchema,
   listBatchesQuerySchema,
   listSessionsQuerySchema,
   sessionStatusSchema,
   updateBatchSchema,
+  type BatchAttendanceQuery,
   type BatchMembersInput,
+  type BookInput,
+  type BookingStatusInput,
   type CreateBatchInput,
   type CreateSessionInput,
   type ListBatchesQuery,
@@ -57,6 +63,15 @@ export class BatchesController {
     @Body(new ZodValidationPipe(createBatchSchema)) body: CreateBatchInput
   ) {
     return this.classes.createBatch(req.user!, body);
+  }
+
+  @Get("attendance")
+  @RequirePermission("classes:read")
+  attendance(
+    @Req() req: SessionRequest,
+    @Query(new ZodValidationPipe(batchAttendanceQuerySchema)) query: BatchAttendanceQuery
+  ) {
+    return this.classes.batchAttendance(req.user!, query);
   }
 
   @Get(":id")
@@ -151,5 +166,39 @@ export class ClassSessionsController {
     @Body(new ZodValidationPipe(sessionStatusSchema)) body: SessionStatusInput
   ) {
     return this.classes.setSessionStatus(req.user!, id, body);
+  }
+
+  @Post(":id/bookings")
+  @RequirePermission("classes:write")
+  @UseGuards(CsrfGuard)
+  book(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(bookSchema)) body: BookInput
+  ) {
+    return this.classes.book(req.user!, id, body);
+  }
+}
+
+@Controller("bookings")
+@UseGuards(SessionGuard, PermissionGuard)
+export class BookingsController {
+  constructor(private readonly classes: ClassesService) {}
+
+  @Get("waiting")
+  @RequirePermission("classes:read")
+  waiting(@Req() req: SessionRequest) {
+    return this.classes.waitingList(req.user!);
+  }
+
+  @Post(":id/status")
+  @RequirePermission("classes:write")
+  @UseGuards(CsrfGuard)
+  status(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(bookingStatusSchema)) body: BookingStatusInput
+  ) {
+    return this.classes.setBookingStatus(req.user!, id, body);
   }
 }

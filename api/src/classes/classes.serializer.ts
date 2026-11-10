@@ -19,15 +19,26 @@ export const sessionInclude = {
   bookings: { select: { status: true } }
 } satisfies Prisma.ClassSessionInclude;
 
+export const bookingInclude = {
+  client: {
+    select: { code: true, firstName: true, lastName: true, phone: true, status: true }
+  },
+  session: {
+    select: {
+      date: true,
+      startTime: true,
+      endTime: true,
+      batchId: true,
+      batch: { select: { name: true } }
+    }
+  }
+} satisfies Prisma.ClassBookingInclude;
+
 export const sessionDetailInclude = {
   batch: { select: { name: true, capacity: true } },
   trainer: { select: { name: true } },
   bookings: {
-    include: {
-      client: {
-        select: { code: true, firstName: true, lastName: true, phone: true, status: true }
-      }
-    },
+    include: bookingInclude,
     orderBy: [{ status: "asc" as const }, { client: { firstName: "asc" as const } }]
   }
 } satisfies Prisma.ClassSessionInclude;
@@ -41,6 +52,9 @@ export type ClassSessionWithRelations = Prisma.ClassSessionGetPayload<{
 }>;
 export type ClassSessionDetail = Prisma.ClassSessionGetPayload<{
   include: typeof sessionDetailInclude;
+}>;
+export type BookingWithRelations = Prisma.ClassBookingGetPayload<{
+  include: typeof bookingInclude;
 }>;
 
 export function serializeBatch(row: BatchWithRelations) {
@@ -106,9 +120,7 @@ export function serializeSession(row: ClassSessionWithRelations) {
   };
 }
 
-export function serializeBooking(
-  row: ClassSessionDetail["bookings"][number]
-) {
+export function serializeBooking(row: BookingWithRelations) {
   return {
     id: row.id,
     session_id: row.sessionId,
@@ -119,6 +131,10 @@ export function serializeBooking(
     first_name: row.client.firstName,
     last_name: row.client.lastName,
     phone: row.client.phone,
-    client_status: row.client.status
+    client_status: row.client.status,
+    date: isoDate(row.session.date),
+    start_time: row.session.startTime,
+    end_time: row.session.endTime,
+    batch_name: row.session.batch.name
   };
 }

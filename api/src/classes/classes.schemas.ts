@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 export const SESSION_STATUSES = ["scheduled", "cancelled", "deleted", "completed"] as const;
+export const BOOKING_STATUSES = [
+  "booked",
+  "attended",
+  "no_show",
+  "cancelled",
+  "waiting"
+] as const;
 
 const id = z.number().int().positive();
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -118,6 +125,23 @@ export const sessionStatusSchema = z
   })
   .strict();
 
+export const bookSchema = z
+  .object({
+    clientId: id
+  })
+  .strict();
+
+export const bookingStatusSchema = z
+  .object({
+    status: z.enum(BOOKING_STATUSES)
+  })
+  .strict();
+
+export const batchAttendanceQuerySchema = z.object({
+  from: dateString.optional(),
+  to: dateString.optional()
+});
+
 export type CreateBatchInput = z.infer<typeof createBatchSchema>;
 export type UpdateBatchInput = z.infer<typeof updateBatchSchema>;
 export type ListBatchesQuery = z.infer<typeof listBatchesQuerySchema>;
@@ -125,3 +149,7 @@ export type BatchMembersInput = z.infer<typeof batchMembersSchema>;
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 export type ListSessionsQuery = z.infer<typeof listSessionsQuerySchema>;
 export type SessionStatusInput = z.infer<typeof sessionStatusSchema>;
+export type BookInput = z.infer<typeof bookSchema>;
+export type BookingStatusInput = z.infer<typeof bookingStatusSchema>;
+export type BatchAttendanceQuery = z.infer<typeof batchAttendanceQuerySchema>;
+export type BookingStatus = BookingStatusInput["status"];

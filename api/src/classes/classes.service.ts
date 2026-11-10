@@ -1,14 +1,26 @@
 import { Injectable } from "@nestjs/common";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import type { SessionUser } from "../auth/auth.types.js";
+import { AttendanceService } from "../attendance/attendance.service.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { addDays, dateOnly, isoDate, todayISO } from "../common/dates.js";
+import {
+  addDays,
+  dateOnly,
+  isoDate,
+  kolkataDayEnd,
+  kolkataDayStart,
+  todayISO
+} from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { clientBaseInclude, serializeClient } from "../members/members.serializer.js";
 import {
+  type BatchAttendanceQuery,
   type BatchMembersInput,
+  type BookInput,
+  type BookingStatus,
+  type BookingStatusInput,
   type CreateBatchInput,
   type CreateSessionInput,
   type ListBatchesQuery,
@@ -19,6 +31,7 @@ import {
 import {
   batchInclude,
   batchMemberInclude,
+  bookingInclude,
   serializeBatch,
   serializeBatchMember,
   serializeBooking,
@@ -40,7 +53,10 @@ function invalid(fields: Record<string, string>): ApiError {
 
 @Injectable()
 export class ClassesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly attendance: AttendanceService
+  ) {}
 
   private branchId(user: SessionUser): number {
     return resolveBranchId(user);
@@ -414,5 +430,166 @@ export class ClassesService {
     });
 
     return { session: serializeSession(updated) };
+  }
+
+  async book(user: SessionUser, sessionId: number, input: BookInput) {
+    const branchId = this.branchId(user);
+
+    return this.prisma.$transaction(async (tx) => {
+      const session = await tx.classSession.findFirst({
+        where: { id: sessionId, batch: { branchId } },
+        select: { id: true, capacity: true, status: true }
+      });
+      if (!session) throw new ApiError(404, "NOT_FOUND", "Class session not found.");
+      if (session.status === "cancelled" || session.status === "deleted") {
+        throw new ApiError(400, "SESSION_NOT_AVAILABLE", "This class is not available for booking.");
+      }
+
+      const client = await tx.client.findFirst({
+        where: { id: input.clientId, branchId, status: { not: "deleted" } },
+        select: { id: true }
+      });
+      if (!client) throw new ApiError(404, "NOT_FOUND", "Member not found.");
+
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`class-session:${sessionId}`}))::text AS lock`;
+
+      const existing = await tx.classBooking.findUnique({
+        where: { sessionId_clientId: { sessionId, clientId: input.clientId } }
+      });
+      if (existing && (existing.status === "booked" || existing.status === "attended")) {
+        const row = await tx.classBooking.findUniqueOrThrow({
+          where: { id: existing.id },
+          include: bookingInclude
+        });
+        return { booking: serializeBooking(row) };
+      }
+
+      const seated = await tx.classBooking.count({
+        where: { sessionId, status: { in: ["booked", "attended"] } }
+      });
+      const status: BookingStatus =
+        session.capacity === 0 || seated < session.capacity ? "booked" : "waiting";
+
+      const saved = existing
+        ? await tx.classBooking.update({
+            where: { id: existing.id },
+            data: { status },
+            include: bookingInclude
+          })
+        : await tx.classBooking.create({
+            data: { sessionId, clientId: input.clientId, status },
+            include: bookingInclude
+          });
+
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "class_booking.create",
+        entity: "class_booking",
+        entityId: saved.id,
+        details: { sessionId, clientId: input.clientId, status }
+      });
+
+      return { booking: serializeBooking(saved) };
+    });
+  }
+
+  async setBookingStatus(user: SessionUser, bookingId: number, input: BookingStatusInput) {
+    const branchId = this.branchId(user);
+
+    // shortcut: waitlist auto-promotion is manual, promote in Phase 3 when notifications exist
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.classBooking.findFirst({
+        where: { id: bookingId, session: { batch: { branchId } } },
+        include: { session: { select: { batchId: true } } }
+      });
+      if (!existing) throw new ApiError(404, "NOT_FOUND", "Booking not found.");
+
+      const row = await tx.classBooking.update({
+        where: { id: existing.id },
+        data: { status: input.status },
+        include: bookingInclude
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "class_booking.status",
+        entity: "class_booking",
+        entityId: row.id,
+        details: { sessionId: row.sessionId, status: input.status }
+      });
+      return row;
+    });
+
+    if (input.status === "attended") {
+      try {
+        await this.attendance.checkIn(user, {
+          clientId: updated.clientId,
+          batchId: updated.session.batchId,
+          source: "class"
+        });
+      } catch {
+        // Best-effort: a missing plan or an open visit must not fail the register.
+      }
+    }
+
+    return { booking: serializeBooking(updated) };
+  }
+
+  async waitingList(user: SessionUser) {
+    const rows = await this.prisma.classBooking.findMany({
+      where: { status: "waiting", session: { batch: { branchId: this.branchId(user) } } },
+      include: bookingInclude,
+      orderBy: [
+        { session: { date: "asc" } },
+        { session: { startTime: "asc" } },
+        { id: "asc" }
+      ]
+    });
+    return { rows: rows.map(serializeBooking) };
+  }
+
+  async batchAttendance(user: SessionUser, query: BatchAttendanceQuery) {
+    const branchId = this.branchId(user);
+    const from = query.from ?? addDays(todayISO(), -29);
+    const to = query.to ?? todayISO();
+    if (from > to) throw invalid({ to: "To date must be on or after the from date" });
+
+    const [batches, visits] = await Promise.all([
+      this.prisma.batch.findMany({
+        where: { branchId },
+        include: { _count: { select: { members: true } } },
+        orderBy: { name: "asc" }
+      }),
+      this.prisma.attendance.findMany({
+        where: {
+          branchId,
+          batchId: { not: null },
+          checkinAt: { gte: kolkataDayStart(from), lte: kolkataDayEnd(to) }
+        },
+        select: { batchId: true, clientId: true }
+      })
+    ]);
+
+    const stats = new Map<number, { checkins: number; clients: Set<number> }>();
+    for (const visit of visits) {
+      if (!visit.batchId) continue;
+      const entry = stats.get(visit.batchId) ?? { checkins: 0, clients: new Set<number>() };
+      entry.checkins += 1;
+      entry.clients.add(visit.clientId);
+      stats.set(visit.batchId, entry);
+    }
+
+    const rows = batches
+      .map((batch) => ({
+        batch_id: batch.id,
+        name: batch.name,
+        members: batch._count.members,
+        checkins: stats.get(batch.id)?.checkins ?? 0,
+        unique_visitors: stats.get(batch.id)?.clients.size ?? 0
+      }))
+      .sort((a, b) => b.checkins - a.checkins || a.name.localeCompare(b.name));
+
+    return { rows, from, to };
   }
 }

@@ -6,6 +6,7 @@ import { AttendanceService } from "./attendance.service.js";
 @Module({
   imports: [AuthModule],
   controllers: [AttendanceController],
-  providers: [AttendanceService]
+  providers: [AttendanceService],
+  exports: [AttendanceService]
 })
 export class AttendanceModule {}
