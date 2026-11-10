@@ -753,3 +753,43 @@ export interface ClassSessionsResponse {
   from: string;
   to: string;
 }
+
+export interface BookingRow {
+  id: number;
+  session_id: number;
+  client_id: number;
+  status: string;
+  booked_at: string;
+  client_code: string;
+  first_name: string;
+  last_name: string | null;
+  phone: string;
+  client_status: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  batch_name: string;
+}
+
+export interface SessionBookingsResponse {
+  session: ClassSessionRow;
+  bookings: BookingRow[];
+}
+
+export interface WaitingListResponse {
+  rows: BookingRow[];
+}
+
+export interface BatchAttendanceRow {
+  batch_id: number;
+  name: string;
+  members: number;
+  checkins: number;
+  unique_visitors: number;
+}
+
+export interface BatchAttendanceResponse {
+  rows: BatchAttendanceRow[];
+  from: string;
+  to: string;
+}

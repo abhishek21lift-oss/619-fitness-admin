@@ -40,7 +40,11 @@ export const navigation: NavGroup[] = [
   ] },
   { label: "Classes", icon: CalendarDays, items: [
     { label: "Batches", href: "/classes", phase: "2", permission: "classes:read" },
-    { label: "Calendar", href: "/classes/calendar", phase: "2", permission: "classes:read" }
+    { label: "Calendar", href: "/classes/calendar", phase: "2", permission: "classes:read" },
+    { label: "Bookings", href: "/classes/bookings", phase: "2", permission: "classes:read" },
+    { label: "Waiting list", href: "/classes/waiting", phase: "2", permission: "classes:read" },
+    { label: "Registers", href: "/classes/registers", phase: "2", permission: "classes:read" },
+    { label: "Batch attendance", href: "/classes/attendance", phase: "2", permission: "classes:read" }
   ] },
   { label: "Appointments", icon: Clock, items: [{ label: "Appointments", href: "/appointments", phase: "2", permission: "appointments:read" }] },
   { label: "Staff", icon: UserCog, items: [
