@@ -84,7 +84,7 @@ export const navigation: NavGroup[] = [
     { label: "Messaging", href: "/messaging", phase: "3c" },
     { label: "SMS recharges", href: "/messaging/sms-recharges", phase: "3c" }
   ] },
-  { label: "Reports", icon: BarChart3, items: [{ label: "Reports", href: "/reports", phase: "3" }] },
+  { label: "Reports", icon: BarChart3, items: [{ label: "Reports", href: "/reports", phase: "3", permission: "reports:read" }] },
   { label: "Settings", icon: Settings, items: [{ label: "Settings", href: "/settings", phase: "3" }] },
   { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] },
   { label: "AI", icon: Sparkles, items: [{ label: "AI assistant", href: "/ai", phase: "4" }] }

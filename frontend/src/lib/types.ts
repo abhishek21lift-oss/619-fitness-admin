@@ -878,3 +878,49 @@ export interface SessionFeedbackResponse {
   from: string;
   to: string;
 }
+
+export type ReportColumnType =
+  | "text"
+  | "date"
+  | "datetime"
+  | "money"
+  | "number"
+  | "percent"
+  | "badge"
+  | "client";
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+  type?: ReportColumnType;
+}
+
+export interface ReportSummary {
+  label: string;
+  value: string | number;
+  type?: "money";
+}
+
+export interface ReportListItem {
+  slug: string;
+  title: string;
+  description: string;
+  searchable?: boolean;
+}
+
+export interface ReportsIndexResponse {
+  registers: ReportListItem[];
+  analysis: ReportListItem[];
+}
+
+export interface ReportResponse {
+  slug: string;
+  title: string;
+  description: string;
+  from: string;
+  to: string;
+  searchable: boolean;
+  columns: ReportColumn[];
+  rows: Record<string, unknown>[];
+  summary: ReportSummary[];
+}

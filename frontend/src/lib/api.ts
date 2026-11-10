@@ -79,3 +79,28 @@ export function apiUpload<T>(
     body: form
   }).then(parseJson<T>);
 }
+
+export async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
+  const response = await fetch(`/api/v1${path}`, { headers: { accept: "text/csv" } });
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    const error = (body as ErrorBody | null)?.error;
+    throw new ApiError(
+      response.status,
+      error?.code || "REQUEST_FAILED",
+      error?.message || "The request could not be completed.",
+      error?.fields
+    );
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackFilename;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
