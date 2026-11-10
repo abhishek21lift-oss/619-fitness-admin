@@ -732,6 +732,25 @@ describe("report registers", () => {
         { label: "Free enrolments", value: 0 }
       ]);
     });
+
+    it("shows the enrolled date on the Kolkata calendar day", async () => {
+      await ctx.prisma.programMember.create({
+        data: {
+          programId: fixtures.program.pr1.id,
+          clientId: fixtures.clients.c2.id,
+          joinedAt: new Date("2026-10-01T00:30:00+05:30")
+        }
+      });
+
+      const body = await report("course-my-orders", { from: "2026-10-01", to: "2026-10-01" });
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toMatchObject({
+        joined_at: "2026-10-01",
+        client: "Diya",
+        program_name: "Foundation"
+      });
+    });
   });
 
   describe("receipt register log", () => {

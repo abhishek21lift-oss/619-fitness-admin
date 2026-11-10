@@ -684,7 +684,8 @@ export const REGISTERS: ReportDefinition[] = [
     range: "all",
     searchable: true,
     build({ branchId, from, to, like }) {
-      return Prisma.sql`SELECT pm.id, pm.joined_at, p.name AS program_name, p.start_date, p.end_date, p.price_paise,
+      return Prisma.sql`SELECT pm.id, (pm.joined_at AT TIME ZONE 'Asia/Kolkata')::date AS joined_at,
+          p.name AS program_name, p.start_date, p.end_date, p.price_paise,
           c.id AS client_id, c.code AS client_code, c.first_name, c.last_name, c.phone,
           CASE WHEN p.price_paise=0 THEN 'free' ELSE 'not_collected' END AS fee_status
         FROM program_members pm JOIN programs p ON p.id=pm.program_id JOIN clients c ON c.id=pm.client_id
