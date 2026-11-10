@@ -13,9 +13,25 @@ const SLUGS = [
   "gym-collection-report",
   "sales-resgister",
   "cash-payment-register",
+  "pt-register",
+  "recorded_session",
+  "delete-pt-register",
+  "coupon-code-register",
+  "expiry-membership-resgister",
+  "expiry-membership-resgister-future",
   "balance-due-register",
   "gst-register",
   "write-off-register",
+  "deleted-subs-register",
+  "trial-subs-register",
+  "cancel-subs-register",
+  "transfer-subs-register",
+  "freeze-subs-register",
+  "upgrade-register",
+  "extend-subs-register",
+  "downgrade-subs-register",
+  "course-my-orders",
+  "updated-receipt-register",
   "recurring-subs-register"
 ];
 
@@ -77,7 +93,7 @@ describe("reports contract", () => {
     ({ agent: ownerBAgent } = await loginAgent(app, "owner-b@example.com"));
   });
 
-  it("lists the seven registers and no analyses", async () => {
+  it("lists the twenty-three registers and no analyses", async () => {
     const res = await managerAgent.get("/api/v1/reports").expect(200);
 
     expect(res.body.registers.map((item: { slug: string }) => item.slug)).toEqual(SLUGS);
@@ -130,6 +146,12 @@ describe("reports contract", () => {
     const all = await managerAgent.get("/api/v1/reports/balance-due-register").expect(200);
     expect(all.body.from).toBe(addDays(today, -730));
     expect(all.body.to).toBe(addDays(today, 180));
+
+    const future = await managerAgent
+      .get("/api/v1/reports/expiry-membership-resgister-future")
+      .expect(200);
+    expect(future.body.from).toBe(today);
+    expect(future.body.to).toBe(addDays(today, 30));
 
     const fromOnly = await managerAgent
       .get("/api/v1/reports/gym-collection-report")

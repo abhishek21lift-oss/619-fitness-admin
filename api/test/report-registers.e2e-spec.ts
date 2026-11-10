@@ -13,7 +13,7 @@ type ReportBody = { rows: Array<Record<string, unknown>>; summary: Summary[] };
 const OCTOBER = { from: "2026-10-01", to: "2026-10-31" };
 const YEAR_END = { from: "2026-10-01", to: "2026-12-31" };
 
-describe("money registers", () => {
+describe("report registers", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let app: INestApplication;
   let fixtures: Awaited<ReturnType<typeof seedReportFixtures>>;
@@ -320,6 +320,487 @@ describe("money registers", () => {
         { label: "Collected", value: 350000, type: "money" },
         { label: "Balance", value: 50000, type: "money" }
       ]);
+    });
+  });
+
+  describe("session register", () => {
+    it("returns every session feedback with trainer and rating summary", async () => {
+      const body = await report("pt-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(3);
+      expect(body.rows.map((row) => row.client)).toEqual(["Aarav", "Diya", "Aarav"]);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        trainer_name: "Trainer One",
+        rating: 3,
+        comments: null,
+        status: "deleted",
+        created_at: "2026-10-10T04:30:00.000Z"
+      });
+      expect(body.rows[1]).toMatchObject({
+        client: "Diya",
+        trainer_name: "Trainer Two",
+        rating: 5,
+        status: "closed"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Sessions", value: 3 },
+        { label: "Average rating", value: "4.0" },
+        { label: "Open requests", value: 1 }
+      ]);
+    });
+  });
+
+  describe("recorded session register", () => {
+    it("returns only closed sessions", async () => {
+      const body = await report("recorded_session", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Diya",
+        trainer_name: "Trainer Two",
+        rating: 5,
+        comments: null,
+        created_at: "2026-10-09T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Recorded sessions", value: 1 },
+        { label: "Average rating", value: "5.0" }
+      ]);
+    });
+  });
+
+  describe("deleted session register", () => {
+    it("returns only deleted sessions", async () => {
+      const body = await report("delete-pt-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        trainer_name: "Trainer One",
+        rating: 3,
+        comments: null,
+        created_at: "2026-10-10T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([{ label: "Deleted sessions", value: 1 }]);
+    });
+  });
+
+  describe("coupon code register", () => {
+    it("returns coupons with redemption and active totals", async () => {
+      const body = await report("coupon-code-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        code: "SAVE10",
+        name: "Save 10",
+        type: "percent",
+        value: 10,
+        valid_from: "2026-10-01",
+        valid_to: "2026-12-31",
+        used_count: 3,
+        usage_limit: 100,
+        active: "active"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Coupons", value: 1 },
+        { label: "Redemptions", value: 3 },
+        { label: "Active", value: 1 }
+      ]);
+    });
+
+    it("filters on the Kolkata calendar day and escapes search wildcards", async () => {
+      const branchId = fixtures.clients.c1.branchId;
+      await ctx.prisma.coupon.create({
+        data: {
+          branchId,
+          code: "IST-OCT",
+          createdAt: new Date("2026-10-01T00:30:00+05:30")
+        }
+      });
+      await ctx.prisma.coupon.create({
+        data: {
+          branchId,
+          code: "IST-SEP",
+          createdAt: new Date("2026-09-30T23:30:00+05:30")
+        }
+      });
+
+      const boundary = await report("coupon-code-register", {
+        from: "2026-10-01",
+        to: "2026-10-01"
+      });
+      expect(boundary.rows).toHaveLength(1);
+      expect(boundary.rows[0].code).toBe("IST-OCT");
+
+      const wildcard = await report("coupon-code-register", OCTOBER, "%");
+      expect(wildcard.rows).toHaveLength(0);
+
+      const searched = await report("coupon-code-register", OCTOBER, "SAVE");
+      expect(searched.rows).toHaveLength(1);
+      expect(searched.rows[0].code).toBe("SAVE10");
+    });
+  });
+
+  describe("expired membership register", () => {
+    it("returns memberships ending in the range, excluding cancelled or deleted", async () => {
+      const body = await report("expiry-membership-resgister", {
+        from: "2026-09-01",
+        to: "2026-10-31"
+      });
+
+      expect(body.rows.map((row) => row.client)).toEqual(["Aarav", "Diya", "Kabir"]);
+      expect(body.rows[0]).toMatchObject({
+        client: "Aarav",
+        plan_name: "Trial",
+        start_date: "2026-10-15",
+        end_date: "2026-10-24",
+        total_amount_paise: 0,
+        paid_paise: 0,
+        status: "active",
+        payment_status: "paid"
+      });
+      expect(body.rows[1]).toMatchObject({
+        client: "Diya",
+        plan_name: "Premium",
+        end_date: "2026-10-20",
+        total_amount_paise: 200000,
+        paid_paise: 200000,
+        status: "expired",
+        payment_status: "paid"
+      });
+      expect(body.rows[2]).toMatchObject({
+        client: "Kabir",
+        plan_name: "Standard",
+        end_date: "2026-09-30",
+        total_amount_paise: 100000,
+        paid_paise: 0,
+        status: "expired",
+        payment_status: "pending"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Expired memberships", value: 3 },
+        { label: "Sale value", value: 300000, type: "money" },
+        { label: "Outstanding", value: 100000, type: "money" }
+      ]);
+    });
+  });
+
+  describe("expired session register", () => {
+    it("returns memberships ending in the range with remaining sessions", async () => {
+      const body = await report("expiry-membership-resgister-future", OCTOBER);
+
+      expect(body.rows.map((row) => row.client)).toEqual(["Diya", "Aarav"]);
+      expect(body.rows[0]).toEqual({
+        client: "Diya",
+        plan_name: "Premium",
+        start_date: "2026-10-05",
+        end_date: "2026-10-20",
+        sessions_used: 8,
+        sessions_total: 8,
+        total_amount_paise: 200000,
+        status: "expired"
+      });
+      expect(body.rows[1]).toEqual({
+        client: "Aarav",
+        plan_name: "Trial",
+        start_date: "2026-10-15",
+        end_date: "2026-10-24",
+        sessions_used: 1,
+        sessions_total: 4,
+        total_amount_paise: 0,
+        status: "active"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Expiring soon", value: 2 },
+        { label: "Remaining sessions", value: 3 }
+      ]);
+    });
+  });
+
+  describe("deleted subscription register", () => {
+    it("returns deleted subscriptions and their value", async () => {
+      const body = await report("deleted-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        code: fixtures.subscriptions.s4.code,
+        client: "Rohan",
+        plan_name: "Standard",
+        start_date: "2026-10-10",
+        end_date: "2026-11-09",
+        total_amount_paise: 100000,
+        status: "deleted",
+        client_status: "deleted"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Deleted subscriptions", value: 1 },
+        { label: "Value", value: 100000, type: "money" }
+      ]);
+    });
+  });
+
+  describe("trial register", () => {
+    it("returns free-trial subscriptions", async () => {
+      const body = await report("trial-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Trial",
+        start_date: "2026-10-15",
+        end_date: "2026-10-24",
+        total_amount_paise: 0,
+        status: "active",
+        payment_status: "paid"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Trials", value: 1 },
+        { label: "Active trials", value: 1 },
+        { label: "Converted / other", value: 0 }
+      ]);
+    });
+  });
+
+  describe("cancel subscription register", () => {
+    it("returns cancellations with amount and fee", async () => {
+      const body = await report("cancel-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        amount_paise: 1000,
+        fee_paise: 100,
+        reason: "Relocation",
+        created_at: "2026-10-11T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 1000, type: "money" },
+        { label: "Fees", value: 100, type: "money" }
+      ]);
+    });
+  });
+
+  describe("transfer register", () => {
+    it("returns transfers with the receiving member", async () => {
+      const body = await report("transfer-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        to_client: "Isha",
+        amount_paise: 0,
+        fee_paise: 500,
+        reason: "Shift",
+        created_at: "2026-10-12T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 0, type: "money" },
+        { label: "Fees", value: 500, type: "money" }
+      ]);
+    });
+  });
+
+  describe("freeze register", () => {
+    it("returns freezes with the frozen period", async () => {
+      const body = await report("freeze-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        from_date: "2026-10-13",
+        to_date: "2026-10-20",
+        days: 7,
+        amount_paise: 0,
+        fee_paise: 200,
+        reason: null,
+        created_at: "2026-10-13T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 0, type: "money" },
+        { label: "Fees", value: 200, type: "money" }
+      ]);
+    });
+  });
+
+  describe("upgrade register", () => {
+    it("returns upgrades with the new plan and amount", async () => {
+      const body = await report("upgrade-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        new_plan_name: "Premium",
+        amount_paise: 50000,
+        fee_paise: 0,
+        reason: null,
+        created_at: "2026-10-14T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 50000, type: "money" },
+        { label: "Fees", value: 0, type: "money" }
+      ]);
+    });
+  });
+
+  describe("extension register", () => {
+    it("returns extensions with added days and amount", async () => {
+      const body = await report("extend-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        from_date: "2026-10-20",
+        to_date: "2026-10-27",
+        days: 7,
+        amount_paise: 20000,
+        fee_paise: 100,
+        reason: null,
+        created_at: "2026-10-15T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 20000, type: "money" },
+        { label: "Fees", value: 100, type: "money" }
+      ]);
+    });
+  });
+
+  describe("downgrade register", () => {
+    it("returns downgrades with the new plan and amount", async () => {
+      const body = await report("downgrade-subs-register", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        client: "Aarav",
+        plan_name: "Standard",
+        new_plan_name: "Standard",
+        amount_paise: 0,
+        fee_paise: 0,
+        reason: null,
+        created_at: "2026-10-16T04:30:00.000Z"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Records", value: 1 },
+        { label: "Amount", value: 0, type: "money" },
+        { label: "Fees", value: 0, type: "money" }
+      ]);
+    });
+  });
+
+  describe("course orders register", () => {
+    it("returns program enrolments with the program price", async () => {
+      const body = await report("course-my-orders", OCTOBER);
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0]).toEqual({
+        joined_at: "2026-10-02",
+        client: "Aarav",
+        program_name: "Foundation",
+        start_date: "2026-10-01",
+        end_date: "2026-10-31",
+        price_paise: 150000,
+        fee_status: "not_collected"
+      });
+
+      expect(body.summary).toEqual([
+        { label: "Course orders", value: 1 },
+        { label: "Recorded value", value: 150000, type: "money" },
+        { label: "Free enrolments", value: 0 }
+      ]);
+    });
+  });
+
+  describe("receipt register log", () => {
+    it("ranges and orders by the creation time, not the receipt date", async () => {
+      const body = await report("updated-receipt-register", OCTOBER);
+
+      expect(body.rows.map((row) => row.receipt_no)).toEqual([
+        fixtures.payments.p5.receiptNo,
+        fixtures.payments.p3.receiptNo,
+        fixtures.payments.p2.receiptNo,
+        fixtures.payments.p1.receiptNo
+      ]);
+      expect(body.rows[0]).toMatchObject({
+        invoice_no: fixtures.payments.p5.invoiceNo,
+        paid_at: "2026-10-10",
+        created_at: "2026-10-10T04:30:00.000Z",
+        client: "Rohan",
+        plan_name: "Standard",
+        mode: "UPI",
+        total_paise: 100000,
+        amount_paise: 100000,
+        status: "paid"
+      });
+      expect(body.rows.some((row) => row.receipt_no === fixtures.payments.p4.receiptNo)).toBe(
+        false
+      );
+
+      expect(body.summary).toEqual([
+        { label: "Receipts", value: 4 },
+        { label: "Paid total", value: 340000, type: "money" }
+      ]);
+    });
+
+    it("filters on the Kolkata calendar day", async () => {
+      const branchId = fixtures.clients.c1.branchId;
+      await ctx.prisma.payment.create({
+        data: {
+          branchId,
+          receiptNo: "IST-OCT",
+          clientId: fixtures.clients.c1.id,
+          amountPaise: 1000,
+          totalPaise: 1000,
+          mode: "UPI",
+          status: "paid",
+          paidAt: new Date("2026-10-01T00:00:00.000Z"),
+          createdAt: new Date("2026-10-01T00:30:00+05:30")
+        }
+      });
+      await ctx.prisma.payment.create({
+        data: {
+          branchId,
+          receiptNo: "IST-SEP",
+          clientId: fixtures.clients.c1.id,
+          amountPaise: 1000,
+          totalPaise: 1000,
+          mode: "UPI",
+          status: "paid",
+          paidAt: new Date("2026-09-30T00:00:00.000Z"),
+          createdAt: new Date("2026-09-30T23:30:00+05:30")
+        }
+      });
+
+      const body = await report("updated-receipt-register", {
+        from: "2026-10-01",
+        to: "2026-10-01"
+      });
+
+      expect(body.rows).toHaveLength(1);
+      expect(body.rows[0].receipt_no).toBe("IST-OCT");
     });
   });
 });
