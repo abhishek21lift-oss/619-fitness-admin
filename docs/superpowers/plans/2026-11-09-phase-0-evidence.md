@@ -103,7 +103,7 @@ The automated migration test also passes: 2/2, including explicit-id preservatio
 
 Login against the imported Postgres data passed: API on port 3003 pointing at `ydl_rehearsal_a`, anonymous `/auth/me` issued a CSRF token, and `admin@ydl.local` / `admin123` returned `200` as owner. The scrypt hash was upgraded to Argon2id on login, proving the imported staff hashes work.
 
-This is a local Postgres login. Login against a deployed staging instance is still blocked because deployment and DNS access have not been supplied; do not describe the local run as staging.
+This is a local Postgres login. Login against a deployed staging instance was not performed; it is deferred and waived for the greenfield launch. Do not describe the local run as staging.
 
 ## Open data issues
 
@@ -111,19 +111,21 @@ This is a local Postgres login. Login against a deployed staging instance is sti
 - Legacy `clients.status` is a stale cache. The importer changed 28 clients to `inactive` as of the snapshot date because they had no current active subscription; every change is in the report for staff review.
 - Historical receipt and invoice duplicates are none in this snapshot, but the report must still be reviewed on the confirmed production copy rather than renumbering automatically.
 - Legacy uploads contain no referenced files in this snapshot. A production uploads directory must be supplied to exercise file migration on real files.
-- Deployed staging login, production snapshot sign-off, and staff sign-off of the permission mappings remain external exit items.
+- Deployed staging login, production snapshot sign-off, and staff sign-off of the permission mappings were external exit items. On 2026-11-11 the owner approved the mapping logic and signed the greenfield waiver; the production snapshot and deployed staging items are waived/deferred, not passed.
 
 ## Phase 0 status
 
+**Final status 2026-11-11: closed for greenfield launch under the owner waiver.** No production data was migrated; deployed staging was deferred. See `docs/runbooks/phase-0-signoff.md`.
+
 Implementation is complete: Tasks 1–11 are done, including the importer, report writer, and the two-run rehearsal. All automated checks pass.
 
-Phase 0 is **not closed for production cutover** until these external items are confirmed:
+Before the waiver, the production cutover was gated on:
 
-- The local snapshot is confirmed as the production snapshot, or a fresher production copy replaces it.
-- Login against deployed staging Postgres passes.
-- Staff sign off the permission mappings and the 28 client status changes.
+- The local snapshot being confirmed as the production snapshot, or a fresher production copy replacing it.
+- Login against deployed staging Postgres passing.
+- Staff signing off the permission mappings and the 28 client status changes.
 
-Do not expose Phase 1 screens to staff until the external items close. Phase 1 code work against seed or rehearsal data may begin.
+Those production items were waived, not passed. Phase 1–3 screens may now be exposed to staff for a fresh-data launch.
 
 ## Blocker review 2026-11-11
 
@@ -132,4 +134,5 @@ Do not expose Phase 1 screens to staff until the external items close. Phase 1 c
 - The migration report now includes client code/name in status changes and email/role in permission mappings, so staff can review it without a database lookup.
 - Sign-off sheet and exact remaining inputs: `docs/runbooks/phase-0-signoff.md`.
 - Owner decisions on 2026-11-11: no production snapshot is available; deployed staging is deferred; the permission mapping and subscription-derived status logic is approved as-is.
-- Phase 0 remains open for production cutover. Closing it without production data requires the greenfield waiver in the sign-off sheet. Until then, Phase 1–3 screens must not be exposed to staff.
+- Final closure 2026-11-11: the owner signed the greenfield waiver. **Phase 0 is closed for a greenfield launch.** No production data was migrated and deployed staging was not performed; both are explicitly waived/deferred, not passed. Phase 1–3 screens may be exposed to staff for a fresh-data launch.
+- A future production cutover reopens Phase 0: take a fresh snapshot, run the two rehearsals, repeat row-level mapping/status sign-off, and run the deployed staging checklist.

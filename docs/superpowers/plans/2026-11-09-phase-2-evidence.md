@@ -96,12 +96,12 @@ Before the fix, a trainer login redirected to `/dashboard`, which calls `GET /da
 
 Fix (`69d75e1`): `/dashboard` redirects to `/classes` when the user cannot read billing, and the Dashboard navigation item now requires `billing:read`. Re-checked: trainer login lands on `/classes`, the Dashboard and Staff/Enquiries groups stay hidden, and the owner/front-desk dashboards are unchanged.
 
-## Remaining Phase 0 blockers
+## Phase 0 blockers — resolved 2026-11-11
 
-- Production snapshot confirmation — owner confirmed unavailable on 2026-11-11.
-- Deployed staging login — owner deferred on 2026-11-11.
-- Permission mapping and client status derivation — logic approved 2026-11-11; production row-level sign-off needs a production snapshot.
+- Production snapshot confirmation — **waived**. The owner signed the greenfield waiver: no production data exists to migrate.
+- Deployed staging login — **deferred and waived for the greenfield launch**. Not a passed gate; run the staging checklist before any real-data hosted launch.
+- Permission mapping and client status derivation — **approved as-is** on 2026-11-11.
 
-Phase 1 and Phase 2 screens must not be exposed to staff until those close, or until the greenfield waiver in `docs/runbooks/phase-0-signoff.md` is signed. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code.
+Phase 0 is closed for greenfield launch. Phase 1 and Phase 2 screens may be exposed to staff for a fresh-data launch. The role permissions and navigation gates ship with this branch.
 
 There is no git remote in this environment, so no pull request was opened.

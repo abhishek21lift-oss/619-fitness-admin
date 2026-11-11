@@ -112,13 +112,13 @@ Manager:
 
 Only console error observed was the pre-existing `favicon.ico` 404.
 
-## Remaining Phase 0 blockers
+## Phase 0 blockers — resolved 2026-11-11
 
-- Production snapshot confirmation — owner confirmed unavailable on 2026-11-11.
-- Deployed staging login — owner deferred on 2026-11-11.
-- Permission mapping and client status derivation — logic approved 2026-11-11; production row-level sign-off needs a production snapshot.
+- Production snapshot confirmation — **waived**. The owner signed the greenfield waiver: no production data exists to migrate.
+- Deployed staging login — **deferred and waived for the greenfield launch**. Not a passed gate; run the staging checklist before any real-data hosted launch.
+- Permission mapping and client status derivation — **approved as-is** on 2026-11-11.
 
-Phase 1–3 screens must not be exposed to staff until those close, or until the greenfield waiver in `docs/runbooks/phase-0-signoff.md` is signed. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code.
+Phase 0 is closed for greenfield launch. Phase 1–3 screens may be exposed to staff for a fresh-data launch. The role permissions and navigation gates ship with this branch.
 
 ## Risks and notes
 
