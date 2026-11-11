@@ -1,0 +1,322 @@
+import { Injectable } from "@nestjs/common";
+import { resolveBranchId } from "../auth/branch-scope.js";
+import type { SessionUser } from "../auth/auth.types.js";
+import { ApiError } from "../common/api-error.js";
+import { writeAudit } from "../common/audit.js";
+import { PrismaService } from "../db/prisma.service.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import type {
+  DietCreateInput,
+  DietUpdateInput,
+  ExerciseCreateInput,
+  ExerciseUpdateInput,
+  ListQuery,
+  WorkoutCreateInput,
+  WorkoutUpdateInput
+} from "./trainer-content.schemas.js";
+import {
+  serializeDietPlan,
+  serializeExercise,
+  serializeWorkoutPlan
+} from "./trainer-content.serializers.js";
+
+function notFound(): ApiError {
+  return new ApiError(404, "NOT_FOUND", "Record not found.");
+}
+
+function search(q: string | undefined, columns: string[]): Record<string, unknown>[] {
+  if (!q) return [];
+  return columns.map((column) => ({
+    [column]: { contains: q, mode: "insensitive" }
+  }));
+}
+
+function nullableText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+@Injectable()
+export class TrainerContentService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listWorkouts(user: SessionUser, query: ListQuery) {
+    const branchId = resolveBranchId(user);
+    const where: Prisma.WorkoutPlanWhereInput = {
+      branchId,
+      ...(query.q
+        ? { OR: search(query.q, ["name", "goal", "level"]) as Prisma.WorkoutPlanWhereInput[] }
+        : {})
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.workoutPlan.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit
+      }),
+      this.prisma.workoutPlan.count({ where })
+    ]);
+    return { rows: rows.map(serializeWorkoutPlan), total, page: query.page, limit: query.limit };
+  }
+
+  async createWorkout(user: SessionUser, input: WorkoutCreateInput) {
+    const branchId = resolveBranchId(user);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.workoutPlan.create({
+        data: {
+          branchId,
+          name: input.name,
+          goal: nullableText(input.goal),
+          level: nullableText(input.level),
+          daysJson: input.days ?? [],
+          active: input.active ?? true
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "workout_plan.create",
+        entity: "workout_plan",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeWorkoutPlan(row);
+    });
+  }
+
+  async updateWorkout(user: SessionUser, id: number, input: WorkoutUpdateInput) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.workoutPlan.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    const data: Prisma.WorkoutPlanUpdateInput = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.goal !== undefined) data.goal = nullableText(input.goal);
+    if (input.level !== undefined) data.level = nullableText(input.level);
+    if (input.days !== undefined) data.daysJson = input.days;
+    if (input.active !== undefined) data.active = input.active;
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.workoutPlan.update({ where: { id: existing.id }, data });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "workout_plan.update",
+        entity: "workout_plan",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeWorkoutPlan(row);
+    });
+  }
+
+  async toggleWorkout(user: SessionUser, id: number) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.workoutPlan.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.workoutPlan.update({
+        where: { id: existing.id },
+        data: { active: !existing.active }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "workout_plan.toggle",
+        entity: "workout_plan",
+        entityId: row.id,
+        details: { name: row.name, active: row.active }
+      });
+      return serializeWorkoutPlan(row);
+    });
+  }
+
+  async listDiets(user: SessionUser, query: ListQuery) {
+    const branchId = resolveBranchId(user);
+    const where: Prisma.DietPlanWhereInput = {
+      branchId,
+      ...(query.q
+        ? { OR: search(query.q, ["name"]) as Prisma.DietPlanWhereInput[] }
+        : {})
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.dietPlan.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit
+      }),
+      this.prisma.dietPlan.count({ where })
+    ]);
+    return { rows: rows.map(serializeDietPlan), total, page: query.page, limit: query.limit };
+  }
+
+  async createDiet(user: SessionUser, input: DietCreateInput) {
+    const branchId = resolveBranchId(user);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.dietPlan.create({
+        data: {
+          branchId,
+          name: input.name,
+          calories: input.calories ?? 0,
+          mealsJson: input.meals ?? [],
+          active: input.active ?? true
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "diet_plan.create",
+        entity: "diet_plan",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeDietPlan(row);
+    });
+  }
+
+  async updateDiet(user: SessionUser, id: number, input: DietUpdateInput) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.dietPlan.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    const data: Prisma.DietPlanUpdateInput = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.calories !== undefined) data.calories = input.calories;
+    if (input.meals !== undefined) data.mealsJson = input.meals;
+    if (input.active !== undefined) data.active = input.active;
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.dietPlan.update({ where: { id: existing.id }, data });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "diet_plan.update",
+        entity: "diet_plan",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeDietPlan(row);
+    });
+  }
+
+  async toggleDiet(user: SessionUser, id: number) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.dietPlan.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.dietPlan.update({
+        where: { id: existing.id },
+        data: { active: !existing.active }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "diet_plan.toggle",
+        entity: "diet_plan",
+        entityId: row.id,
+        details: { name: row.name, active: row.active }
+      });
+      return serializeDietPlan(row);
+    });
+  }
+
+  async listExercises(user: SessionUser, query: ListQuery) {
+    const branchId = resolveBranchId(user);
+    const where: Prisma.ExerciseWhereInput = {
+      branchId,
+      ...(query.q
+        ? {
+            OR: search(query.q, ["name", "muscleGroup", "equipment"]) as Prisma.ExerciseWhereInput[]
+          }
+        : {})
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.exercise.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit
+      }),
+      this.prisma.exercise.count({ where })
+    ]);
+    return { rows: rows.map(serializeExercise), total, page: query.page, limit: query.limit };
+  }
+
+  async createExercise(user: SessionUser, input: ExerciseCreateInput) {
+    const branchId = resolveBranchId(user);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.exercise.create({
+        data: {
+          branchId,
+          name: input.name,
+          muscleGroup: nullableText(input.muscleGroup),
+          equipment: nullableText(input.equipment),
+          mediaUrl: nullableText(input.mediaUrl),
+          active: input.active ?? true
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "exercise.create",
+        entity: "exercise",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeExercise(row);
+    });
+  }
+
+  async updateExercise(user: SessionUser, id: number, input: ExerciseUpdateInput) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.exercise.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    const data: Prisma.ExerciseUpdateInput = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.muscleGroup !== undefined) data.muscleGroup = nullableText(input.muscleGroup);
+    if (input.equipment !== undefined) data.equipment = nullableText(input.equipment);
+    if (input.mediaUrl !== undefined) data.mediaUrl = nullableText(input.mediaUrl);
+    if (input.active !== undefined) data.active = input.active;
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.exercise.update({ where: { id: existing.id }, data });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "exercise.update",
+        entity: "exercise",
+        entityId: row.id,
+        details: { name: row.name }
+      });
+      return serializeExercise(row);
+    });
+  }
+
+  async toggleExercise(user: SessionUser, id: number) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.exercise.findFirst({ where: { id, branchId } });
+    if (!existing) throw notFound();
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.exercise.update({
+        where: { id: existing.id },
+        data: { active: !existing.active }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "exercise.toggle",
+        entity: "exercise",
+        entityId: row.id,
+        details: { name: row.name, active: row.active }
+      });
+      return serializeExercise(row);
+    });
+  }
+}

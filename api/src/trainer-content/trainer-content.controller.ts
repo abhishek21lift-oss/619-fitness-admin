@@ -1,0 +1,145 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards
+} from "@nestjs/common";
+import type { SessionRequest } from "../auth/auth.types.js";
+import { CsrfGuard } from "../auth/csrf.guard.js";
+import { PermissionGuard } from "../auth/permission.guard.js";
+import { RequirePermission } from "../auth/require-permission.decorator.js";
+import { SessionGuard } from "../auth/session.guard.js";
+import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
+import {
+  dietCreateSchema,
+  dietUpdateSchema,
+  exerciseCreateSchema,
+  exerciseUpdateSchema,
+  listQuerySchema,
+  workoutCreateSchema,
+  workoutUpdateSchema,
+  type DietCreateInput,
+  type DietUpdateInput,
+  type ExerciseCreateInput,
+  type ExerciseUpdateInput,
+  type ListQuery,
+  type WorkoutCreateInput,
+  type WorkoutUpdateInput
+} from "./trainer-content.schemas.js";
+import { TrainerContentService } from "./trainer-content.service.js";
+
+const listPipe = new ZodValidationPipe(listQuerySchema);
+
+@Controller("trainer-content")
+@UseGuards(SessionGuard, PermissionGuard)
+export class TrainerContentController {
+  constructor(private readonly trainerContent: TrainerContentService) {}
+
+  @Get("workouts")
+  @RequirePermission("trainer-content:read")
+  listWorkouts(@Req() req: SessionRequest, @Query(listPipe) query: ListQuery) {
+    return this.trainerContent.listWorkouts(req.user!, query);
+  }
+
+  @Post("workouts")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  createWorkout(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(workoutCreateSchema)) body: WorkoutCreateInput
+  ) {
+    return this.trainerContent.createWorkout(req.user!, body);
+  }
+
+  @Patch("workouts/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateWorkout(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(workoutUpdateSchema)) body: WorkoutUpdateInput
+  ) {
+    return this.trainerContent.updateWorkout(req.user!, id, body);
+  }
+
+  @Post("workouts/:id/toggle")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  toggleWorkout(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.toggleWorkout(req.user!, id);
+  }
+
+  @Get("diets")
+  @RequirePermission("trainer-content:read")
+  listDiets(@Req() req: SessionRequest, @Query(listPipe) query: ListQuery) {
+    return this.trainerContent.listDiets(req.user!, query);
+  }
+
+  @Post("diets")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  createDiet(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(dietCreateSchema)) body: DietCreateInput
+  ) {
+    return this.trainerContent.createDiet(req.user!, body);
+  }
+
+  @Patch("diets/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateDiet(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(dietUpdateSchema)) body: DietUpdateInput
+  ) {
+    return this.trainerContent.updateDiet(req.user!, id, body);
+  }
+
+  @Post("diets/:id/toggle")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  toggleDiet(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.toggleDiet(req.user!, id);
+  }
+
+  @Get("exercises")
+  @RequirePermission("trainer-content:read")
+  listExercises(@Req() req: SessionRequest, @Query(listPipe) query: ListQuery) {
+    return this.trainerContent.listExercises(req.user!, query);
+  }
+
+  @Post("exercises")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  createExercise(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(exerciseCreateSchema)) body: ExerciseCreateInput
+  ) {
+    return this.trainerContent.createExercise(req.user!, body);
+  }
+
+  @Patch("exercises/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateExercise(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(exerciseUpdateSchema)) body: ExerciseUpdateInput
+  ) {
+    return this.trainerContent.updateExercise(req.user!, id, body);
+  }
+
+  @Post("exercises/:id/toggle")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  toggleExercise(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.toggleExercise(req.user!, id);
+  }
+}

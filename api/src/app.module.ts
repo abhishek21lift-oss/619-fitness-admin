@@ -17,6 +17,7 @@ import { ProgramsModule } from "./programs/programs.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
+import { TrainerContentModule } from "./trainer-content/trainer-content.module.js";
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { StaffModule } from "./staff/staff.module.js";
     NotificationsModule,
     FacilityModule,
     AppContentModule,
+    TrainerContentModule,
     FeedbackModule
   ]
 })
