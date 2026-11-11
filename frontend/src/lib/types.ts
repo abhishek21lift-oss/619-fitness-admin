@@ -1210,3 +1210,22 @@ export interface MemberTrainerContentResponse {
     diets: DietPlanJson[];
   };
 }
+
+export interface VendorJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  gst_no: string | null;
+  created_at: string;
+}
+
+export interface VendorListResponse {
+  rows: VendorJson[];
+  total: number;
+  page: number;
+  limit: number;
+}
