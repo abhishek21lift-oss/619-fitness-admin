@@ -237,6 +237,24 @@ describe("notifications and WhatsApp outbox", () => {
     }).expect(400);
   });
 
+  it("matches plan service categories exactly", async () => {
+    const eleven = await ctx.prisma.service.create({
+      data: { id: 11, branchId: branchA.id, name: "Service eleven", active: true }
+    });
+    const onlyEleven = await makeClient({ firstName: "Eleven", gender: "Male", status: "active" });
+    await seedSubscription(onlyEleven.id, "ELEVEN-1", [eleven.id]);
+
+    const result = await queue({
+      group: "all_members",
+      serviceId: fitnessService.id,
+      title: "Fitness only",
+      body: "Fitness only"
+    }).expect(201);
+
+    expect(result.body).toEqual({ queued: 1 });
+    expect((await notificationRows()).map((row) => row.clientId)).toEqual([c1.id]);
+  });
+
   it("personalizes the name placeholder and accepts an empty recipient set", async () => {
     await queue({
       group: "all_members",

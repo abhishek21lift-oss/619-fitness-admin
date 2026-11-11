@@ -44,7 +44,7 @@ function recipientConditions(
       SELECT 1 FROM subscriptions s
       JOIN membership_plans pl ON pl.id = s.plan_id
       WHERE s.client_id = c.id AND s.status = 'active'
-        AND pl.categories_json::text LIKE ${`%${serviceId}%`}
+        AND pl.categories_json @> ${JSON.stringify([serviceId])}::jsonb
     )`);
   }
 
