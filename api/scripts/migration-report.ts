@@ -46,10 +46,11 @@ function markdown(report: MigrationReport): string {
     report.activeStatus.rows.length === 0
       ? "_none_"
       : [
-          "| Client | From | To |",
-          "| ---: | --- | --- |",
+          "| Client | Code | Name | From | To |",
+          "| ---: | --- | --- | --- | --- |",
           ...report.activeStatus.rows.map(
-            (row) => `| ${row.clientId} | ${row.from} | ${row.to} |`
+            (row) =>
+              `| ${row.clientId} | ${row.code} | ${row.name} | ${row.from} | ${row.to} |`
           )
         ].join("\n"),
     "",
@@ -65,11 +66,11 @@ function markdown(report: MigrationReport): string {
     report.permissions.length === 0
       ? "_none_"
       : [
-          "| User | Legacy | Mapped |",
-          "| ---: | --- | --- |",
+          "| User | Email | Role | Legacy | Mapped |",
+          "| ---: | --- | --- | --- | --- |",
           ...report.permissions.map(
             (row) =>
-              `| ${row.userId} | ${JSON.stringify(row.legacy)} | ${
+              `| ${row.userId} | ${row.email} | ${row.role} | ${JSON.stringify(row.legacy)} | ${
                 row.mapped.length > 0 ? row.mapped.join(", ") : "_none_"
               } |`
           )

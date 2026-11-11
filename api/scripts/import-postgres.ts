@@ -15,9 +15,18 @@ export type MigrationReport = {
   skipped: string[];
   financials: { paymentsTotalPaise: number; subscriptionsTotalPaise: number; balancesTotalPaise: number };
   duplicates: { receiptNos: string[]; invoiceNos: string[] };
-  activeStatus: { changed: number; rows: Array<{ clientId: number; from: string; to: string }> };
+  activeStatus: {
+    changed: number;
+    rows: Array<{ clientId: number; code: string; name: string; from: string; to: string }>;
+  };
   files: { copied: number; missing: string[] };
-  permissions: Array<{ userId: number; legacy: unknown; mapped: string[] }>;
+  permissions: Array<{
+    userId: number;
+    email: string;
+    role: string;
+    legacy: unknown;
+    mapped: string[];
+  }>;
   numbering: { maxReceipt: string; maxInvoice: string; nextReceipt: string; nextInvoice: string };
   errors: string[];
 };
@@ -149,7 +158,13 @@ function permissionsFrom(extract: ExtractResult): MigrationReport["permissions"]
     const legacy = toJson(row.permissions_json);
     if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) continue;
     if (Object.keys(legacy).length === 0) continue;
-    out.push({ userId: Number(row.id), legacy, mapped: mapPermissions(legacy).strings });
+    out.push({
+      userId: Number(row.id),
+      email: String(row.email ?? ""),
+      role: String(row.role ?? ""),
+      legacy,
+      mapped: mapPermissions(legacy).strings
+    });
   }
   return out;
 }
@@ -298,8 +313,17 @@ async function migrateFiles(db: Db, extract: ExtractResult, options: ImportOptio
 }
 
 async function deriveActiveStatus(db: Db, asOfDate: string) {
-  const rows = await db.$queryRawUnsafe<Array<{ id: number; status: string; current: boolean }>>(
-    `SELECT c.id, c.status,
+  const rows = await db.$queryRawUnsafe<
+    Array<{
+      id: number;
+      code: string;
+      first_name: string;
+      last_name: string | null;
+      status: string;
+      current: boolean;
+    }>
+  >(
+    `SELECT c.id, c.code, c.first_name, c.last_name, c.status,
        EXISTS (
          SELECT 1 FROM subscriptions s
          WHERE s.client_id = c.id AND s.status = 'active'
@@ -313,7 +337,13 @@ async function deriveActiveStatus(db: Db, asOfDate: string) {
     const derived = row.current ? "active" : row.status === "active" ? "inactive" : row.status;
     if (derived === row.status) continue;
     await db.$executeRawUnsafe(`UPDATE clients SET status = $1 WHERE id = $2`, derived, row.id);
-    changes.push({ clientId: row.id, from: row.status, to: derived });
+    changes.push({
+      clientId: row.id,
+      code: row.code,
+      name: [row.first_name, row.last_name].filter(Boolean).join(" "),
+      from: row.status,
+      to: derived
+    });
   }
   return { changed: changes.length, rows: changes };
 }

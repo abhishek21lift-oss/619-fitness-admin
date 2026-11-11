@@ -99,6 +99,19 @@ describe("SQLite to Postgres migration", () => {
     expect(report.duplicates.receiptNos).toEqual([]);
     expect(report.duplicates.invoiceNos).toEqual([]);
     expect(report.activeStatus.changed).toBeGreaterThan(0);
+    expect(report.activeStatus.rows[0]).toMatchObject({
+      code: expect.stringMatching(/^YDL-/),
+      from: "active",
+      to: "inactive"
+    });
+    expect(report.activeStatus.rows[0].name).toBeTruthy();
+    expect(report.permissions.find((row) => row.role === "owner")).toMatchObject({
+      email: "admin@ydl.local",
+      mapped: ["*"]
+    });
+    const reportMarkdown = fs.readFileSync(path.join(outDir, "migration-report.md"), "utf8");
+    expect(reportMarkdown).toContain("| Client | Code | Name | From | To |");
+    expect(reportMarkdown).toContain("| User | Email | Role | Legacy | Mapped |");
     expect(report.numbering.nextReceipt).toBe(
       `RCPT-${String(maxSourceReceiptNumber + 1).padStart(6, "0")}`
     );

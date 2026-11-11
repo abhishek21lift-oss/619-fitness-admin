@@ -124,3 +124,11 @@ Phase 0 is **not closed for production cutover** until these external items are 
 - Staff sign off the permission mappings and the 28 client status changes.
 
 Do not expose Phase 1 screens to staff until the external items close. Phase 1 code work against seed or rehearsal data may begin.
+
+## Blocker review 2026-11-11
+
+- Rehearsed the available snapshot again against two fresh Postgres databases: both imports matched, 64 tables checked, 63 imported, 28 status changes, 4 permission mappings, no errors.
+- The available file is the synthetic 70-member seed (`README.md`), not production data. Its SHA-256 is `a7cc32874a83872bf2f7a0140432edfae757bf0fd3003922f8ad592b1e78f48d`.
+- The migration report now includes client code/name in status changes and email/role in permission mappings, so staff can review it without a database lookup.
+- Sign-off sheet and exact remaining inputs: `docs/runbooks/phase-0-signoff.md`.
+- Production snapshot confirmation and deployed staging login remain blocked on owner-supplied data and access. Permission mappings and the 28 status changes are ready for review, but must be regenerated on the production snapshot before final sign-off.

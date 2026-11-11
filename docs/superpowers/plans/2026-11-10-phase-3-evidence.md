@@ -118,7 +118,7 @@ Only console error observed was the pre-existing `favicon.ico` 404.
 - Permission-mapping sign-off.
 - The 28 pending client status changes.
 
-Phase 1–3 screens must not be exposed to staff until those close. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code.
+Phase 1–3 screens must not be exposed to staff until those close. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code. Current status, mappings, and the exact remaining inputs are in `docs/runbooks/phase-0-signoff.md`.
 
 ## Risks and notes
 
