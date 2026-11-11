@@ -8,6 +8,7 @@ import { DashboardModule } from "./dashboard/dashboard.module.js";
 import { DbModule } from "./db/db.module.js";
 import { EnquiriesModule } from "./enquiries/enquiries.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
+import { FacilityModule } from "./facility/facility.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { MembersModule } from "./members/members.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
@@ -33,6 +34,7 @@ import { StaffModule } from "./staff/staff.module.js";
     ReportsModule,
     SettingsModule,
     NotificationsModule,
+    FacilityModule,
     FeedbackModule
   ]
 })
