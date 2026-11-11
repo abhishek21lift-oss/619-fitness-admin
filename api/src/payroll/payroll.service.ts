@@ -1,11 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import type { SessionUser } from "../auth/auth.types.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
+import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { dateOnly, monthRange } from "../common/dates.js";
+import { dateOnly, monthRange, todayISO } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import { serializePayroll } from "./payroll.serializers.js";
-import type { PayrollGenerateInput, PayrollQuery } from "./payroll.schemas.js";
+import type { PayrollGenerateInput, PayrollQuery, PayrollUpdateInput } from "./payroll.schemas.js";
+
+function notFound(): ApiError {
+  return new ApiError(404, "NOT_FOUND", "Payroll row not found.");
+}
+
+function paid(): ApiError {
+  return new ApiError(409, "PAYROLL_PAID", "Paid payroll rows cannot be changed.");
+}
 
 function monthlyBase(paise: number, period: string | null): number {
   if (period === "week") return Math.round((paise * 52) / 12);
@@ -36,6 +45,61 @@ export class PayrollService {
       { base_paise: 0, incentives_paise: 0, deductions_paise: 0, net_paise: 0 }
     );
     return { month: query.month, rows: rows.map(serializePayroll), summary };
+  }
+
+  async update(user: SessionUser, id: number, input: PayrollUpdateInput) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.payroll.findFirst({
+      where: { id, user: { branchId } },
+      include: { user: { select: { name: true, role: true } } }
+    });
+    if (!existing) throw notFound();
+    if (existing.status === "paid") throw paid();
+
+    const incentives = input.incentivesPaise ?? existing.incentivesPaise;
+    const deductions = input.deductionsPaise ?? existing.deductionsPaise;
+    const net = Math.max(0, existing.basePaise + incentives - deductions);
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.payroll.update({
+        where: { id: existing.id },
+        data: { incentivesPaise: incentives, deductionsPaise: deductions, netPaise: net },
+        include: { user: { select: { name: true, role: true } } }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "payroll.update",
+        entity: "payroll",
+        entityId: updated.id,
+        details: { incentivesPaise: incentives, deductionsPaise: deductions }
+      });
+      return serializePayroll(updated);
+    });
+  }
+
+  async pay(user: SessionUser, id: number) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.payroll.findFirst({ where: { id, user: { branchId } } });
+    if (!existing) throw notFound();
+    if (existing.status === "paid") throw paid();
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.payroll.update({
+        where: { id: existing.id },
+        data: { status: "paid", paidAt: dateOnly(todayISO()) },
+        include: { user: { select: { name: true, role: true } } }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "payroll.pay",
+        entity: "payroll",
+        entityId: updated.id,
+        details: { month: updated.month }
+      });
+      return serializePayroll(updated);
+    });
   }
 
   async generate(user: SessionUser, input: PayrollGenerateInput) {

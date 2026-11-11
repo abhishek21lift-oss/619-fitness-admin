@@ -264,4 +264,105 @@ describe("payroll, expenses and vendors", () => {
       net_paise: 270_000
     });
   });
+
+  it("edits pending payroll, pays it, and leaves paid rows immutable", async () => {
+    await ctx.prisma.user.update({
+      where: { id: trainerUser.id },
+      data: { salaryPaise: 300_000, salaryPeriod: "month", deductAbsent: true }
+    });
+    await ctx.prisma.staffAttendance.create({
+      data: {
+        branchId: branchA.id,
+        userId: trainerUser.id,
+        date: dateOnly("2026-02-05"),
+        status: "absent"
+      }
+    });
+    const generated = await post("/payroll/generate", { month: "2026-02" }).expect(200);
+    const row = generated.body.rows.find(
+      (entry: { user_id: number }) => entry.user_id === trainerUser.id
+    );
+
+    const updated = await patch(`/payroll/${row.id}`, {
+      incentivesPaise: 50_000,
+      deductionsPaise: 40_000
+    }).expect(200);
+    expect(updated.body).toMatchObject({
+      base_paise: 300_000,
+      incentives_paise: 50_000,
+      deductions_paise: 40_000,
+      net_paise: 310_000,
+      status: "pending"
+    });
+
+    const paid = await post(`/payroll/${row.id}/pay`, {}).expect(200);
+    expect(paid.body).toMatchObject({ status: "paid", paid_at: todayISO() });
+
+    const refused = await patch(`/payroll/${row.id}`, { incentivesPaise: 1 }).expect(409);
+    expect(refused.body.error.code).toBe("PAYROLL_PAID");
+    const refusedPay = await post(`/payroll/${row.id}/pay`, {}).expect(409);
+    expect(refusedPay.body.error.code).toBe("PAYROLL_PAID");
+
+    const again = await post("/payroll/generate", { month: "2026-02" }).expect(200);
+    expect(
+      again.body.rows.find((entry: { user_id: number }) => entry.user_id === trainerUser.id)
+    ).toMatchObject({
+      id: row.id,
+      base_paise: 300_000,
+      incentives_paise: 50_000,
+      deductions_paise: 40_000,
+      net_paise: 310_000,
+      status: "paid",
+      paid_at: todayISO()
+    });
+
+    expect(await ctx.prisma.auditLog.count({ where: { action: "payroll.generate", branchId: branchA.id } })).toBe(2);
+    expect(await ctx.prisma.auditLog.count({ where: { action: "payroll.update", branchId: branchA.id } })).toBe(1);
+    expect(await ctx.prisma.auditLog.count({ where: { action: "payroll.pay", branchId: branchA.id } })).toBe(1);
+  });
+
+  it("enforces payroll, expense and vendor permissions and branch scope", async () => {
+    await ctx.prisma.user.update({
+      where: { id: trainerUser.id },
+      data: { salaryPaise: 300_000 }
+    });
+    const generated = await post("/payroll/generate", { month: "2026-03" }).expect(200);
+    const row = generated.body.rows.find(
+      (entry: { user_id: number }) => entry.user_id === trainerUser.id
+    );
+    await post("/vendors", { name: "Metro Power" }).expect(201);
+
+    for (const agent of [desk, trainer]) {
+      await agent.get("/api/v1/payroll").expect(403);
+      await agent.get("/api/v1/expenses").expect(403);
+      await agent.get("/api/v1/vendors").expect(403);
+    }
+    await desk
+      .post("/api/v1/payroll/generate")
+      .set("x-csrf-token", deskCsrf)
+      .send({ month: "2026-03" })
+      .expect(403);
+    await desk
+      .post("/api/v1/expenses")
+      .set("x-csrf-token", deskCsrf)
+      .send({ category: "X", amountPaise: 1, date: "2026-03-01" })
+      .expect(403);
+    await trainer
+      .post("/api/v1/vendors")
+      .set("x-csrf-token", trainerCsrf)
+      .send({ name: "X" })
+      .expect(403);
+    await trainer
+      .patch(`/api/v1/payroll/${row.id}`)
+      .set("x-csrf-token", trainerCsrf)
+      .send({ incentivesPaise: 1 })
+      .expect(403);
+
+    const branchBView = await managerB.get("/api/v1/payroll?month=2026-03").expect(200);
+    expect(branchBView.body.rows).toEqual([]);
+    await patch(`/payroll/${row.id}`, { incentivesPaise: 1 }, managerB, managerBCsrf).expect(404);
+    await post(`/payroll/${row.id}/pay`, {}, managerB, managerBCsrf).expect(404);
+
+    expect((await manager.get("/api/v1/payroll?month=2026-03").expect(200)).body.rows).toHaveLength(4);
+  });
 });

@@ -1,4 +1,16 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards
+} from "@nestjs/common";
 import type { SessionRequest } from "../auth/auth.types.js";
 import { CsrfGuard } from "../auth/csrf.guard.js";
 import { PermissionGuard } from "../auth/permission.guard.js";
@@ -8,8 +20,10 @@ import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
   payrollGenerateSchema,
   payrollQuerySchema,
+  payrollUpdateSchema,
   type PayrollGenerateInput,
-  type PayrollQuery
+  type PayrollQuery,
+  type PayrollUpdateInput
 } from "./payroll.schemas.js";
 import { PayrollService } from "./payroll.service.js";
 
@@ -35,5 +49,24 @@ export class PayrollController {
     @Body(new ZodValidationPipe(payrollGenerateSchema)) body: PayrollGenerateInput
   ) {
     return this.payroll.generate(req.user!, body);
+  }
+
+  @Patch(":id")
+  @RequirePermission("payroll:write")
+  @UseGuards(CsrfGuard)
+  update(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(payrollUpdateSchema)) body: PayrollUpdateInput
+  ) {
+    return this.payroll.update(req.user!, id, body);
+  }
+
+  @Post(":id/pay")
+  @RequirePermission("payroll:write")
+  @UseGuards(CsrfGuard)
+  @HttpCode(200)
+  pay(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.payroll.pay(req.user!, id);
   }
 }
