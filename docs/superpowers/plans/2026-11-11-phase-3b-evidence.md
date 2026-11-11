@@ -1,0 +1,74 @@
+# Phase 3b Evidence
+
+Slice 1: trainer content. Completed 2026-11-11.
+
+## Scope shipped
+
+- Workout plans, diet plans, and exercises with CRUD, branch scope, pagination, and audits.
+- Recipes and diet items stored as typed rows in `content_assets`, reusing the app-content serializer.
+- Measurement field settings stored in `Branch.settings_json` without disturbing other keys.
+- Member workout/diet assignment with duplicate protection, branch scope, and trainer row scope.
+- Six trainer content screens: workouts, diets, exercises, recipes, diet items, measurements.
+- Member detail assignment card with assign/unassign and read-only rendering for front-desk users.
+- Permissions reuse the existing `trainer-content:read` / `trainer-content:write` role defaults.
+- No database schema change and no new runtime dependency.
+
+## Files added
+
+- `api/src/trainer-content/trainer-content.controller.ts`
+- `api/src/trainer-content/trainer-content.module.ts`
+- `api/src/trainer-content/trainer-content.schemas.ts`
+- `api/src/trainer-content/trainer-content.serializers.ts`
+- `api/src/trainer-content/trainer-content.service.ts`
+- `api/test/trainer-content.e2e-spec.ts`
+- `frontend/src/app/(app)/trainer-content/workouts/page.tsx`
+- `frontend/src/app/(app)/trainer-content/diets/page.tsx`
+- `frontend/src/app/(app)/trainer-content/exercises/page.tsx`
+- `frontend/src/app/(app)/trainer-content/recipes/page.tsx`
+- `frontend/src/app/(app)/trainer-content/diet-items/page.tsx`
+- `frontend/src/app/(app)/trainer-content/measurements/page.tsx`
+- `frontend/src/components/members/trainer-content-card.tsx`
+- `frontend/src/components/trainer-content/measurement-fields-form.tsx`
+
+## Files modified
+
+- `api/src/app-content/app-content.schemas.ts` — accept `recipe` and `diet_item` asset types.
+- `api/src/app.module.ts` — register the trainer-content module.
+- `frontend/src/app/(app)/members/[id]/page.tsx` — render the assignment card.
+- `frontend/src/components/records/record-table.tsx` — support the new list field shapes.
+- `frontend/src/lib/navigation.ts` — add the Trainer content nav group.
+- `frontend/src/lib/types.ts` — add trainer content response types.
+
+## Suite results
+
+| Check | Command | Result |
+|---|---|---|
+| API | `npm --prefix api test` | 36 test files passed, 271 tests passed |
+| Legacy | `npm test` | 23 tests passed, 0 failed |
+| Frontend types | `npm --prefix frontend run typecheck` | PASS |
+| Frontend lint | `npm --prefix frontend run lint` | PASS |
+| Frontend build | `npm --prefix frontend run build -- --webpack` | PASS; all six trainer content routes emitted |
+
+The Next server log contained no `ApiError` lines during the walkthrough.
+
+## Browser walkthrough
+
+| Account | Check | Result |
+|---|---|---|
+| Unauthenticated | `/trainer-content/workouts` redirects to `/login` | PASS |
+| `admin@ydl.local` | Opened all six trainer content routes | PASS |
+| `admin@ydl.local` | Created workout `Strength 101` (Monday, Wednesday) and diet `Lean bulk` (2400 kcal, Breakfast/Lunch/Dinner) | PASS |
+| `admin@ydl.local` | Assigned both plans to member 1; member card showed both | PASS |
+| `admin@ydl.local` | Saved measurement fields `Weight/Chest/Waist` | PASS |
+| `narayan@ydl.local` (trainer) | Trainer content routes load | PASS |
+| `narayan@ydl.local` (trainer) | Assigned member 1 shows the card; created and assigned `Mobility 20` (Friday) | PASS |
+| `narayan@ydl.local` (trainer) | `/members/2` (not assigned to this trainer) returns 404 | PASS |
+| `sonam@ydl.local` (front desk) | Direct `/trainer-content/workouts` returns 403 Access denied | PASS |
+| `sonam@ydl.local` (front desk) | Trainer content nav group is absent | PASS |
+| `sonam@ydl.local` (front desk) | `/members/1` shows the card read-only: plans visible, selects and Assign disabled, no Remove buttons | PASS |
+
+## Notes
+
+- No schema migration was written or run. Measurement fields reuse `Branch.settings_json`; recipes and diet items reuse `content_assets`.
+- No dependency was added.
+- Front desk sees the member assignment card read-only while the trainer content list endpoints return 403 for that role.
