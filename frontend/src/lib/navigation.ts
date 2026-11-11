@@ -79,7 +79,7 @@ export const navigation: NavGroup[] = [
     { label: "Feedback", href: "/facility/feedback", phase: "3", permission: "facility:read" }
   ] },
   { label: "Payroll & expenses", icon: Wallet, items: [
-    { label: "Payroll", href: "/payroll", phase: "3b" },
+    { label: "Payroll", href: "/payroll", phase: "3b", permission: "payroll:read" },
     { label: "Expenses", href: "/expenses", phase: "3b", permission: "expenses:read" },
     { label: "Vendors", href: "/expenses/vendors", phase: "3b", permission: "vendors:read" }
   ] },

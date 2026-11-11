@@ -1251,3 +1251,30 @@ export interface ExpensesResponse {
   page: number;
   limit: number;
 }
+
+export interface PayrollRow {
+  id: number;
+  user_id: number;
+  name: string;
+  role: string;
+  month: string;
+  base_paise: number;
+  incentives_paise: number;
+  deductions_paise: number;
+  net_paise: number;
+  status: "pending" | "paid";
+  paid_at: string | null;
+}
+
+export interface PayrollSummary {
+  base_paise: number;
+  incentives_paise: number;
+  deductions_paise: number;
+  net_paise: number;
+}
+
+export interface PayrollResponse {
+  month: string;
+  rows: PayrollRow[];
+  summary: PayrollSummary;
+}
