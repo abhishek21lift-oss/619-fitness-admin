@@ -1172,3 +1172,41 @@ export interface TrainerContentListResponse<T> {
   page: number;
   limit: number;
 }
+
+export interface MeasurementFieldsResponse {
+  fields: string[];
+}
+
+export interface TrainerWorkoutAssignment {
+  id: number;
+  client_id: number;
+  kind: "workout";
+  plan_id: number;
+  plan_name: string;
+  goal: string | null;
+  level: string | null;
+  days: string[];
+  assigned_at: string;
+  assigned_by: number | null;
+}
+
+export interface TrainerDietAssignment {
+  id: number;
+  client_id: number;
+  kind: "diet";
+  plan_id: number;
+  plan_name: string;
+  calories: number | null;
+  meals: string[];
+  assigned_at: string;
+  assigned_by: number | null;
+}
+
+export interface MemberTrainerContentResponse {
+  workouts: TrainerWorkoutAssignment[];
+  diets: TrainerDietAssignment[];
+  plans: {
+    workouts: WorkoutPlanJson[];
+    diets: DietPlanJson[];
+  };
+}

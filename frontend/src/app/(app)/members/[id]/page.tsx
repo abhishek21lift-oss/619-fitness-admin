@@ -5,6 +5,7 @@ import { BillingPanel } from "@/components/billing/billing-action-dialog";
 import { StatusBadge } from "@/components/members/status-badge";
 import { DocumentsCard } from "@/components/members/documents-card";
 import { MedicalCard } from "@/components/members/medical-card";
+import { TrainerContentCard } from "@/components/members/trainer-content-card";
 import { MemberAttendanceCard } from "@/components/attendance/member-attendance-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +27,7 @@ import type {
   MedicalResponse,
   MemberAttendanceResponse,
   MemberDetailResponse,
+  MemberTrainerContentResponse,
   PaymentsResponse
 } from "@/lib/types";
 
@@ -68,15 +70,17 @@ export default async function MemberDetailPage({
   let lookups: LookupsResponse | null;
   let settings: BillingSettings | null;
   let payments: PaymentsResponse | null;
+  let trainerContent: MemberTrainerContentResponse;
   try {
-    [detail, medical, documents, attendance, lookups, settings, payments] = await Promise.all([
+    [detail, medical, documents, attendance, lookups, settings, payments, trainerContent] = await Promise.all([
       apiGetServer<MemberDetailResponse>(`/members/${id}`),
       apiGetServer<MedicalResponse>(`/members/${id}/medical`),
       apiGetServer<DocumentsResponse>(`/members/${id}/documents`),
       optional(apiGetServer<MemberAttendanceResponse>(`/attendance/members/${id}`, { allowForbidden: true })),
       optional(apiGetServer<LookupsResponse>("/lookups", { allowForbidden: true })),
       optional(apiGetServer<BillingSettings>("/billing/settings", { allowForbidden: true })),
-      optional(apiGetServer<PaymentsResponse>("/payments?limit=200", { allowForbidden: true }))
+      optional(apiGetServer<PaymentsResponse>("/payments?limit=200", { allowForbidden: true })),
+      apiGetServer<MemberTrainerContentResponse>(`/members/${id}/trainer-content`),
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
@@ -199,6 +203,8 @@ export default async function MemberDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      <TrainerContentCard memberId={member.id} initialData={trainerContent} />
 
       {lookups && settings ? (
         <BillingPanel
