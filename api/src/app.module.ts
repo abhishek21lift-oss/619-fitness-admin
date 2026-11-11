@@ -8,6 +8,7 @@ import { ClassesModule } from "./classes/classes.module.js";
 import { DashboardModule } from "./dashboard/dashboard.module.js";
 import { DbModule } from "./db/db.module.js";
 import { EnquiriesModule } from "./enquiries/enquiries.module.js";
+import { ExpensesModule } from "./expenses/expenses.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
 import { FacilityModule } from "./facility/facility.module.js";
 import { HealthModule } from "./health/health.module.js";
@@ -29,6 +30,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     BillingModule,
     DashboardModule,
     EnquiriesModule,
+    ExpensesModule,
     AttendanceModule,
     StaffModule,
     AppointmentsModule,

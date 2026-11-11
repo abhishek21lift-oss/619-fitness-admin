@@ -33,6 +33,8 @@ export const GRANTABLE_PERMISSIONS = [
   "facility:write",
   "app-content:read",
   "app-content:write",
+  "expenses:read",
+  "expenses:write",
   "vendors:read",
   "vendors:write"
 ] as const;
