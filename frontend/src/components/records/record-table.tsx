@@ -42,7 +42,7 @@ import { can } from "@/lib/permissions";
 export type RecordField = {
   name: string;
   label: string;
-  type: "text" | "textarea" | "date" | "number" | "select" | "checkbox";
+  type: "text" | "textarea" | "list" | "date" | "number" | "select" | "checkbox";
   rowKey?: string;
   required?: boolean;
   options?: string[];
@@ -89,7 +89,16 @@ function valuesFor(row: RecordRow, fields: RecordField[]): Record<string, FormVa
   const values: Record<string, FormValue> = {};
   for (const field of fields) {
     const raw = row[field.rowKey ?? field.name];
-    values[field.name] = field.type === "checkbox" ? Boolean(raw) : raw == null ? "" : String(raw);
+    values[field.name] =
+      field.type === "checkbox"
+        ? Boolean(raw)
+        : field.type === "list"
+          ? Array.isArray(raw)
+            ? raw.join("\n")
+            : ""
+          : raw == null
+            ? ""
+            : String(raw);
   }
   return values;
 }
@@ -164,7 +173,12 @@ export function RecordTable({
       const raw = form[field.name];
       if (field.type === "checkbox") values[field.name] = Boolean(raw);
       else if (field.type === "number") values[field.name] = Number(raw) || 0;
-      else values[field.name] = String(raw ?? "");
+      else if (field.type === "list") {
+        values[field.name] = String(raw ?? "")
+          .split("\n")
+          .map((value) => value.trim())
+          .filter(Boolean);
+      } else values[field.name] = String(raw ?? "");
     }
     return values;
   }
@@ -344,7 +358,7 @@ export function RecordTable({
                 {field.type !== "checkbox" && (
                   <Label htmlFor={`record-${field.name}`}>{field.label}</Label>
                 )}
-                {field.type === "textarea" ? (
+                {field.type === "textarea" || field.type === "list" ? (
                   <Textarea
                     id={`record-${field.name}`}
                     value={String(form[field.name] ?? "")}

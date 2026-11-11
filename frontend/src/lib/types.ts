@@ -1130,3 +1130,45 @@ export interface SocialLinksJson {
   linkedin: string;
   whatsapp: string;
 }
+
+export interface WorkoutPlanJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  name: string;
+  goal: string | null;
+  level: string | null;
+  days: string[];
+  active: boolean;
+  created_at: string;
+}
+
+export interface DietPlanJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  name: string;
+  calories: number | null;
+  meals: string[];
+  active: boolean;
+  created_at: string;
+}
+
+export interface ExerciseJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  name: string;
+  muscle_group: string | null;
+  equipment: string | null;
+  media_url: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface TrainerContentListResponse<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  limit: number;
+}

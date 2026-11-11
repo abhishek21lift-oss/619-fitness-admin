@@ -64,8 +64,12 @@ export const navigation: NavGroup[] = [
     { label: "Leave", href: "/staff/leave", phase: "2", permission: "staff:read" }
   ] },
   { label: "Trainer content", icon: Dumbbell, items: [
-    { label: "Workout plans", href: "/trainer-content/workouts", phase: "3b" },
-    { label: "Diet plans", href: "/trainer-content/diets", phase: "3b" }
+    { label: "Workout plans", href: "/trainer-content/workouts", phase: "3b", permission: "trainer-content:read" },
+    { label: "Diet plans", href: "/trainer-content/diets", phase: "3b", permission: "trainer-content:read" },
+    { label: "Exercises", href: "/trainer-content/exercises", phase: "3b", permission: "trainer-content:read" },
+    { label: "Recipes", href: "/trainer-content/recipes", phase: "3b", permission: "trainer-content:read" },
+    { label: "Diet items", href: "/trainer-content/diet-items", phase: "3b", permission: "trainer-content:read" },
+    { label: "Measurements", href: "/trainer-content/measurements", phase: "3b", permission: "trainer-content:read" }
   ] },
   { label: "Facility", icon: Building2, items: [
     { label: "Equipment", href: "/facility/equipment", phase: "3", permission: "facility:read" },
