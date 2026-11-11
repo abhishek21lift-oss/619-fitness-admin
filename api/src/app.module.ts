@@ -12,6 +12,7 @@ import { HealthModule } from "./health/health.module.js";
 import { MembersModule } from "./members/members.module.js";
 import { ProgramsModule } from "./programs/programs.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
+import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
 
 @Module({
@@ -29,6 +30,7 @@ import { StaffModule } from "./staff/staff.module.js";
     ClassesModule,
     ProgramsModule,
     ReportsModule,
+    SettingsModule,
     FeedbackModule
   ]
 })
