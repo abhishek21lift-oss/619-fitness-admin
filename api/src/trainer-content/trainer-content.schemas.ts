@@ -68,6 +68,12 @@ export const contentUpdateSchema = contentCreateSchema
   .partial()
   .refine((input) => Object.keys(input).length > 0, "Provide at least one field");
 
+export const measurementSettingsSchema = z
+  .object({
+    fields: z.array(z.string().trim().min(1).max(60)).max(30)
+  })
+  .strict();
+
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type WorkoutCreateInput = z.infer<typeof workoutCreateSchema>;
 export type WorkoutUpdateInput = z.infer<typeof workoutUpdateSchema>;
@@ -78,3 +84,4 @@ export type ExerciseUpdateInput = z.infer<typeof exerciseUpdateSchema>;
 export type ContentType = (typeof CONTENT_TYPES)[number];
 export type ContentCreateInput = z.infer<typeof contentCreateSchema>;
 export type ContentUpdateInput = z.infer<typeof contentUpdateSchema>;
+export type MeasurementSettingsInput = z.infer<typeof measurementSettingsSchema>;

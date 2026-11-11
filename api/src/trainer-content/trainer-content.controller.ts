@@ -25,6 +25,7 @@ import {
   exerciseCreateSchema,
   exerciseUpdateSchema,
   listQuerySchema,
+  measurementSettingsSchema,
   workoutCreateSchema,
   workoutUpdateSchema,
   type ContentCreateInput,
@@ -34,6 +35,7 @@ import {
   type ExerciseCreateInput,
   type ExerciseUpdateInput,
   type ListQuery,
+  type MeasurementSettingsInput,
   type WorkoutCreateInput,
   type WorkoutUpdateInput
 } from "./trainer-content.schemas.js";
@@ -214,5 +216,21 @@ export class TrainerContentController {
   @UseGuards(CsrfGuard)
   deleteDietItem(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
     return this.trainerContent.deleteContent(req.user!, "diet_item", id);
+  }
+
+  @Get("measurements")
+  @RequirePermission("trainer-content:read")
+  getMeasurements(@Req() req: SessionRequest) {
+    return this.trainerContent.getMeasurements(req.user!);
+  }
+
+  @Patch("measurements")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateMeasurements(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(measurementSettingsSchema)) body: MeasurementSettingsInput
+  ) {
+    return this.trainerContent.updateMeasurements(req.user!, body);
   }
 }

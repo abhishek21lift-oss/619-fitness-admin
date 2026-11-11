@@ -242,4 +242,44 @@ describe("trainer content", () => {
       ).toBeGreaterThan(0);
     }
   });
+
+  it("stores measurement fields in branch settings without overwriting other keys", async () => {
+    await ctx.prisma.branch.update({
+      where: { id: branchA.id },
+      data: { settingsJson: { gst_no: "07AAAAA0000A1Z5" } }
+    });
+
+    const empty = await trainer.get("/api/v1/trainer-content/measurements").expect(200);
+    expect(empty.body).toEqual({ fields: [] });
+
+    const saved = await patch(
+      "/trainer-content/measurements",
+      { fields: ["Weight", "Chest", "Waist"] },
+      trainer,
+      trainerCsrf
+    ).expect(200);
+    expect(saved.body).toEqual({ fields: ["Weight", "Chest", "Waist"] });
+
+    const branch = await ctx.prisma.branch.findUniqueOrThrow({ where: { id: branchA.id } });
+    expect(branch.settingsJson).toMatchObject({
+      gst_no: "07AAAAA0000A1Z5",
+      measurement_fields: ["Weight", "Chest", "Waist"]
+    });
+
+    expect(
+      await ctx.prisma.auditLog.count({
+        where: { action: "branch.measurements", branchId: branchA.id }
+      })
+    ).toBe(1);
+
+    await patch("/trainer-content/measurements", { fields: [""] }).expect(400);
+    await patch("/trainer-content/measurements", { fields: Array(31).fill("X") }).expect(400);
+    await desk
+      .patch("/api/v1/trainer-content/measurements")
+      .set("x-csrf-token", deskCsrf)
+      .send({ fields: ["Weight"] })
+      .expect(403);
+    await managerB.get("/api/v1/trainer-content/measurements").expect(200);
+    expect((await managerB.get("/api/v1/trainer-content/measurements")).body).toEqual({ fields: [] });
+  });
 });

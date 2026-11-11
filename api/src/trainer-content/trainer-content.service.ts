@@ -15,6 +15,7 @@ import type {
   ExerciseCreateInput,
   ExerciseUpdateInput,
   ListQuery,
+  MeasurementSettingsInput,
   WorkoutCreateInput,
   WorkoutUpdateInput
 } from "./trainer-content.schemas.js";
@@ -423,5 +424,44 @@ export class TrainerContentService {
       });
     });
     return { deleted: true };
+  }
+
+  private measurementFields(value: unknown): string[] {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+    const fields = (value as Record<string, unknown>).measurement_fields;
+    return Array.isArray(fields)
+      ? fields.filter((field): field is string => typeof field === "string")
+      : [];
+  }
+
+  async getMeasurements(user: SessionUser) {
+    const branchId = resolveBranchId(user);
+    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: branchId } });
+    return { fields: this.measurementFields(branch.settingsJson) };
+  }
+
+  async updateMeasurements(user: SessionUser, input: MeasurementSettingsInput) {
+    const branchId = resolveBranchId(user);
+    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: branchId } });
+    const settings =
+      branch.settingsJson && typeof branch.settingsJson === "object" && !Array.isArray(branch.settingsJson)
+        ? { ...(branch.settingsJson as Record<string, unknown>) }
+        : {};
+    settings.measurement_fields = input.fields;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.branch.update({
+        where: { id: branchId },
+        data: { settingsJson: settings as Prisma.InputJsonValue }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "branch.measurements",
+        entity: "branch",
+        entityId: branchId,
+        details: { fields: input.fields }
+      });
+    });
+    return { fields: input.fields };
   }
 }
