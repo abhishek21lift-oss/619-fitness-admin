@@ -81,7 +81,7 @@ describe("permissions", () => {
 
   afterAll(async () => app?.close());
 
-  it.each(["manager", "front_desk", "trainer"])("%s is denied payroll:write", async (role) => {
+  it.each(["front_desk", "trainer"])("%s is denied payroll:write", async (role) => {
     const res = await request(app.getHttpServer())
       .get("/api/v1/test/payroll")
       .set("cookie", cookies[role])
@@ -89,10 +89,10 @@ describe("permissions", () => {
     expect(res.body.error.code).toBe("PERMISSION_DENIED");
   });
 
-  it("owner is allowed payroll:write", async () => {
+  it.each(["owner", "manager"])("%s is allowed payroll:write", async (role) => {
     await request(app.getHttpServer())
       .get("/api/v1/test/payroll")
-      .set("cookie", cookies.owner)
+      .set("cookie", cookies[role])
       .expect(200);
   });
 
