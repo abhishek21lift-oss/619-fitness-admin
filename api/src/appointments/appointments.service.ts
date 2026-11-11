@@ -3,7 +3,7 @@ import { resolveBranchId } from "../auth/branch-scope.js";
 import type { SessionUser } from "../auth/auth.types.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { dateOnly, todayISO } from "../common/dates.js";
+import { dateOnly, isoDate, todayISO } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
@@ -50,9 +50,10 @@ export class AppointmentsService {
   private async assertClient(branchId: number, clientId: number) {
     const client = await this.prisma.client.findFirst({
       where: { id: clientId, branchId, status: { not: "deleted" } },
-      select: { id: true }
+      select: { id: true, firstName: true, phone: true }
     });
     if (!client) throw new ApiError(404, "NOT_FOUND", "Member not found.");
+    return client;
   }
 
   private async assertStaff(branchId: number, userId: number) {
@@ -123,7 +124,7 @@ export class AppointmentsService {
   async create(user: SessionUser, input: CreateAppointmentInput) {
     const branchId = this.branchId(user);
     this.assertTimeRange(input.startTime, input.endTime);
-    await this.assertClient(branchId, input.clientId);
+    const client = await this.assertClient(branchId, input.clientId);
     if (input.handledBy) await this.assertStaff(branchId, input.handledBy);
 
     const created = await this.prisma.$transaction(async (tx) => {
@@ -144,6 +145,23 @@ export class AppointmentsService {
         },
         include: appointmentInclude
       });
+      if (input.notifyClient) {
+        await tx.message.create({
+          data: {
+            branchId,
+            channel: "whatsapp",
+            clientId: client.id,
+            recipient: client.phone,
+            subject: "Appointment scheduled",
+            body: `Hello ${client.firstName}, your ${input.purpose} appointment is booked for ${input.date} at ${input.startTime}.`,
+            status: "queued",
+            provider: "local-outbox",
+            relatedType: "appointment",
+            relatedId: row.id,
+            createdBy: user.id
+          }
+        });
+      }
       await writeAudit(tx, {
         branchId,
         userId: user.id,
@@ -165,7 +183,13 @@ export class AppointmentsService {
     const startTime = input.startTime ?? existing.startTime;
     const endTime = input.endTime ?? existing.endTime;
     this.assertTimeRange(startTime, endTime);
-    if (input.clientId !== undefined) await this.assertClient(branchId, input.clientId);
+    const clientId = input.clientId ?? existing.clientId;
+    const client =
+      input.clientId !== undefined || input.notifyClient === true
+        ? clientId == null
+          ? null
+          : await this.assertClient(branchId, clientId)
+        : null;
     if (input.handledBy) await this.assertStaff(branchId, input.handledBy);
 
     const data: Prisma.AppointmentUncheckedUpdateInput = {};
@@ -185,6 +209,23 @@ export class AppointmentsService {
         data,
         include: appointmentInclude
       });
+      if (input.notifyClient === true && client) {
+        await tx.message.create({
+          data: {
+            branchId,
+            channel: "whatsapp",
+            clientId: client.id,
+            recipient: client.phone,
+            subject: "Appointment scheduled",
+            body: `Hello ${client.firstName}, your ${input.purpose ?? existing.purpose} appointment is booked for ${input.date ?? isoDate(existing.date)} at ${input.startTime ?? existing.startTime}.`,
+            status: "queued",
+            provider: "local-outbox",
+            relatedType: "appointment",
+            relatedId: row.id,
+            createdBy: user.id
+          }
+        });
+      }
       await writeAudit(tx, {
         branchId,
         userId: user.id,

@@ -117,7 +117,7 @@ describe("appointments", () => {
     await trainerAgent.get("/api/v1/appointments/lookups").expect(200);
   });
 
-  it("validates the time range and stores notify_client without sending", async () => {
+  it("validates the time range and queues a WhatsApp message when requested", async () => {
     const badRange = await createAppointment({
       clientId: clientA.id,
       purpose: "PT Session",
@@ -189,7 +189,22 @@ describe("appointments", () => {
       staff_name: "Trainer A"
     });
     expect(created.body.appointment.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(await ctx.prisma.message.count({ where: { relatedType: "appointment" } })).toBe(0);
+    const queued = await ctx.prisma.message.findFirstOrThrow({
+      where: { relatedType: "appointment", relatedId: created.body.appointment.id }
+    });
+    expect(queued).toMatchObject({
+      branchId: branchA.id,
+      channel: "whatsapp",
+      clientId: clientA.id,
+      recipient: clientA.phone,
+      subject: "Appointment scheduled",
+      body: `Hello ${clientA.firstName}, your PT Session appointment is booked for ${today} at 18:00.`,
+      status: "queued",
+      provider: "local-outbox",
+      relatedType: "appointment",
+      relatedId: created.body.appointment.id,
+      createdBy: desk.id
+    });
     expect(
       await ctx.prisma.auditLog.count({
         where: { action: "appointment.create", entityId: created.body.appointment.id }
@@ -306,6 +321,7 @@ describe("appointments", () => {
       endTime: "10:30"
     }).expect(201);
     const id = created.body.appointment.id as number;
+    expect(await ctx.prisma.message.count({ where: { relatedType: "appointment" } })).toBe(0);
 
     const updated = await deskAgent
       .patch(`/api/v1/appointments/${id}`)
@@ -329,6 +345,28 @@ describe("appointments", () => {
       client_id: clientA.id
     });
 
+    expect(await ctx.prisma.message.count({ where: { relatedType: "appointment" } })).toBe(0);
+
+    const other = await makeClient(branchA.id, { firstName: "Other" });
+    await deskAgent
+      .patch(`/api/v1/appointments/${id}`)
+      .set("x-csrf-token", deskCsrf)
+      .send({ clientId: other.id, notifyClient: true })
+      .expect(200);
+    const notified = await ctx.prisma.message.findFirstOrThrow({
+      where: { relatedType: "appointment", relatedId: id }
+    });
+    expect(notified).toMatchObject({
+      channel: "whatsapp",
+      clientId: other.id,
+      recipient: other.phone,
+      subject: "Appointment scheduled",
+      body: `Hello ${other.firstName}, your Diet Consultation appointment is booked for ${today} at 11:00.`,
+      status: "queued",
+      provider: "local-outbox",
+      createdBy: desk.id
+    });
+
     const invalid = await deskAgent
       .patch(`/api/v1/appointments/${id}`)
       .set("x-csrf-token", deskCsrf)
@@ -349,7 +387,7 @@ describe("appointments", () => {
       .send({ purpose: "Meeting" })
       .expect(404);
 
-    expect(await ctx.prisma.auditLog.count({ where: { action: "appointment.update" } })).toBe(1);
+    expect(await ctx.prisma.auditLog.count({ where: { action: "appointment.update" } })).toBe(2);
 
     const removed = await deskAgent
       .delete(`/api/v1/appointments/${id}`)
