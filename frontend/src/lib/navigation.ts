@@ -68,8 +68,11 @@ export const navigation: NavGroup[] = [
     { label: "Diet plans", href: "/trainer-content/diets", phase: "3b" }
   ] },
   { label: "Facility", icon: Building2, items: [
-    { label: "Equipment", href: "/facility/equipment", phase: "3" },
-    { label: "Notices", href: "/facility/notices", phase: "3" }
+    { label: "Equipment", href: "/facility/equipment", phase: "3", permission: "facility:read" },
+    { label: "Notices", href: "/facility/notices", phase: "3", permission: "facility:read" },
+    { label: "Rules", href: "/facility/rules", phase: "3", permission: "facility:read" },
+    { label: "Events", href: "/facility/events", phase: "3", permission: "facility:read" },
+    { label: "Feedback", href: "/facility/feedback", phase: "3", permission: "facility:read" }
   ] },
   { label: "Payroll & expenses", icon: Wallet, items: [
     { label: "Payroll", href: "/payroll", phase: "3b" },

@@ -1013,3 +1013,76 @@ export interface WhatsAppHistoryResponse {
   from: string;
   to: string;
 }
+
+export interface FacilityEquipment {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  name: string;
+  serial_number: string | null;
+  purchase_date: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface FacilityNotice {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  title: string;
+  description: string | null;
+  audience: string;
+  active: boolean;
+  created_at: string;
+}
+
+export interface FacilityRule {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  title: string;
+  description: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface FacilityEvent {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  title: string;
+  event_date: string | null;
+  type: string;
+  wish_text: string | null;
+  description: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface FacilityFeedback {
+  id: number;
+  client_id: number | null;
+  client_code: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string | null;
+  email: string | null;
+  rating: number | null;
+  body: string | null;
+  created_at: string;
+}
+
+export interface FacilityListResponse<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface FacilityFeedbackResponse {
+  rows: FacilityFeedback[];
+  total: number;
+  summary: { count: number; average: number | null };
+  from: string;
+  to: string;
+}
