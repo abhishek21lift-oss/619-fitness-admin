@@ -7,6 +7,8 @@ import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { serializeAsset } from "../app-content/app-content.serializers.js";
 import type {
+  AssignmentCreateInput,
+  AssignmentKind,
   ContentCreateInput,
   ContentType,
   ContentUpdateInput,
@@ -20,8 +22,10 @@ import type {
   WorkoutUpdateInput
 } from "./trainer-content.schemas.js";
 import {
+  serializeDietAssignment,
   serializeDietPlan,
   serializeExercise,
+  serializeWorkoutAssignment,
   serializeWorkoutPlan
 } from "./trainer-content.serializers.js";
 
@@ -424,6 +428,146 @@ export class TrainerContentService {
       });
     });
     return { deleted: true };
+  }
+
+  private async findMember(user: SessionUser, id: number) {
+    const member = await this.prisma.client.findFirst({
+      where: {
+        id,
+        branchId: resolveBranchId(user),
+        ...(user.role === "trainer" ? { assignedTrainerId: user.id } : {})
+      }
+    });
+    if (!member) throw notFound();
+    return member;
+  }
+
+  async memberContent(user: SessionUser, memberId: number) {
+    const branchId = resolveBranchId(user);
+    const member = await this.findMember(user, memberId);
+    const [workouts, diets, workoutPlans, dietPlans] = await Promise.all([
+      this.prisma.clientWorkout.findMany({
+        where: { clientId: member.id },
+        include: { workoutPlan: true },
+        orderBy: [{ assignedAt: "desc" }, { id: "desc" }]
+      }),
+      this.prisma.clientDiet.findMany({
+        where: { clientId: member.id },
+        include: { dietPlan: true },
+        orderBy: [{ assignedAt: "desc" }, { id: "desc" }]
+      }),
+      this.prisma.workoutPlan.findMany({
+        where: { branchId, active: true },
+        orderBy: { name: "asc" }
+      }),
+      this.prisma.dietPlan.findMany({
+        where: { branchId, active: true },
+        orderBy: { name: "asc" }
+      })
+    ]);
+    return {
+      workouts: workouts.map(serializeWorkoutAssignment),
+      diets: diets.map(serializeDietAssignment),
+      plans: {
+        workouts: workoutPlans.map(serializeWorkoutPlan),
+        diets: dietPlans.map(serializeDietPlan)
+      }
+    };
+  }
+
+  async assignPlan(user: SessionUser, memberId: number, input: AssignmentCreateInput) {
+    const branchId = resolveBranchId(user);
+    const member = await this.findMember(user, memberId);
+    const { kind, planId } = input;
+    return this.prisma.$transaction(async (tx) => {
+      if (kind === "workout") {
+        const plan = await tx.workoutPlan.findFirst({ where: { id: planId, branchId } });
+        if (!plan) throw notFound();
+        const duplicate = await tx.clientWorkout.findFirst({
+          where: { clientId: member.id, workoutPlanId: planId }
+        });
+        if (duplicate) {
+          throw new ApiError(409, "DUPLICATE_ASSIGNMENT", "This plan is already assigned to the member.");
+        }
+        const row = await tx.clientWorkout.create({
+          data: { clientId: member.id, workoutPlanId: planId, assignedBy: user.id },
+          include: { workoutPlan: true }
+        });
+        await writeAudit(tx, {
+          branchId,
+          userId: user.id,
+          action: "trainer_content.assign",
+          entity: "client_workout",
+          entityId: row.id,
+          details: { planId, memberId: member.id }
+        });
+        return serializeWorkoutAssignment(row);
+      }
+
+      const plan = await tx.dietPlan.findFirst({ where: { id: planId, branchId } });
+      if (!plan) throw notFound();
+      const duplicate = await tx.clientDiet.findFirst({
+        where: { clientId: member.id, dietPlanId: planId }
+      });
+      if (duplicate) {
+        throw new ApiError(409, "DUPLICATE_ASSIGNMENT", "This plan is already assigned to the member.");
+      }
+      const row = await tx.clientDiet.create({
+        data: { clientId: member.id, dietPlanId: planId, assignedBy: user.id },
+        include: { dietPlan: true }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "trainer_content.assign",
+        entity: "client_diet",
+        entityId: row.id,
+        details: { planId, memberId: member.id }
+      });
+      return serializeDietAssignment(row);
+    });
+  }
+
+  async unassignPlan(
+    user: SessionUser,
+    memberId: number,
+    kind: AssignmentKind,
+    assignmentId: number
+  ) {
+    const branchId = resolveBranchId(user);
+    const member = await this.findMember(user, memberId);
+    return this.prisma.$transaction(async (tx) => {
+      if (kind === "workout") {
+        const existing = await tx.clientWorkout.findFirst({
+          where: { id: assignmentId, clientId: member.id }
+        });
+        if (!existing) throw notFound();
+        await tx.clientWorkout.delete({ where: { id: existing.id } });
+        await writeAudit(tx, {
+          branchId,
+          userId: user.id,
+          action: "trainer_content.unassign",
+          entity: "client_workout",
+          entityId: existing.id,
+          details: { planId: existing.workoutPlanId, memberId: member.id }
+        });
+      } else {
+        const existing = await tx.clientDiet.findFirst({
+          where: { id: assignmentId, clientId: member.id }
+        });
+        if (!existing) throw notFound();
+        await tx.clientDiet.delete({ where: { id: existing.id } });
+        await writeAudit(tx, {
+          branchId,
+          userId: user.id,
+          action: "trainer_content.unassign",
+          entity: "client_diet",
+          entityId: existing.id,
+          details: { planId: existing.dietPlanId, memberId: member.id }
+        });
+      }
+      return { deleted: true };
+    });
   }
 
   private measurementFields(value: unknown): string[] {

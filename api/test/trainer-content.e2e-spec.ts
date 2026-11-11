@@ -282,4 +282,111 @@ describe("trainer content", () => {
     await managerB.get("/api/v1/trainer-content/measurements").expect(200);
     expect((await managerB.get("/api/v1/trainer-content/measurements")).body).toEqual({ fields: [] });
   });
+
+  async function createMember(input?: { branchId?: number; assignedTrainerId?: number }) {
+    return ctx.prisma.client.create({
+      data: {
+        branchId: input?.branchId ?? branchA.id,
+        assignedTrainerId: input?.assignedTrainerId,
+        code: `M-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        firstName: "Asha",
+        phone: "9000000001",
+        status: "active"
+      }
+    });
+  }
+
+  it("assigns and unassigns workout and diet plans for a member", async () => {
+    const member = await createMember();
+    const workout = await post("/trainer-content/workouts", { name: "Strength 101" }).expect(201);
+    const diet = await post("/trainer-content/diets", { name: "Lean bulk" }).expect(201);
+
+    const workoutAssignment = await post(`/members/${member.id}/trainer-content`, {
+      kind: "workout",
+      planId: workout.body.id
+    }).expect(201);
+    expect(workoutAssignment.body).toMatchObject({
+      client_id: member.id,
+      kind: "workout",
+      plan_id: workout.body.id,
+      assigned_by: managerUser.id
+    });
+
+    const dietAssignment = await post(`/members/${member.id}/trainer-content`, {
+      kind: "diet",
+      planId: diet.body.id
+    }).expect(201);
+    expect(dietAssignment.body).toMatchObject({
+      client_id: member.id,
+      kind: "diet",
+      plan_id: diet.body.id,
+      assigned_by: managerUser.id
+    });
+
+    const view = await manager.get(`/api/v1/members/${member.id}/trainer-content`).expect(200);
+    expect(view.body.workouts).toHaveLength(1);
+    expect(view.body.workouts[0]).toMatchObject({ id: workoutAssignment.body.id, plan_name: "Strength 101" });
+    expect(view.body.diets).toHaveLength(1);
+    expect(view.body.diets[0]).toMatchObject({ id: dietAssignment.body.id, plan_name: "Lean bulk" });
+    expect(view.body.plans.workouts).toHaveLength(1);
+    expect(view.body.plans.diets).toHaveLength(1);
+
+    const duplicate = await post(`/members/${member.id}/trainer-content`, {
+      kind: "workout",
+      planId: workout.body.id
+    }).expect(409);
+    expect(duplicate.body.error.code).toBe("DUPLICATE_ASSIGNMENT");
+
+    await manager.delete(
+      `/api/v1/members/${member.id}/trainer-content/workout/${workoutAssignment.body.id}`
+    ).set("x-csrf-token", managerCsrf).expect(200);
+    expect((await manager.get(`/api/v1/members/${member.id}/trainer-content`).expect(200)).body.workouts).toHaveLength(0);
+
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "trainer_content.assign", branchId: branchA.id } })
+    ).toBe(2);
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "trainer_content.unassign", branchId: branchA.id } })
+    ).toBe(1);
+  });
+
+  it("enforces trainer scope, branch scope and permissions", async () => {
+    const trainerUser = await ctx.prisma.user.findUniqueOrThrow({ where: { email: "trainer@example.com" } });
+    const assigned = await createMember({ assignedTrainerId: trainerUser.id });
+    const unassigned = await createMember();
+    const workout = await post("/trainer-content/workouts", { name: "Strength 101" }).expect(201);
+
+    await trainer.get(`/api/v1/members/${assigned.id}/trainer-content`).expect(200);
+    await post(`/members/${assigned.id}/trainer-content`, {
+      kind: "workout",
+      planId: workout.body.id
+    }, trainer, trainerCsrf).expect(201);
+
+    await trainer.get(`/api/v1/members/${unassigned.id}/trainer-content`).expect(404);
+    await post(`/members/${unassigned.id}/trainer-content`, {
+      kind: "workout",
+      planId: workout.body.id
+    }, trainer, trainerCsrf).expect(404);
+
+    await desk.get(`/api/v1/members/${assigned.id}/trainer-content`).expect(200);
+    await desk.post(`/api/v1/members/${assigned.id}/trainer-content`)
+      .set("x-csrf-token", deskCsrf)
+      .send({ kind: "workout", planId: workout.body.id })
+      .expect(403);
+
+    const branchBPlan = await post("/trainer-content/workouts", { name: "Branch B plan" }, managerB, managerBCsrf).expect(201);
+    await post(`/members/${assigned.id}/trainer-content`, {
+      kind: "workout",
+      planId: branchBPlan.body.id
+    }).expect(404);
+
+    const branchBMember = await createMember({ branchId: branchB.id });
+    await post(`/members/${branchBMember.id}/trainer-content`, {
+      kind: "workout",
+      planId: workout.body.id
+    }).expect(404);
+
+    await post(`/members/${assigned.id}/trainer-content`, { kind: "meal", planId: workout.body.id }).expect(400);
+    await manager.get("/api/v1/members/abc/trainer-content").expect(400);
+  });
 });

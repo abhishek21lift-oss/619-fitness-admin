@@ -74,6 +74,14 @@ export const measurementSettingsSchema = z
   })
   .strict();
 
+export const assignmentKindSchema = z.enum(["workout", "diet"]);
+export const assignmentCreateSchema = z
+  .object({
+    kind: assignmentKindSchema,
+    planId: z.number().int().positive()
+  })
+  .strict();
+
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type WorkoutCreateInput = z.infer<typeof workoutCreateSchema>;
 export type WorkoutUpdateInput = z.infer<typeof workoutUpdateSchema>;
@@ -85,3 +93,5 @@ export type ContentType = (typeof CONTENT_TYPES)[number];
 export type ContentCreateInput = z.infer<typeof contentCreateSchema>;
 export type ContentUpdateInput = z.infer<typeof contentUpdateSchema>;
 export type MeasurementSettingsInput = z.infer<typeof measurementSettingsSchema>;
+export type AssignmentKind = z.infer<typeof assignmentKindSchema>;
+export type AssignmentCreateInput = z.infer<typeof assignmentCreateSchema>;

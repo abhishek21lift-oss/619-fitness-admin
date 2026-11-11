@@ -18,6 +18,8 @@ import { RequirePermission } from "../auth/require-permission.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
+  assignmentCreateSchema,
+  assignmentKindSchema,
   contentCreateSchema,
   contentUpdateSchema,
   dietCreateSchema,
@@ -28,6 +30,8 @@ import {
   measurementSettingsSchema,
   workoutCreateSchema,
   workoutUpdateSchema,
+  type AssignmentCreateInput,
+  type AssignmentKind,
   type ContentCreateInput,
   type ContentUpdateInput,
   type DietCreateInput,
@@ -232,5 +236,40 @@ export class TrainerContentController {
     @Body(new ZodValidationPipe(measurementSettingsSchema)) body: MeasurementSettingsInput
   ) {
     return this.trainerContent.updateMeasurements(req.user!, body);
+  }
+}
+
+@Controller("members/:id/trainer-content")
+@UseGuards(SessionGuard, PermissionGuard)
+export class MemberTrainerContentController {
+  constructor(private readonly trainerContent: TrainerContentService) {}
+
+  @Get()
+  @RequirePermission("members:read")
+  get(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.memberContent(req.user!, id);
+  }
+
+  @Post()
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  assign(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(assignmentCreateSchema)) body: AssignmentCreateInput
+  ) {
+    return this.trainerContent.assignPlan(req.user!, id, body);
+  }
+
+  @Delete(":kind/:assignmentId")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  unassign(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Param("kind", new ZodValidationPipe(assignmentKindSchema)) kind: AssignmentKind,
+    @Param("assignmentId", ParseIntPipe) assignmentId: number
+  ) {
+    return this.trainerContent.unassignPlan(req.user!, id, kind, assignmentId);
   }
 }
