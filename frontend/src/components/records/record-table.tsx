@@ -103,7 +103,8 @@ export function RecordTable({
   searchPlaceholder,
   initialData,
   listQuery,
-  createDefaults
+  createDefaults,
+  writePermission = "facility:write"
 }: {
   endpoint: string;
   title: string;
@@ -114,9 +115,10 @@ export function RecordTable({
   initialData: RecordListResponse;
   listQuery?: Record<string, string>;
   createDefaults?: Record<string, unknown>;
+  writePermission?: string;
 }) {
   const { user, csrfToken } = useSession();
-  const canWrite = can(user, "facility:write");
+  const canWrite = can(user, writePermission);
   const router = useRouter();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);

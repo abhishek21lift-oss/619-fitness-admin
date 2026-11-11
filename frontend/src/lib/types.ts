@@ -1086,3 +1086,47 @@ export interface FacilityFeedbackResponse {
   from: string;
   to: string;
 }
+
+export interface ContentAssetJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number | null;
+  type: string;
+  title: string;
+  body: string | null;
+  image: string | null;
+  sort_order: number;
+  active: boolean;
+  created_at: string;
+}
+
+export interface ContentAssetsResponse {
+  rows: ContentAssetJson[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AppPermissionJson {
+  key: string;
+  label: string;
+  default: number;
+  value: boolean;
+}
+
+export interface AppPermissionsResponse {
+  rows: AppPermissionJson[];
+  food_type: string;
+  trainer_prefix: string;
+  customer_prefix: string;
+}
+
+export interface SocialLinksJson {
+  facebook: string;
+  instagram: string;
+  twitter: string;
+  youtube: string;
+  video: string;
+  linkedin: string;
+  whatsapp: string;
+}

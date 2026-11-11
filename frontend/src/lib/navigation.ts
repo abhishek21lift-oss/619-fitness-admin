@@ -79,7 +79,15 @@ export const navigation: NavGroup[] = [
     { label: "Expenses", href: "/expenses", phase: "3b" }
   ] },
   { label: "Multi-branch", icon: GitBranch, items: [{ label: "Branches", href: "/branches", phase: "3b" }] },
-  { label: "App content", icon: Smartphone, items: [{ label: "App content", href: "/app-content", phase: "3" }] },
+  { label: "App content", icon: Smartphone, items: [
+    { label: "Overview", href: "/app-content", phase: "3", permission: "app-content:read" },
+    { label: "Gallery", href: "/app-content/gallery", phase: "3", permission: "app-content:read" },
+    { label: "Banners", href: "/app-content/banners", phase: "3", permission: "app-content:read" },
+    { label: "Action items", href: "/app-content/actions", phase: "3", permission: "app-content:read" },
+    { label: "Quick actions", href: "/app-content/quick-actions", phase: "3", permission: "app-content:read" },
+    { label: "App permissions", href: "/app-content/permissions", phase: "3", permission: "app-content:read" },
+    { label: "Social links", href: "/app-content/social-links", phase: "3", permission: "app-content:read" }
+  ] },
   { label: "Community & wallet", icon: Trophy, items: [
     { label: "Community", href: "/community", phase: "3b" },
     { label: "Wallet", href: "/wallet", phase: "3b" }
