@@ -131,4 +131,5 @@ Do not expose Phase 1 screens to staff until the external items close. Phase 1 c
 - The available file is the synthetic 70-member seed (`README.md`), not production data. Its SHA-256 is `a7cc32874a83872bf2f7a0140432edfae757bf0fd3003922f8ad592b1e78f48d`.
 - The migration report now includes client code/name in status changes and email/role in permission mappings, so staff can review it without a database lookup.
 - Sign-off sheet and exact remaining inputs: `docs/runbooks/phase-0-signoff.md`.
-- Production snapshot confirmation and deployed staging login remain blocked on owner-supplied data and access. Permission mappings and the 28 status changes are ready for review, but must be regenerated on the production snapshot before final sign-off.
+- Owner decisions on 2026-11-11: no production snapshot is available; deployed staging is deferred; the permission mapping and subscription-derived status logic is approved as-is.
+- Phase 0 remains open for production cutover. Closing it without production data requires the greenfield waiver in the sign-off sheet. Until then, Phase 1–3 screens must not be exposed to staff.

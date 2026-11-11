@@ -114,11 +114,11 @@ Only console error observed was the pre-existing `favicon.ico` 404.
 
 ## Remaining Phase 0 blockers
 
-- Production snapshot confirmation.
-- Permission-mapping sign-off.
-- The 28 pending client status changes.
+- Production snapshot confirmation — owner confirmed unavailable on 2026-11-11.
+- Deployed staging login — owner deferred on 2026-11-11.
+- Permission mapping and client status derivation — logic approved 2026-11-11; production row-level sign-off needs a production snapshot.
 
-Phase 1–3 screens must not be exposed to staff until those close. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code. Current status, mappings, and the exact remaining inputs are in `docs/runbooks/phase-0-signoff.md`.
+Phase 1–3 screens must not be exposed to staff until those close, or until the greenfield waiver in `docs/runbooks/phase-0-signoff.md` is signed. The role permissions and navigation gates ship with this branch; the remaining gate is the external Phase 0 sign-off, not code.
 
 ## Risks and notes
 

@@ -2,15 +2,27 @@
 
 - Date: 2026-11-11
 - Purpose: close the remaining Phase 0 external gates before Phase 1–3 screens are exposed.
-- Current state: the code and rehearsals are ready; three owner inputs are still required.
+- Current state: the mapping and status-derivation logic is approved; the production snapshot and deployed staging gates remain open.
+
+## Owner decisions 2026-11-11
+
+- Permission mappings and subscription-derived status logic: **approved as-is**. Production row-level sign-off still needs a production snapshot; the current 28 rows are synthetic.
+- Production snapshot: **not available**. There is no production SQLite file, WAL, uploads directory, or snapshot date on this machine. Phase 0 cannot claim a production cutover.
+- Deployed staging login: **deferred**. No staging URL, DNS, or TLS access is available. This gate stays open; a local Docker run is not deployed staging.
+
+Consequences:
+
+- Phase 0 remains open for production cutover.
+- Phase 1–3 screens must not be exposed to staff.
+- To close without production data, the owner must sign the greenfield waiver below. That is a product decision: it accepts that no historical membership, payment, or attendance data will be migrated.
 
 ## Blocker status
 
 | Blocker | Status | Needed to close |
 | --- | --- | --- |
-| Production snapshot confirmation | **Blocked** | The production SQLite file, its WAL, the uploads directory, and the snapshot date. The only file on this machine is the 70-member synthetic seed. |
-| Deployed staging login | **Blocked** | A staging URL and access, or confirmation that a local Docker deployment is acceptable for the staging gate. No git remote, DNS, TLS, or deploy target is configured. |
-| Permission mappings and 28 client status changes | **Ready for sign-off** | Owner review of the mappings and status table below. Production sign-off must be repeated on the confirmed production snapshot. |
+| Production snapshot confirmation | **Open — owner says unavailable** | The production SQLite file, its WAL, the uploads directory, and the snapshot date. The only file on this machine is the 70-member synthetic seed. |
+| Deployed staging login | **Open — owner deferred** | A staging URL and access. No git remote, DNS, TLS, or deploy target is configured. |
+| Permission mappings and 28 client status changes | **Logic approved** | Owner approved the mapping and derivation logic. Production row-level sign-off still needs a production snapshot. |
 
 ## Snapshot check
 
@@ -129,16 +141,27 @@ When a staging URL is supplied, run:
 4. Confirm the session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS.
 5. Record the staging URL, commit SHA, timestamp, and response codes in the Phase 0 evidence.
 
+## Greenfield waiver
+
+Use this only if there is genuinely no production data to migrate. Without it, Phase 0 stays open.
+
+- [ ] I confirm there is no production SQLite snapshot to migrate.
+- [ ] I accept that no historical memberships, payments, attendance, or uploads will be carried over.
+- [ ] Launch will start from fresh data, not a production migration.
+- [ ] I understand this is a product decision, not a technical sign-off.
+
+Owner: ____________________  Date: __________
+
 ## Owner sign-off
 
 Fill this only after reviewing the production snapshot, not the synthetic seed:
 
+- [x] Permission mapping and status-derivation logic approved (2026-11-11).
 - [ ] Production snapshot file, WAL, uploads, and snapshot date received and hashed.
 - [ ] Two production rehearsals match with no errors.
-- [ ] Permission mappings approved.
 - [ ] Every production client status change reviewed and approved.
 - [ ] Deployed staging login passed.
 
 Owner: ____________________  Date: __________
 
-Until every box is checked, Phase 1–3 screens must not be exposed to staff.
+Until the production snapshot, production rehearsal, and staging box are checked — or the greenfield waiver is signed — Phase 1–3 screens must not be exposed to staff.
