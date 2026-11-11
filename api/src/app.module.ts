@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AppContentModule } from "./app-content/app-content.module.js";
 import { AppointmentsModule } from "./appointments/appointments.module.js";
 import { AttendanceModule } from "./attendance/attendance.module.js";
 import { AuthModule } from "./auth/auth.module.js";
@@ -35,6 +36,7 @@ import { StaffModule } from "./staff/staff.module.js";
     SettingsModule,
     NotificationsModule,
     FacilityModule,
+    AppContentModule,
     FeedbackModule
   ]
 })
