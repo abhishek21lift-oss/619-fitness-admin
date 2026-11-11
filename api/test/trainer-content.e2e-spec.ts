@@ -350,6 +350,28 @@ describe("trainer content", () => {
     ).toBe(1);
   });
 
+  it("rejects concurrent duplicate assignments", async () => {
+    const member = await createMember();
+    const workout = await post("/trainer-content/workouts", { name: "Strength 101" }).expect(201);
+
+    const attempts = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        post(`/members/${member.id}/trainer-content`, {
+          kind: "workout",
+          planId: workout.body.id
+        })
+      )
+    );
+
+    expect(attempts.filter((response) => response.status === 201)).toHaveLength(1);
+    expect(attempts.filter((response) => response.status === 409)).toHaveLength(attempts.length - 1);
+    expect(
+      await ctx.prisma.clientWorkout.count({
+        where: { clientId: member.id, workoutPlanId: workout.body.id }
+      })
+    ).toBe(1);
+  });
+
   it("enforces trainer scope, branch scope and permissions", async () => {
     const trainerUser = await ctx.prisma.user.findUniqueOrThrow({ where: { email: "trainer@example.com" } });
     const assigned = await createMember({ assignedTrainerId: trainerUser.id });

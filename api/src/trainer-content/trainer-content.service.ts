@@ -480,6 +480,8 @@ export class TrainerContentService {
     const member = await this.findMember(user, memberId);
     const { kind, planId } = input;
     return this.prisma.$transaction(async (tx) => {
+      // Serialize assignments per member so concurrent duplicates cannot both pass the check.
+      await tx.$queryRaw`SELECT id FROM clients WHERE id = ${member.id} FOR UPDATE`;
       if (kind === "workout") {
         const plan = await tx.workoutPlan.findFirst({ where: { id: planId, branchId } });
         if (!plan) throw notFound();
