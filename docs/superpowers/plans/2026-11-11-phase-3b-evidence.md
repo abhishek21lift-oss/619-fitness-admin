@@ -43,7 +43,7 @@ Slice 1: trainer content. Completed 2026-11-11.
 
 | Check | Command | Result |
 |---|---|---|
-| API | `npm --prefix api test` | 36 test files passed, 271 tests passed |
+| API | `npm --prefix api test` | 36 test files passed, 273 tests passed |
 | Legacy | `npm test` | 23 tests passed, 0 failed |
 | Frontend types | `npm --prefix frontend run typecheck` | PASS |
 | Frontend lint | `npm --prefix frontend run lint` | PASS |
@@ -72,3 +72,4 @@ The Next server log contained no `ApiError` lines during the walkthrough.
 - No schema migration was written or run. Measurement fields reuse `Branch.settings_json`; recipes and diet items reuse `content_assets`.
 - No dependency was added.
 - Front desk sees the member assignment card read-only while the trainer content list endpoints return 403 for that role.
+- Final review fixed two defects: notification recipient filtering now matches plan service categories exactly, and member plan assignment serializes concurrent requests per member so duplicate protection holds under load. Both fixes carry regression tests.
