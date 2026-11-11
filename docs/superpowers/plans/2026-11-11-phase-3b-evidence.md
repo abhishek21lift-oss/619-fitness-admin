@@ -73,3 +73,67 @@ The Next server log contained no `ApiError` lines during the walkthrough.
 - No dependency was added.
 - Front desk sees the member assignment card read-only while the trainer content list endpoints return 403 for that role.
 - Final review fixed two defects: notification recipient filtering now matches plan service categories exactly, and member plan assignment serializes concurrent requests per member so duplicate protection holds under load. Both fixes carry regression tests.
+
+## Slice 2: Payroll, expenses, vendors
+
+Completed 2026-11-11.
+
+### Scope shipped
+
+- Monthly payroll generation from active staff salary, weekly/day conversion, and absent-day deduction.
+- Pending payroll edits, payment, paid-row immutability, and the payroll register.
+- Expense records with vendor, date, mode, notes, money, and branch scope.
+- Vendor management including global vendor reads.
+- Permissions `payroll:read/write`, `expenses:read/write`, `vendors:read/write`; manager defaults include payroll.
+- Three screens: `/payroll`, `/expenses`, `/expenses/vendors`.
+
+### Files added
+
+- `api/src/vendors/*`
+- `api/src/expenses/*`
+- `api/src/payroll/*`
+- `api/test/payroll-expenses-vendors.e2e-spec.ts`
+- `frontend/src/app/(app)/payroll/page.tsx`
+- `frontend/src/app/(app)/expenses/page.tsx`
+- `frontend/src/app/(app)/expenses/vendors/page.tsx`
+- `frontend/src/components/payroll/payroll-table.tsx`
+- `frontend/src/components/expenses/expense-table.tsx`
+
+### Files modified
+
+- `api/src/app.module.ts` — register the three modules.
+- `api/src/staff/staff.schemas.ts` — grantable permissions.
+- `api/src/auth/permissions.ts` — manager payroll default.
+- `frontend/src/lib/navigation.ts` — permissions and the Vendors item.
+- `frontend/src/lib/types.ts` — payroll, expense and vendor types.
+
+### Suite results
+
+| Check | Command | Result |
+|---|---|---|
+| API | `npm --prefix api test` | 37 test files passed, 279 tests passed |
+| Legacy | `npm test` | 23 tests passed, 0 failed |
+| Frontend types | `npm --prefix frontend run typecheck` | PASS |
+| Frontend lint | `npm --prefix frontend run lint` | PASS |
+| Frontend build | `npm --prefix frontend run build -- --webpack` | PASS; routes `/payroll`, `/expenses`, `/expenses/vendors` emitted |
+
+### Browser walkthrough
+
+| Account | Check | Result |
+|---|---|---|
+| Unauthenticated | `/payroll`, `/expenses`, `/expenses/vendors` redirect to `/login` | PASS |
+| `admin@ydl.local` | Edited trainer salary `30000`, period `month`, deduct absent on; saved | PASS |
+| `admin@ydl.local` | `/payroll` Generate created the row; incentives `500`, deductions `200`, Net `₹30,300`; Pay marked it paid; refresh kept it paid | PASS |
+| `admin@ydl.local` | `/expenses/vendors` created `Metro Power`, row appeared; edit and delete worked | PASS |
+| `admin@ydl.local` | `/expenses` created an expense against `Metro Power`; row showed vendor name and `₹4,750`; edit and delete worked | PASS |
+| `manager@ydl.local` | `/payroll`, `/expenses`, `/expenses/vendors` load; Payroll & expenses nav group visible | PASS |
+| `sonam@ydl.local` (front desk) | Each of the three routes returns the 403 Access denied page; nav group absent | PASS |
+| `narayan@ydl.local` (trainer) | Each of the three routes returns the 403 Access denied page; nav group absent | PASS |
+
+### Notes
+
+- No schema migration was written or run.
+- No dependency was added.
+- Regenerating payroll recalculates base and absent-day deduction for pending rows; incentives are preserved and paid rows are untouched.
+- Payroll pays every active user in the branch, including the owner, matching the legacy register.
+- Deleting a vendor leaves its expenses in place with an empty vendor.
