@@ -18,6 +18,7 @@ import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
 import { TrainerContentModule } from "./trainer-content/trainer-content.module.js";
+import { VendorsModule } from "./vendors/vendors.module.js";
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { TrainerContentModule } from "./trainer-content/trainer-content.module.j
     FacilityModule,
     AppContentModule,
     TrainerContentModule,
+    VendorsModule,
     FeedbackModule
   ]
 })
