@@ -924,3 +924,24 @@ export interface ReportResponse {
   rows: Record<string, unknown>[];
   summary: ReportSummary[];
 }
+
+export interface BranchProfileJson {
+  id: number;
+  name: string;
+  code: string;
+  address1: string | null;
+  address2: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  pincode: string | null;
+  phone: string | null;
+  email: string | null;
+  logo: string | null;
+  currency: string;
+  timezone: string;
+  created_at: string;
+}
+
+export type FitnessCenterSettings = Record<string, boolean | string | number>;
+

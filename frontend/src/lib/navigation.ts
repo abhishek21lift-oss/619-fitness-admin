@@ -85,7 +85,12 @@ export const navigation: NavGroup[] = [
     { label: "SMS recharges", href: "/messaging/sms-recharges", phase: "3c" }
   ] },
   { label: "Reports", icon: BarChart3, items: [{ label: "Reports", href: "/reports", phase: "3", permission: "reports:read" }] },
-  { label: "Settings", icon: Settings, items: [{ label: "Settings", href: "/settings", phase: "3" }] },
+  { label: "Settings", icon: Settings, items: [
+    { label: "Overview", href: "/settings", phase: "3", permission: "settings:read" },
+    { label: "Billing settings", href: "/settings/billing", phase: "3", permission: "settings:read" },
+    { label: "Branch profile", href: "/settings/branch", phase: "3", permission: "settings:read" },
+    { label: "Fitness center", href: "/settings/fitness-center", phase: "3", permission: "settings:read" }
+  ] },
   { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] },
   { label: "AI", icon: Sparkles, items: [{ label: "AI assistant", href: "/ai", phase: "4" }] }
 ];
