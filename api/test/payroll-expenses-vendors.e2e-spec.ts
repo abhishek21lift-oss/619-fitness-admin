@@ -183,4 +183,85 @@ describe("payroll, expenses and vendors", () => {
       expect(await ctx.prisma.auditLog.count({ where: { action, branchId: branchA.id } })).toBe(1);
     }
   });
+
+  it("generates monthly payroll with converted weekly and daily salaries", async () => {
+    const weekly = await createUser(ctx.prisma, {
+      branchId: branchA.id,
+      role: "trainer",
+      email: "weekly@example.com"
+    });
+    const daily = await createUser(ctx.prisma, {
+      branchId: branchA.id,
+      role: "trainer",
+      email: "daily@example.com"
+    });
+    await ctx.prisma.user.update({
+      where: { id: managerUser.id },
+      data: { salaryPaise: 5_000_000, salaryPeriod: "month" }
+    });
+    await ctx.prisma.user.update({
+      where: { id: weekly.id },
+      data: { salaryPaise: 1_000_001, salaryPeriod: "week" }
+    });
+    await ctx.prisma.user.update({
+      where: { id: daily.id },
+      data: { salaryPaise: 300_000, salaryPeriod: "day" }
+    });
+
+    const generated = await post("/payroll/generate", { month: "2026-01" }).expect(200);
+    const rowFor = (userId: number) =>
+      generated.body.rows.find((row: { user_id: number }) => row.user_id === userId);
+    expect(rowFor(managerUser.id)).toMatchObject({
+      base_paise: 5_000_000,
+      incentives_paise: 0,
+      deductions_paise: 0,
+      net_paise: 5_000_000,
+      status: "pending",
+      paid_at: null
+    });
+    expect(rowFor(weekly.id)).toMatchObject({ base_paise: 4_333_338, net_paise: 4_333_338 });
+    expect(rowFor(daily.id)).toMatchObject({ base_paise: 9_000_000, net_paise: 9_000_000 });
+    expect(generated.body.summary).toEqual({
+      base_paise: 18_333_338,
+      incentives_paise: 0,
+      deductions_paise: 0,
+      net_paise: 18_333_338
+    });
+
+    const second = await post("/payroll/generate", { month: "2026-01" }).expect(200);
+    expect(second.body.rows.map((row: { id: number }) => row.id).sort()).toEqual(
+      generated.body.rows.map((row: { id: number }) => row.id).sort()
+    );
+    expect(await ctx.prisma.payroll.count({ where: { month: "2026-01" } })).toBe(6);
+  });
+
+  it("deducts absent days inside the month only", async () => {
+    await ctx.prisma.user.update({
+      where: { id: trainerUser.id },
+      data: { salaryPaise: 300_000, salaryPeriod: "month", deductAbsent: true }
+    });
+    for (const date of ["2026-02-01", "2026-02-15", "2026-02-28", "2026-03-01"]) {
+      await ctx.prisma.staffAttendance.create({
+        data: { branchId: branchA.id, userId: trainerUser.id, date: dateOnly(date), status: "absent" }
+      });
+    }
+    await ctx.prisma.staffAttendance.create({
+      data: {
+        branchId: branchA.id,
+        userId: trainerUser.id,
+        date: dateOnly("2026-02-10"),
+        status: "leave"
+      }
+    });
+
+    const generated = await post("/payroll/generate", { month: "2026-02" }).expect(200);
+    const row = generated.body.rows.find(
+      (entry: { user_id: number }) => entry.user_id === trainerUser.id
+    );
+    expect(row).toMatchObject({
+      base_paise: 300_000,
+      deductions_paise: 30_000,
+      net_paise: 270_000
+    });
+  });
 });

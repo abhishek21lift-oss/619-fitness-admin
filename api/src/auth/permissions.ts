@@ -23,6 +23,7 @@ const DEFAULTS: Record<string, string[]> = {
     "facility:*",
     "expenses:*",
     "vendors:*",
+    "payroll:*",
     "app-content:*",
     "community:*",
     "wallet:*",
