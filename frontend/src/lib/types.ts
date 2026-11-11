@@ -1229,3 +1229,25 @@ export interface VendorListResponse {
   page: number;
   limit: number;
 }
+
+export interface ExpenseJson {
+  [key: string]: unknown;
+  id: number;
+  branch_id: number;
+  category: string;
+  vendor_id: number | null;
+  vendor_name: string | null;
+  amount_paise: number;
+  date: string;
+  mode: string | null;
+  notes: string | null;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface ExpensesResponse {
+  rows: ExpenseJson[];
+  total: number;
+  page: number;
+  limit: number;
+}

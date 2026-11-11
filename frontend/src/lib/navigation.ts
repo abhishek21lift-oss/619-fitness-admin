@@ -80,7 +80,7 @@ export const navigation: NavGroup[] = [
   ] },
   { label: "Payroll & expenses", icon: Wallet, items: [
     { label: "Payroll", href: "/payroll", phase: "3b" },
-    { label: "Expenses", href: "/expenses", phase: "3b" },
+    { label: "Expenses", href: "/expenses", phase: "3b", permission: "expenses:read" },
     { label: "Vendors", href: "/expenses/vendors", phase: "3b", permission: "vendors:read" }
   ] },
   { label: "Multi-branch", icon: GitBranch, items: [{ label: "Branches", href: "/branches", phase: "3b" }] },
