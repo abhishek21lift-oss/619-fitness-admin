@@ -191,4 +191,55 @@ describe("trainer content", () => {
     const list = await manager.get("/api/v1/trainer-content/workouts").expect(200);
     expect(list.body.rows[0].days).toEqual(["Push"]);
   });
+
+  it("manages recipes and diet items through trainer content assets", async () => {
+    const recipe = await post("/trainer-content/recipes", {
+      title: "Oats bowl",
+      body: "Oats, milk, banana",
+      image: "/media/oats.png",
+      active: true
+    }).expect(201);
+    expect(recipe.body).toMatchObject({
+      branch_id: branchA.id,
+      type: "recipe",
+      title: "Oats bowl",
+      body: "Oats, milk, banana",
+      image: "/media/oats.png",
+      active: true
+    });
+
+    const item = await post("/trainer-content/diet-items", { title: "Paneer" }).expect(201);
+    expect(item.body).toMatchObject({ branch_id: branchA.id, type: "diet_item", title: "Paneer" });
+
+    expect((await trainer.get("/api/v1/trainer-content/recipes").expect(200)).body.total).toBe(1);
+    expect((await trainer.get("/api/v1/trainer-content/diet-items").expect(200)).body.total).toBe(1);
+    expect((await desk.get("/api/v1/trainer-content/recipes").expect(403)).body.error.code).toBe(
+      "PERMISSION_DENIED"
+    );
+
+    const updated = await patch(`/trainer-content/recipes/${recipe.body.id}`, {
+      title: "Oats bowl deluxe"
+    }).expect(200);
+    expect(updated.body.title).toBe("Oats bowl deluxe");
+
+    const viaAppContent = await manager.get("/api/v1/app-content/assets?type=recipe").expect(200);
+    expect(viaAppContent.body.total).toBe(1);
+    expect(viaAppContent.body.rows[0].title).toBe("Oats bowl deluxe");
+
+    await managerB
+      .delete(`/api/v1/trainer-content/recipes/${recipe.body.id}`)
+      .set("x-csrf-token", managerBCsrf)
+      .expect(404);
+    await manager
+      .delete(`/api/v1/trainer-content/recipes/${recipe.body.id}`)
+      .set("x-csrf-token", managerCsrf)
+      .expect(200);
+    expect((await manager.get("/api/v1/trainer-content/recipes").expect(200)).body.total).toBe(0);
+
+    for (const action of ["content_asset.create", "content_asset.update", "content_asset.delete"]) {
+      expect(
+        await ctx.prisma.auditLog.count({ where: { action, branchId: branchA.id } })
+      ).toBeGreaterThan(0);
+    }
+  });
 });

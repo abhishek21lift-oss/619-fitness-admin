@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const ASSET_TYPES = ["gallery", "banner", "action", "quick_action"] as const;
+export const ASSET_TYPES = [
+  "gallery",
+  "banner",
+  "action",
+  "quick_action",
+  "recipe",
+  "diet_item"
+] as const;
 
 export const APP_PERMISSIONS: ReadonlyArray<readonly [string, string, number]> = [
   ["online_training", "Enable Online Training", 0],

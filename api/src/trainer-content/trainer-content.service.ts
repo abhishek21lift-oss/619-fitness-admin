@@ -5,7 +5,11 @@ import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { serializeAsset } from "../app-content/app-content.serializers.js";
 import type {
+  ContentCreateInput,
+  ContentType,
+  ContentUpdateInput,
   DietCreateInput,
   DietUpdateInput,
   ExerciseCreateInput,
@@ -318,5 +322,106 @@ export class TrainerContentService {
       });
       return serializeExercise(row);
     });
+  }
+
+  async listContent(user: SessionUser, type: ContentType, query: ListQuery) {
+    const branchId = resolveBranchId(user);
+    const where: Prisma.ContentAssetWhereInput = {
+      branchId,
+      type,
+      ...(query.q
+        ? { OR: search(query.q, ["title", "body"]) as Prisma.ContentAssetWhereInput[] }
+        : {})
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.contentAsset.findMany({
+        where,
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit
+      }),
+      this.prisma.contentAsset.count({ where })
+    ]);
+    return { rows: rows.map(serializeAsset), total, page: query.page, limit: query.limit };
+  }
+
+  async createContent(user: SessionUser, type: ContentType, input: ContentCreateInput) {
+    const branchId = resolveBranchId(user);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.contentAsset.create({
+        data: {
+          branchId,
+          type,
+          title: input.title,
+          body: nullableText(input.body),
+          image: nullableText(input.image),
+          sortOrder: input.sortOrder ?? 0,
+          active: input.active ?? true
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "content_asset.create",
+        entity: "content_asset",
+        entityId: row.id,
+        details: { title: row.title, type: row.type }
+      });
+      return serializeAsset(row);
+    });
+  }
+
+  async updateContent(
+    user: SessionUser,
+    type: ContentType,
+    id: number,
+    input: ContentUpdateInput
+  ) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.contentAsset.findFirst({
+      where: { id, branchId, type }
+    });
+    if (!existing) throw notFound();
+
+    const data: Prisma.ContentAssetUpdateInput = {};
+    if (input.title !== undefined) data.title = input.title;
+    if (input.body !== undefined) data.body = nullableText(input.body);
+    if (input.image !== undefined) data.image = nullableText(input.image);
+    if (input.sortOrder !== undefined) data.sortOrder = input.sortOrder;
+    if (input.active !== undefined) data.active = input.active;
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.contentAsset.update({ where: { id: existing.id }, data });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "content_asset.update",
+        entity: "content_asset",
+        entityId: row.id,
+        details: { title: row.title, type: row.type }
+      });
+      return serializeAsset(row);
+    });
+  }
+
+  async deleteContent(user: SessionUser, type: ContentType, id: number) {
+    const branchId = resolveBranchId(user);
+    const existing = await this.prisma.contentAsset.findFirst({
+      where: { id, branchId, type }
+    });
+    if (!existing) throw notFound();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.contentAsset.delete({ where: { id: existing.id } });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "content_asset.delete",
+        entity: "content_asset",
+        entityId: existing.id,
+        details: { title: existing.title, type: existing.type }
+      });
+    });
+    return { deleted: true };
   }
 }

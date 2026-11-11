@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -17,6 +18,8 @@ import { RequirePermission } from "../auth/require-permission.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
+  contentCreateSchema,
+  contentUpdateSchema,
   dietCreateSchema,
   dietUpdateSchema,
   exerciseCreateSchema,
@@ -24,6 +27,8 @@ import {
   listQuerySchema,
   workoutCreateSchema,
   workoutUpdateSchema,
+  type ContentCreateInput,
+  type ContentUpdateInput,
   type DietCreateInput,
   type DietUpdateInput,
   type ExerciseCreateInput,
@@ -141,5 +146,73 @@ export class TrainerContentController {
   @UseGuards(CsrfGuard)
   toggleExercise(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
     return this.trainerContent.toggleExercise(req.user!, id);
+  }
+
+  @Get("recipes")
+  @RequirePermission("trainer-content:read")
+  listRecipes(@Req() req: SessionRequest, @Query(listPipe) query: ListQuery) {
+    return this.trainerContent.listContent(req.user!, "recipe", query);
+  }
+
+  @Post("recipes")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  createRecipe(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(contentCreateSchema)) body: ContentCreateInput
+  ) {
+    return this.trainerContent.createContent(req.user!, "recipe", body);
+  }
+
+  @Patch("recipes/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateRecipe(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(contentUpdateSchema)) body: ContentUpdateInput
+  ) {
+    return this.trainerContent.updateContent(req.user!, "recipe", id, body);
+  }
+
+  @Delete("recipes/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  deleteRecipe(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.deleteContent(req.user!, "recipe", id);
+  }
+
+  @Get("diet-items")
+  @RequirePermission("trainer-content:read")
+  listDietItems(@Req() req: SessionRequest, @Query(listPipe) query: ListQuery) {
+    return this.trainerContent.listContent(req.user!, "diet_item", query);
+  }
+
+  @Post("diet-items")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  createDietItem(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(contentCreateSchema)) body: ContentCreateInput
+  ) {
+    return this.trainerContent.createContent(req.user!, "diet_item", body);
+  }
+
+  @Patch("diet-items/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  updateDietItem(
+    @Req() req: SessionRequest,
+    @Param("id", ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(contentUpdateSchema)) body: ContentUpdateInput
+  ) {
+    return this.trainerContent.updateContent(req.user!, "diet_item", id, body);
+  }
+
+  @Delete("diet-items/:id")
+  @RequirePermission("trainer-content:write")
+  @UseGuards(CsrfGuard)
+  deleteDietItem(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.trainerContent.deleteContent(req.user!, "diet_item", id);
   }
 }

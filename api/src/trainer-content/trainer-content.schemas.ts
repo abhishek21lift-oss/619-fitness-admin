@@ -52,6 +52,22 @@ export const exerciseUpdateSchema = exerciseCreateSchema
   .partial()
   .refine((input) => Object.keys(input).length > 0, "Provide at least one field");
 
+export const CONTENT_TYPES = ["recipe", "diet_item"] as const;
+
+export const contentCreateSchema = z
+  .object({
+    title: z.string().trim().min(1, "Title is required").max(160),
+    body: optionalText(2000),
+    image: optionalText(500),
+    sortOrder: z.number().int().min(0).optional(),
+    active: z.boolean().optional()
+  })
+  .strict();
+
+export const contentUpdateSchema = contentCreateSchema
+  .partial()
+  .refine((input) => Object.keys(input).length > 0, "Provide at least one field");
+
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type WorkoutCreateInput = z.infer<typeof workoutCreateSchema>;
 export type WorkoutUpdateInput = z.infer<typeof workoutUpdateSchema>;
@@ -59,3 +75,6 @@ export type DietCreateInput = z.infer<typeof dietCreateSchema>;
 export type DietUpdateInput = z.infer<typeof dietUpdateSchema>;
 export type ExerciseCreateInput = z.infer<typeof exerciseCreateSchema>;
 export type ExerciseUpdateInput = z.infer<typeof exerciseUpdateSchema>;
+export type ContentType = (typeof CONTENT_TYPES)[number];
+export type ContentCreateInput = z.infer<typeof contentCreateSchema>;
+export type ContentUpdateInput = z.infer<typeof contentUpdateSchema>;
