@@ -1,0 +1,27 @@
+import type { Client, CommunityPost, User } from "../generated/prisma/client.js";
+
+type CommunityPostRow = CommunityPost & {
+  client: Pick<Client, "code" | "firstName" | "lastName" | "phone"> | null;
+  moderator: Pick<User, "name"> | null;
+};
+
+export function clientName(client: Pick<Client, "firstName" | "lastName">) {
+  return [client.firstName, client.lastName].filter(Boolean).join(" ");
+}
+
+export function serializeCommunityPost(row: CommunityPostRow) {
+  return {
+    id: row.id,
+    branch_id: row.branchId,
+    client_id: row.clientId,
+    client_name: row.client ? clientName(row.client) : null,
+    client_code: row.client?.code ?? null,
+    client_phone: row.client?.phone ?? null,
+    body: row.body,
+    image: row.image,
+    status: row.status,
+    moderated_by: row.moderatedBy,
+    moderated_by_name: row.moderator?.name ?? null,
+    created_at: row.createdAt.toISOString()
+  };
+}
