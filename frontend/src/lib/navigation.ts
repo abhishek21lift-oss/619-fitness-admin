@@ -1,5 +1,5 @@
 import {
-  BarChart3, Building2, CalendarCheck, CalendarDays, Clock, CreditCard, Dumbbell,
+  BarChart3, Bell, Building2, CalendarCheck, CalendarDays, Clock, CreditCard, Dumbbell,
   Fingerprint, GitBranch, HelpCircle, LayoutDashboard, MessageSquare, Receipt,
   Search, Settings, ShoppingBag, Smartphone, Sparkles, Trophy, UserCog, Users, Wallet,
   type LucideIcon
@@ -51,6 +51,12 @@ export const navigation: NavGroup[] = [
     { label: "Session feedback", href: "/classes/session-feedback", phase: "2", permission: "feedback:read" }
   ] },
   { label: "Appointments", icon: Clock, items: [{ label: "Appointments", href: "/appointments", phase: "2", permission: "appointments:read" }] },
+  { label: "Notifications", icon: Bell, items: [
+    { label: "Send notification", href: "/notifications", phase: "3", permission: "notifications:read" },
+    { label: "WhatsApp", href: "/notifications/whatsapp", phase: "3", permission: "notifications:read" },
+    { label: "WhatsApp settings", href: "/notifications/whatsapp/settings", phase: "3", permission: "notifications:read" },
+    { label: "Message history", href: "/notifications/whatsapp/history", phase: "3", permission: "notifications:read" }
+  ] },
   { label: "Staff", icon: UserCog, items: [
     { label: "Staff", href: "/staff", phase: "2", permission: "staff:read" },
     { label: "Access control", href: "/staff/access", phase: "2", permission: "staff:access" },

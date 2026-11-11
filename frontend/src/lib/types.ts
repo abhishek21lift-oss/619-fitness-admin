@@ -945,3 +945,71 @@ export interface BranchProfileJson {
 
 export type FitnessCenterSettings = Record<string, boolean | string | number>;
 
+
+export interface MessageJson {
+  id: number;
+  branch_id: number | null;
+  channel: string;
+  client_id: number | null;
+  recipient: string | null;
+  subject: string | null;
+  body: string | null;
+  status: string;
+  provider: string | null;
+  related_type: string | null;
+  related_id: number | null;
+  error: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationsResponse {
+  groups: { value: string; label: string }[];
+  services: { id: number; name: string }[];
+  recent: MessageJson[];
+}
+
+export interface WhatsAppSettings {
+  birthday: boolean;
+  balance_due: boolean;
+  on_expiry: boolean;
+  before_expiry: boolean;
+  after_expiry: boolean;
+  irregular: boolean;
+  event: boolean;
+  welcome: boolean;
+  salutation: string;
+  birthday_template: string;
+  irregular_template: string;
+  enquiry_template: string;
+  bill_template: string;
+  suffix_bill: string;
+  suffix_before_expiry: string;
+  suffix_after_expiry: string;
+  suffix_on_expiry: string;
+  suffix_balance_due: string;
+  suffix_paid: string;
+}
+
+export interface WhatsAppResponse {
+  number: string;
+  linked_at: string;
+  settings: WhatsAppSettings;
+  tests: MessageJson[];
+}
+
+export interface WhatsAppSettingsResponse {
+  triggers: { key: string; label: string }[];
+  salutations: string[];
+  settings: WhatsAppSettings;
+}
+
+export interface WhatsAppHistoryResponse {
+  rows: MessageJson[];
+  total: number;
+  page: number;
+  limit: number;
+  stats: Record<string, number>;
+  from: string;
+  to: string;
+}
