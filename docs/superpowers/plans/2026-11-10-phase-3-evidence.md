@@ -120,6 +120,13 @@ Only console error observed was the pre-existing `favicon.ico` 404.
 
 Phase 0 is closed for greenfield launch. Phase 1–3 screens may be exposed to staff for a fresh-data launch. The role permissions and navigation gates ship with this branch.
 
+## Post-close auth error handling (2026-11-11)
+
+- Unauthenticated page fetches previously logged `ApiError 401` while the layout redirected to `/login`; permission-less direct URLs threw 403 into a generic error boundary.
+- `apiGetServer` now redirects 401 to `/login` and calls `forbidden()` for 403; `frontend/src/app/(app)/forbidden.tsx` renders the access-denied state inside the app shell.
+- Pages that intentionally handle 403 themselves (staff access control, optional member cards) pass `allowForbidden`.
+- Verified against the production build: unauthenticated `/reports` → `307 /login`; front desk `/reports` → `403 Access denied`; trainer `/notifications` → `403 Access denied`; owner `/reports` → `200`; front desk `/staff/access` → `200 Owner only`. No `ApiError` lines in the Next server log.
+
 ## Risks and notes
 
 - No schema changes and no new runtime dependencies. The report, settings, notification, facility and app-content slices use existing tables and modules.

@@ -8,7 +8,9 @@ import type { AccessControlResponse } from "@/lib/types";
 export default async function StaffAccessPage() {
   let data: AccessControlResponse | null = null;
   try {
-    data = await apiGetServer<AccessControlResponse>("/staff/access-control");
+    data = await apiGetServer<AccessControlResponse>("/staff/access-control", {
+      allowForbidden: true
+    });
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 403) throw error;
   }

@@ -4,6 +4,9 @@ const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  experimental: {
+    authInterrupts: true
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },

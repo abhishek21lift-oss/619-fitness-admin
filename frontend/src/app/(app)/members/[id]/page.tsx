@@ -73,10 +73,10 @@ export default async function MemberDetailPage({
       apiGetServer<MemberDetailResponse>(`/members/${id}`),
       apiGetServer<MedicalResponse>(`/members/${id}/medical`),
       apiGetServer<DocumentsResponse>(`/members/${id}/documents`),
-      optional(apiGetServer<MemberAttendanceResponse>(`/attendance/members/${id}`)),
-      optional(apiGetServer<LookupsResponse>("/lookups")),
-      optional(apiGetServer<BillingSettings>("/billing/settings")),
-      optional(apiGetServer<PaymentsResponse>("/payments?limit=200"))
+      optional(apiGetServer<MemberAttendanceResponse>(`/attendance/members/${id}`, { allowForbidden: true })),
+      optional(apiGetServer<LookupsResponse>("/lookups", { allowForbidden: true })),
+      optional(apiGetServer<BillingSettings>("/billing/settings", { allowForbidden: true })),
+      optional(apiGetServer<PaymentsResponse>("/payments?limit=200", { allowForbidden: true }))
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
