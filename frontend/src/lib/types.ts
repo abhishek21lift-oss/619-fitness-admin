@@ -577,6 +577,7 @@ export interface ReceiptResponse {
 export interface StaffRow {
   id: number;
   branch_id: number | null;
+  branch_ids: number[];
   role: string;
   employee_type: string | null;
   name: string;

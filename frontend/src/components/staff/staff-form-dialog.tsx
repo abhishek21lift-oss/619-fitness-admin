@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,8 +24,8 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { apiSend } from "@/lib/api";
-import type { StaffRow } from "@/lib/types";
+import { apiGet, apiSend } from "@/lib/api";
+import type { BranchListResponse, StaffRow } from "@/lib/types";
 
 const roles = [
   { value: "front_desk", label: "Front desk" },
@@ -54,9 +54,10 @@ type FormState = {
   pincode: string;
   password: string;
   role: string;
+  branchIds: number[];
 };
 
-function initialState(staff?: StaffRow): FormState {
+function initialState(staff: StaffRow | undefined, homeBranchId: number): FormState {
   return {
     name: staff?.name ?? "",
     email: staff?.email ?? "",
@@ -76,7 +77,8 @@ function initialState(staff?: StaffRow): FormState {
     state: staff?.state ?? "",
     pincode: staff?.pincode ?? "",
     password: "",
-    role: staff?.role ?? "front_desk"
+    role: staff?.role ?? "front_desk",
+    branchIds: [...new Set([homeBranchId, ...(staff?.branch_ids ?? [])])]
   };
 }
 
@@ -91,10 +93,18 @@ export function StaffFormDialog({
   staff?: StaffRow;
   onClose: () => void;
 }) {
-  const { csrfToken } = useSession();
+  const { csrfToken, user } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<FormState>(() => initialState(staff));
+  const [form, setForm] = useState<FormState>(() =>
+    initialState(staff, staff?.branch_id ?? user.branch_id)
+  );
+
+  const branchesQuery = useQuery({
+    queryKey: ["branches"],
+    queryFn: () => apiGet<BranchListResponse>("/branches"),
+    enabled: user.role === "owner"
+  });
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -119,7 +129,8 @@ export function StaffFormDialog({
         address1: form.address1.trim(),
         city: form.city.trim(),
         state: form.state.trim(),
-        pincode: form.pincode.trim()
+        pincode: form.pincode.trim(),
+        ...(user.role === "owner" ? { branchIds: form.branchIds } : {})
       };
       if (staff) {
         return apiSend(`/staff/${staff.id}`, {
@@ -336,6 +347,43 @@ export function StaffFormDialog({
               Deduct absent days
             </label>
           </div>
+
+          {user.role === "owner" && (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Allowed branches</legend>
+              <p className="text-xs text-muted-foreground">
+                The home branch is always included.
+              </p>
+              {branchesQuery.isLoading && (
+                <p className="text-xs text-muted-foreground">Loading branches…</p>
+              )}
+              {branchesQuery.data?.rows.map((branch) => {
+                const homeBranchId = staff?.branch_id ?? user.branch_id;
+                const isHome = branch.id === homeBranchId;
+                const checked = isHome || form.branchIds.includes(branch.id);
+                return (
+                  <label key={branch.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={checked}
+                      disabled={isHome}
+                      onChange={(event) =>
+                        update(
+                          "branchIds",
+                          event.target.checked
+                            ? [...form.branchIds, branch.id]
+                            : form.branchIds.filter((id) => id !== branch.id)
+                        )
+                      }
+                    />
+                    {branch.name}
+                    {isHome && <span className="text-xs text-muted-foreground">(home)</span>}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="staffPassword">
