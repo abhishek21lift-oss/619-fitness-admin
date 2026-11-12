@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AiModule } from "./ai/ai.module.js";
 import { AppContentModule } from "./app-content/app-content.module.js";
 import { AppointmentsModule } from "./appointments/appointments.module.js";
 import { AttendanceModule } from "./attendance/attendance.module.js";
@@ -57,7 +58,8 @@ import { WalletModule } from "./wallet/wallet.module.js";
     BiometricsModule,
     MessagingModule,
     WalletModule,
-    FeedbackModule
+    FeedbackModule,
+    AiModule
   ]
 })
 export class AppModule {}
