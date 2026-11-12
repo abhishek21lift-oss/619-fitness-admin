@@ -20,6 +20,10 @@ describe("store", () => {
   let orderA: { id: number };
   let orderB: { id: number };
   let orderNoStore: { id: number };
+  let programPaid: { id: number };
+  let programFree: { id: number };
+  let enrollmentPaid: { id: number };
+  let enrollmentFree: { id: number };
   let manager: Agent;
   let managerCsrf: string;
   let desk: Agent;
@@ -78,6 +82,27 @@ describe("store", () => {
         paymentStatus: "pending",
         createdAt: kolkataDayStart(today)
       }
+    });
+    programPaid = await ctx.prisma.program.create({
+      data: { branchId: branchA.id, name: "Yoga Camp", pricePaise: 150000 }
+    });
+    programFree = await ctx.prisma.program.create({
+      data: { branchId: branchA.id, name: "Intro Session", pricePaise: 0 }
+    });
+    const programOther = await ctx.prisma.program.create({
+      data: { branchId: branchB.id, name: "Other Camp", pricePaise: 50000 }
+    });
+    const otherClient = await ctx.prisma.client.create({
+      data: { branchId: branchB.id, code: "B-1", firstName: "Bela", phone: "9000000002" }
+    });
+    enrollmentPaid = await ctx.prisma.programMember.create({
+      data: { programId: programPaid.id, clientId: clientA.id, joinedAt: kolkataDayStart(today) }
+    });
+    enrollmentFree = await ctx.prisma.programMember.create({
+      data: { programId: programFree.id, clientId: clientA.id, joinedAt: kolkataDayStart(today) }
+    });
+    await ctx.prisma.programMember.create({
+      data: { programId: programOther.id, clientId: otherClient.id, joinedAt: kolkataDayStart(today) }
     });
     ({ agent: manager, csrfToken: managerCsrf } = await loginAgent(app, "manager@example.com"));
     ({ agent: desk } = await loginAgent(app, "desk@example.com"));
@@ -276,6 +301,49 @@ describe("store", () => {
         .expect(400);
       await desk.get("/api/v1/orders").expect(403);
       await desk.patch(`/api/v1/orders/${orderA.id}`).set("x-csrf-token", "unused").send({}).expect(403);
+    });
+  });
+
+  describe("course orders", () => {
+    it("lists branch enrolments with fee status and summary", async () => {
+      const listed = await manager
+        .get("/api/v1/store/course-orders")
+        .query({ from: todayISO(), to: todayISO() })
+        .expect(200);
+      expect(listed.body.rows.map((row: { id: number }) => row.id)).toEqual([
+        enrollmentFree.id,
+        enrollmentPaid.id
+      ]);
+      expect(listed.body.rows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ program_name: "Yoga Camp", client_name: "Asha Rao", fee_status: "not_collected" }),
+          expect.objectContaining({ program_name: "Intro Session", fee_status: "free" })
+        ])
+      );
+      expect(listed.body.summary).toEqual({ count: 2, value_paise: 150000, free_count: 1 });
+    });
+
+    it("filters by date and search", async () => {
+      const searched = await manager
+        .get("/api/v1/store/course-orders")
+        .query({ q: "Yoga" })
+        .expect(200);
+      expect(searched.body.rows.map((row: { id: number }) => row.id)).toEqual([enrollmentPaid.id]);
+
+      const old = await manager
+        .get("/api/v1/store/course-orders")
+        .query({ from: addDays(todayISO(), -60), to: addDays(todayISO(), -30) })
+        .expect(200);
+      expect(old.body.rows).toEqual([]);
+    });
+
+    it("is read-only and denies front desk", async () => {
+      await manager
+        .post("/api/v1/store/course-orders")
+        .set("x-csrf-token", managerCsrf)
+        .send({})
+        .expect(404);
+      await desk.get("/api/v1/store/course-orders").expect(403);
     });
   });
 });
