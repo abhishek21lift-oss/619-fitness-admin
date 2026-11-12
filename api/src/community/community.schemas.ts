@@ -47,6 +47,11 @@ export const challengeTeamCreateSchema = z
   .object({ name: z.string().trim().min(1, "Team name is required").max(120) })
   .strict();
 
+export const challengeMemberCreateSchema = z
+  .object({ clientId: z.number().int().positive() })
+  .strict();
+
 export type ChallengeCreateInput = z.infer<typeof challengeCreateSchema>;
 export type ChallengeUpdateInput = z.infer<typeof challengeUpdateSchema>;
 export type ChallengeTeamCreateInput = z.infer<typeof challengeTeamCreateSchema>;
+export type ChallengeMemberCreateInput = z.infer<typeof challengeMemberCreateSchema>;

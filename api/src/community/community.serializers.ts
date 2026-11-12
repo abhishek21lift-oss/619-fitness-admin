@@ -1,5 +1,5 @@
 import { isoDate } from "../common/dates.js";
-import type { Challenge, ChallengeTeam, Client, CommunityPost, User } from "../generated/prisma/client.js";
+import type { Challenge, ChallengeMember, ChallengeTeam, Client, CommunityPost, User } from "../generated/prisma/client.js";
 
 type CommunityPostRow = CommunityPost & {
   client: Pick<Client, "code" | "firstName" | "lastName" | "phone"> | null;
@@ -51,5 +51,20 @@ export function serializeChallenge(row: ChallengeWithTeams) {
     status: row.status,
     created_at: row.createdAt.toISOString(),
     teams: row.teams.map(serializeChallengeTeam)
+  };
+}
+
+type ChallengeMemberRow = ChallengeMember & {
+  client: Pick<Client, "code" | "firstName" | "lastName" | "phone">;
+};
+
+export function serializeChallengeMember(row: ChallengeMemberRow) {
+  return {
+    id: row.id,
+    team_id: row.teamId,
+    client_id: row.clientId,
+    client_code: row.client.code,
+    client_name: clientName(row.client),
+    phone: row.client.phone
   };
 }

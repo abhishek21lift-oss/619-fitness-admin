@@ -3,12 +3,18 @@ import type { SessionUser } from "../auth/auth.types.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { dateOnly, isoDate } from "../common/dates.js";
+import { dateOnly, isoDate, kolkataDayEnd, kolkataDayStart } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { serializeChallenge, serializeChallengeTeam, serializeCommunityPost } from "./community.serializers.js";
+import {
+  serializeChallenge,
+  serializeChallengeMember,
+  serializeChallengeTeam,
+  serializeCommunityPost
+} from "./community.serializers.js";
 import type {
   ChallengeCreateInput,
+  ChallengeMemberCreateInput,
   ChallengeTeamCreateInput,
   ChallengeUpdateInput,
   CommunityPostModerateInput,
@@ -18,6 +24,10 @@ import type {
 const postInclude = {
   client: { select: { code: true, firstName: true, lastName: true, phone: true } },
   moderator: { select: { name: true } }
+} as const;
+
+const memberInclude = {
+  client: { select: { code: true, firstName: true, lastName: true, phone: true } }
 } as const;
 
 const challengeInclude = {
@@ -239,5 +249,142 @@ export class CommunityService {
       });
     });
     return { deleted: true };
+  }
+
+  async listMembers(user: SessionUser, teamId: number) {
+    const branchId = resolveBranchId(user);
+    const team = await this.prisma.challengeTeam.findFirst({
+      where: { id: teamId, challenge: { branchId } },
+      select: { id: true }
+    });
+    if (!team) throw new ApiError(404, "NOT_FOUND", "Team not found.");
+    const rows = await this.prisma.challengeMember.findMany({
+      where: { teamId: team.id },
+      include: memberInclude,
+      orderBy: { id: "asc" }
+    });
+    return { rows: rows.map(serializeChallengeMember) };
+  }
+
+  async addMember(user: SessionUser, teamId: number, input: ChallengeMemberCreateInput) {
+    const branchId = resolveBranchId(user);
+    const team = await this.prisma.challengeTeam.findFirst({
+      where: { id: teamId, challenge: { branchId } },
+      select: { id: true, challengeId: true, challenge: { select: { branchId: true } } }
+    });
+    if (!team) throw new ApiError(404, "NOT_FOUND", "Team not found.");
+
+    const client = await this.prisma.client.findFirst({
+      where: { id: input.clientId, branchId },
+      select: { id: true }
+    });
+    if (!client) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+        clientId: "Choose a client in this branch"
+      });
+    }
+
+    const existing = await this.prisma.challengeMember.findFirst({
+      where: { clientId: input.clientId, team: { challengeId: team.challengeId } },
+      select: { id: true }
+    });
+    if (existing) {
+      throw new ApiError(409, "CLIENT_ALREADY_TEAMED", "This client is already on a team in this challenge.");
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.challengeMember.create({
+        data: { teamId: team.id, clientId: input.clientId },
+        include: memberInclude
+      });
+      await writeAudit(tx, {
+        branchId: team.challenge.branchId,
+        userId: user.id,
+        action: "community.team.member.add",
+        entity: "challenge_member",
+        entityId: row.id,
+        details: { teamId: team.id, clientId: input.clientId }
+      });
+      return serializeChallengeMember(row);
+    });
+  }
+
+  async removeMember(user: SessionUser, teamId: number, clientId: number) {
+    const branchId = resolveBranchId(user);
+    const member = await this.prisma.challengeMember.findFirst({
+      where: { teamId, clientId, team: { challenge: { branchId } } },
+      select: { id: true, team: { select: { challenge: { select: { branchId: true } } } } }
+    });
+    if (!member) throw new ApiError(404, "NOT_FOUND", "Team member not found.");
+    await this.prisma.$transaction(async (tx) => {
+      await tx.challengeMember.delete({ where: { id: member.id } });
+      await writeAudit(tx, {
+        branchId: member.team.challenge.branchId,
+        userId: user.id,
+        action: "community.team.member.remove",
+        entity: "challenge_member",
+        entityId: member.id,
+        details: { teamId, clientId }
+      });
+    });
+    return { deleted: true };
+  }
+
+  async leaderboard(user: SessionUser, challengeId: number) {
+    const branchId = resolveBranchId(user);
+    const challenge = await this.prisma.challenge.findFirst({
+      where: { id: challengeId, branchId },
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        teams: {
+          select: {
+            id: true,
+            name: true,
+            members: { select: { clientId: true } }
+          },
+          orderBy: [{ name: "asc" }, { id: "asc" }]
+        }
+      }
+    });
+    if (!challenge) throw challengeNotFound();
+
+    const clientIds = challenge.teams.flatMap((team) => team.members.map((member) => member.clientId));
+    const checkInsByClient = new Map<number, number>();
+    if (clientIds.length > 0 && challenge.startDate && challenge.endDate) {
+      const grouped = await this.prisma.attendance.groupBy({
+        by: ["clientId"],
+        where: {
+          clientId: { in: clientIds },
+          checkinAt: {
+            gte: kolkataDayStart(isoDate(challenge.startDate)),
+            lte: kolkataDayEnd(isoDate(challenge.endDate))
+          }
+        },
+        _count: { _all: true }
+      });
+      for (const row of grouped) checkInsByClient.set(row.clientId, row._count._all);
+    }
+
+    const rows = challenge.teams
+      .map((team) => ({
+        team_id: team.id,
+        team_name: team.name,
+        member_count: team.members.length,
+        check_ins: team.members.reduce(
+          (sum, member) => sum + (checkInsByClient.get(member.clientId) ?? 0),
+          0
+        )
+      }))
+      .sort(
+        (a, b) =>
+          b.member_count - a.member_count ||
+          b.check_ins - a.check_ins ||
+          a.team_name.localeCompare(b.team_name)
+      )
+      .map((row, index) => ({ rank: index + 1, ...row }));
+
+    return { rows };
   }
 }

@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { kolkataDateTime } from "../src/common/dates.js";
 import { createUser, loginAgent } from "./helpers/auth.js";
 import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
@@ -240,5 +241,168 @@ describe("community", () => {
     expect(
       await ctx.prisma.auditLog.count({ where: { action: "community.team.delete", branchId: branchA.id } })
     ).toBe(1);
+  });
+
+  it("adds one team per client and cascades team members", async () => {
+    const challenge = await post("/community/challenges", {
+      title: "Member challenge",
+      startDate: "2026-02-01",
+      endDate: "2026-02-28"
+    }).expect(201);
+    const alpha = await post(`/community/challenges/${challenge.body.id}/teams`, { name: "Alpha" }).expect(201);
+    const beta = await post(`/community/challenges/${challenge.body.id}/teams`, { name: "Beta" }).expect(201);
+
+    const added = await post(`/community/teams/${alpha.body.id}/members`, { clientId: clientA.id }).expect(201);
+    expect(added.body).toMatchObject({
+      team_id: alpha.body.id,
+      client_id: clientA.id,
+      client_code: "A-1",
+      client_name: "Asha Rao",
+      phone: "9000000001"
+    });
+
+    const duplicate = await post(`/community/teams/${beta.body.id}/members`, { clientId: clientA.id }).expect(409);
+    expect(duplicate.body.error.code).toBe("CLIENT_ALREADY_TEAMED");
+
+    const foreign = await post(`/community/teams/${alpha.body.id}/members`, { clientId: clientB.id }).expect(400);
+    expect(foreign.body.error.fields.clientId).toBeDefined();
+
+    const members = await manager.get(`/api/v1/community/teams/${alpha.body.id}/members`).expect(200);
+    expect(members.body.rows.map((row: { client_id: number }) => row.client_id)).toEqual([clientA.id]);
+
+    const challengeList = await manager.get("/api/v1/community/challenges").expect(200);
+    expect(challengeList.body.rows[0].teams).toEqual([
+      { id: alpha.body.id, challenge_id: challenge.body.id, name: "Alpha", member_count: 1 },
+      { id: beta.body.id, challenge_id: challenge.body.id, name: "Beta", member_count: 0 }
+    ]);
+
+    await remove(`/community/teams/${alpha.body.id}/members/${clientA.id}`).expect(200);
+    await post(`/community/teams/${beta.body.id}/members`, { clientId: clientA.id }).expect(201);
+    await remove(`/community/challenges/${challenge.body.id}/teams/${beta.body.id}`).expect(200);
+    expect(await ctx.prisma.challengeMember.count({ where: { clientId: clientA.id } })).toBe(0);
+
+    await managerB.get(`/api/v1/community/teams/${alpha.body.id}/members`).expect(404);
+    await remove(`/community/challenges/${challenge.body.id}/teams/${alpha.body.id}`, managerB, managerBCsrf).expect(404);
+
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "community.team.member.add", branchId: branchA.id } })
+    ).toBe(2);
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "community.team.member.remove", branchId: branchA.id } })
+    ).toBe(1);
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "community.team.delete", branchId: branchA.id } })
+    ).toBe(1);
+  });
+
+  it("ranks teams by members, then check-ins in range, then name", async () => {
+    const challenge = await post("/community/challenges", {
+      title: "Leaderboard challenge",
+      startDate: "2026-02-01",
+      endDate: "2026-02-28"
+    }).expect(201);
+    const challengeId = challenge.body.id;
+    const alpha = await post(`/community/challenges/${challengeId}/teams`, { name: "Alpha" }).expect(201);
+    const beta = await post(`/community/challenges/${challengeId}/teams`, { name: "Beta" }).expect(201);
+    const gamma = await post(`/community/challenges/${challengeId}/teams`, { name: "Gamma" }).expect(201);
+    const zeta = await post(`/community/challenges/${challengeId}/teams`, { name: "Zeta" }).expect(201);
+
+    const extra = await Promise.all(
+      ["A-2", "A-3", "A-4", "A-5", "A-6", "A-7"].map((code, index) =>
+        ctx.prisma.client.create({
+          data: {
+            branchId: branchA.id,
+            code,
+            firstName: `Client ${index + 2}`,
+            phone: `90000000${index + 2}`
+          }
+        })
+      )
+    );
+    const [a2, a3, a4, a5, a6, a7] = extra;
+
+    for (const clientId of [clientA.id, a2.id]) {
+      await post(`/community/teams/${alpha.body.id}/members`, { clientId }).expect(201);
+    }
+    for (const clientId of [a3.id, a4.id]) {
+      await post(`/community/teams/${beta.body.id}/members`, { clientId }).expect(201);
+    }
+    await post(`/community/teams/${gamma.body.id}/members`, { clientId: a5.id }).expect(201);
+    for (const clientId of [a6.id, a7.id]) {
+      await post(`/community/teams/${zeta.body.id}/members`, { clientId }).expect(201);
+    }
+
+    const checkIn = (clientId: number, date: string) =>
+      ctx.prisma.attendance.create({
+        data: {
+          branchId: branchA.id,
+          clientId,
+          checkinAt: kolkataDateTime(date, "10:00"),
+          checkoutAt: kolkataDateTime(date, "11:00")
+        }
+      });
+    await checkIn(clientA.id, "2026-02-01");
+    await checkIn(clientA.id, "2026-02-28");
+    await checkIn(clientA.id, "2026-01-31");
+    await checkIn(clientA.id, "2026-03-01");
+    await checkIn(a2.id, "2026-02-10");
+    await checkIn(a3.id, "2026-02-10");
+    await checkIn(a4.id, "2026-02-11");
+    for (const date of ["2026-02-05", "2026-02-06", "2026-02-07", "2026-02-08", "2026-02-09"]) {
+      await checkIn(a5.id, date);
+    }
+    await checkIn(a6.id, "2026-02-10");
+    await checkIn(a7.id, "2026-02-11");
+
+    const board = await manager.get(`/api/v1/community/challenges/${challengeId}/leaderboard`).expect(200);
+    expect(
+      board.body.rows.map((row: { team_name: string; member_count: number; check_ins: number }) => [
+        row.team_name,
+        row.member_count,
+        row.check_ins
+      ])
+    ).toEqual([
+      ["Alpha", 2, 3],
+      ["Beta", 2, 2],
+      ["Zeta", 2, 2],
+      ["Gamma", 1, 5]
+    ]);
+    expect(board.body.rows.map((row: { rank: number }) => row.rank)).toEqual([1, 2, 3, 4]);
+
+    await managerB.get(`/api/v1/community/challenges/${challengeId}/leaderboard`).expect(404);
+  });
+
+  it("enforces community permissions and branch scope", async () => {
+    const challenge = await post("/community/challenges", {
+      title: "Permission challenge",
+      startDate: "2026-02-01",
+      endDate: "2026-02-28"
+    }).expect(201);
+
+    for (const agent of [desk, trainer]) {
+      await agent.get("/api/v1/community/posts").expect(403);
+      await agent.get("/api/v1/community/challenges").expect(403);
+      await agent.get(`/api/v1/community/challenges/${challenge.body.id}/leaderboard`).expect(403);
+      await agent.get(`/api/v1/community/challenges/${challenge.body.id}/teams`).expect(403);
+    }
+    await desk
+      .post("/api/v1/community/posts/1/moderate")
+      .set("x-csrf-token", deskCsrf)
+      .send({ status: "approved" })
+      .expect(403);
+    await desk
+      .post("/api/v1/community/challenges")
+      .set("x-csrf-token", deskCsrf)
+      .send({ title: "Nope", startDate: "2026-02-01", endDate: "2026-02-28" })
+      .expect(403);
+    await trainer
+      .post(`/api/v1/community/challenges/${challenge.body.id}/teams`)
+      .set("x-csrf-token", trainerCsrf)
+      .send({ name: "Nope" })
+      .expect(403);
+
+    const branchBView = await managerB.get("/api/v1/community/challenges").expect(200);
+    expect(branchBView.body.rows).toEqual([]);
+    await post(`/community/challenges/${challenge.body.id}/teams`, { name: "Nope" }, managerB, managerBCsrf).expect(404);
   });
 });

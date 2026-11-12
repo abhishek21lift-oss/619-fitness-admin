@@ -20,11 +20,13 @@ import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import {
   challengeCreateSchema,
+  challengeMemberCreateSchema,
   challengeTeamCreateSchema,
   challengeUpdateSchema,
   communityPostModerateSchema,
   communityPostQuerySchema,
   type ChallengeCreateInput,
+  type ChallengeMemberCreateInput,
   type ChallengeTeamCreateInput,
   type ChallengeUpdateInput,
   type CommunityPostModerateInput,
@@ -117,5 +119,39 @@ export class CommunityController {
     @Param("teamId", ParseIntPipe) teamId: number
   ) {
     return this.community.removeTeam(req.user!, challengeId, teamId);
+  }
+
+  @Get("challenges/:id/leaderboard")
+  @RequirePermission("community:read")
+  leaderboard(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
+    return this.community.leaderboard(req.user!, id);
+  }
+
+  @Get("teams/:teamId/members")
+  @RequirePermission("community:read")
+  listMembers(@Req() req: SessionRequest, @Param("teamId", ParseIntPipe) teamId: number) {
+    return this.community.listMembers(req.user!, teamId);
+  }
+
+  @Post("teams/:teamId/members")
+  @RequirePermission("community:write")
+  @UseGuards(CsrfGuard)
+  addMember(
+    @Req() req: SessionRequest,
+    @Param("teamId", ParseIntPipe) teamId: number,
+    @Body(new ZodValidationPipe(challengeMemberCreateSchema)) body: ChallengeMemberCreateInput
+  ) {
+    return this.community.addMember(req.user!, teamId, body);
+  }
+
+  @Delete("teams/:teamId/members/:clientId")
+  @RequirePermission("community:write")
+  @UseGuards(CsrfGuard)
+  removeMember(
+    @Req() req: SessionRequest,
+    @Param("teamId", ParseIntPipe) teamId: number,
+    @Param("clientId", ParseIntPipe) clientId: number
+  ) {
+    return this.community.removeMember(req.user!, teamId, clientId);
   }
 }
