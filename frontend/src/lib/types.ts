@@ -1501,3 +1501,27 @@ export interface OrderDetailResponse {
   order: OrderJson;
   items: OrderItemJson[];
 }
+
+export interface CourseOrderJson {
+  [key: string]: unknown;
+  id: number;
+  joined_at: string;
+  program_name: string;
+  start_date: string | null;
+  end_date: string | null;
+  price_paise: number;
+  client_id: number;
+  client_code: string;
+  client_name: string | null;
+  phone: string | null;
+  fee_status: "free" | "not_collected";
+}
+
+export interface CourseOrdersResponse {
+  rows: CourseOrderJson[];
+  summary: {
+    count: number;
+    value_paise: number;
+    free_count: number;
+  };
+}
