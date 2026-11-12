@@ -3,6 +3,7 @@ import { dateOnly, isoDate, todayISO } from "../common/dates.js";
 
 export function staffInclude() {
   return {
+    userBranches: { select: { branchId: true } },
     _count: {
       select: {
         clientsAsTrainer: { where: { status: { not: "deleted" } } },
@@ -32,6 +33,12 @@ export function serializeStaff(user: StaffWithCounts) {
   return {
     id: user.id,
     branch_id: user.branchId,
+    branch_ids: [
+      ...new Set([
+        ...(user.branchId != null ? [user.branchId] : []),
+        ...user.userBranches.map((link) => link.branchId)
+      ])
+    ].sort((a, b) => a - b),
     role: user.role,
     employee_type: user.employeeType,
     name: user.name,

@@ -195,4 +195,52 @@ describe("multi-branch", () => {
 
     await owner.delete(`/api/v1/branches/${branchA.id}`).expect(404);
   });
+
+  it("lets an owner manage staff branch links while keeping the home branch", async () => {
+    const created = await owner
+      .post("/api/v1/staff")
+      .set("x-csrf-token", ownerCsrf)
+      .send({
+        name: "Multi Desk",
+        email: "multi.desk@example.com",
+        password: "secret123",
+        role: "front_desk",
+        branchIds: [branchA.id, branchB.id]
+      })
+      .expect(201);
+    expect(created.body.staff.branch_ids).toEqual([branchA.id, branchB.id]);
+
+    const links = await ctx.prisma.userBranch.findMany({
+      where: { userId: created.body.staff.id }
+    });
+    expect(links.map((link) => link.branchId).sort()).toEqual([branchA.id, branchB.id].sort());
+
+    const denied = await manager
+      .patch(`/api/v1/staff/${deskUser.id}`)
+      .set("x-csrf-token", managerCsrf)
+      .send({ branchIds: [branchB.id] })
+      .expect(403);
+    expect(denied.body.error.code).toBe("PERMISSION_DENIED");
+
+    const updated = await owner
+      .patch(`/api/v1/staff/${managerUser.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ branchIds: [branchB.id] })
+      .expect(200);
+    expect(updated.body.staff.branch_ids).toEqual([branchA.id, branchB.id]);
+
+    const reset = await owner
+      .patch(`/api/v1/staff/${managerUser.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ branchIds: [] })
+      .expect(200);
+    expect(reset.body.staff.branch_ids).toEqual([branchA.id]);
+
+    const invalid = await owner
+      .patch(`/api/v1/staff/${managerUser.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ branchIds: [999999] })
+      .expect(400);
+    expect(invalid.body.error.fields.branchIds).toBeTruthy();
+  });
 });

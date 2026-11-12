@@ -84,7 +84,8 @@ const staffFields = {
   city: optionalText(80),
   state: optionalText(80),
   country: optionalText(80),
-  pincode: optionalText(12)
+  pincode: optionalText(12),
+  branchIds: z.array(id).max(50).optional()
 };
 
 export const createStaffSchema = z

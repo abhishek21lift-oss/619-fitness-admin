@@ -48,6 +48,28 @@ export class StaffService {
     return resolveBranchId(user);
   }
 
+  private async staffBranchIds(
+    user: SessionUser,
+    homeBranchId: number,
+    requested?: number[]
+  ): Promise<number[] | undefined> {
+    if (requested === undefined) return undefined;
+    if (user.role !== "owner") {
+      throw new ApiError(403, "PERMISSION_DENIED", "You do not have permission to do that.");
+    }
+    const ids = [...new Set([homeBranchId, ...requested])];
+    const found = await this.prisma.branch.findMany({
+      where: { id: { in: ids } },
+      select: { id: true }
+    });
+    if (found.length !== ids.length) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+        branchIds: "Choose existing branches"
+      });
+    }
+    return ids.sort((a, b) => a - b);
+  }
+
   private async findStaff(branchId: number, id: number) {
     const row = await this.prisma.user.findFirst({
       where: { id, branchId },
@@ -81,13 +103,14 @@ export class StaffService {
 
   async create(user: SessionUser, input: CreateStaffInput) {
     const branchId = this.branchId(user);
-    const { email, password, role, dob, ...rest } = input;
+    const { email, password, role, dob, branchIds, ...rest } = input;
     const normalizedEmail = email.toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) {
       throw new ApiError(409, "EMAIL_TAKEN", "Email is already in use.");
     }
 
+    const links = (await this.staffBranchIds(user, branchId, branchIds)) ?? [branchId];
     const passwordHash = await hashArgon2(password);
     const created = await this.prisma.$transaction(async (tx) => {
       const row = await tx.user.create({
@@ -102,16 +125,18 @@ export class StaffService {
         },
         include: staffInclude()
       });
-      await tx.userBranch.create({ data: { userId: row.id, branchId } });
+      await tx.userBranch.createMany({
+        data: links.map((linkBranchId) => ({ userId: row.id, branchId: linkBranchId }))
+      });
       await writeAudit(tx, {
         branchId,
         userId: user.id,
         action: "user.create",
         entity: "user",
         entityId: row.id,
-        details: { email: normalizedEmail, role }
+        details: { email: normalizedEmail, role, branchIds: links }
       });
-      return row;
+      return tx.user.findUniqueOrThrow({ where: { id: row.id }, include: staffInclude() });
     });
 
     return { staff: serializeStaff(created) };
@@ -120,7 +145,8 @@ export class StaffService {
   async update(user: SessionUser, id: number, input: UpdateStaffInput) {
     const branchId = this.branchId(user);
     const existing = await this.findStaff(branchId, id);
-    const { email, password, dob, ...rest } = input;
+    const { email, password, dob, branchIds, ...rest } = input;
+    const links = await this.staffBranchIds(user, existing.branchId ?? branchId, branchIds);
     const data = normalize(rest) as Prisma.UserUncheckedUpdateInput;
 
     if (email !== undefined) {
@@ -140,15 +166,23 @@ export class StaffService {
         data,
         include: staffInclude()
       });
+      if (links !== undefined) {
+        await tx.userBranch.deleteMany({ where: { userId: row.id } });
+        await tx.userBranch.createMany({
+          data: links.map((linkBranchId) => ({ userId: row.id, branchId: linkBranchId }))
+        });
+      }
       await writeAudit(tx, {
         branchId,
         userId: user.id,
         action: "user.update",
         entity: "user",
         entityId: row.id,
-        details: { fields: Object.keys(input) }
+        details: { fields: Object.keys(input), ...(links !== undefined ? { branchIds: links } : {}) }
       });
-      return row;
+      return links === undefined
+        ? row
+        : tx.user.findUniqueOrThrow({ where: { id: row.id }, include: staffInclude() });
     });
 
     return { staff: serializeStaff(updated) };
