@@ -1423,3 +1423,36 @@ export interface WalletRegisterResponse {
   balance_paise: number;
   rows: WalletTransactionJson[];
 }
+
+export interface StoreJson {
+  [key: string]: unknown;
+  id: number;
+  code: string;
+  branch_id: number | null;
+  name: string;
+  description: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface StoreListResponse {
+  rows: StoreJson[];
+}
+
+export interface ProductJson {
+  [key: string]: unknown;
+  id: number;
+  store_id: number;
+  name: string;
+  price_paise: number;
+  stock: number;
+  image: string | null;
+  active: boolean;
+}
+
+export interface ProductListResponse {
+  rows: ProductJson[];
+}
