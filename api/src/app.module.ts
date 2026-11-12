@@ -23,6 +23,7 @@ import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
 import { StoreModule } from "./store/store.module.js";
 import { BiometricsModule } from "./biometrics/biometrics.module.js";
+import { MessagingModule } from "./messaging/messaging.module.js";
 import { TrainerContentModule } from "./trainer-content/trainer-content.module.js";
 import { VendorsModule } from "./vendors/vendors.module.js";
 import { WalletModule } from "./wallet/wallet.module.js";
@@ -54,6 +55,7 @@ import { WalletModule } from "./wallet/wallet.module.js";
     VendorsModule,
     StoreModule,
     BiometricsModule,
+    MessagingModule,
     WalletModule,
     FeedbackModule
   ]
