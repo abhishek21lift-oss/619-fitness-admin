@@ -136,4 +136,148 @@ describe("wallet", () => {
       await ctx.prisma.auditLog.count({ where: { action: "wallet.activity.delete", branchId: branchA.id } })
     ).toBe(1);
   });
+
+  it("records append-only credits and debits and returns the client register", async () => {
+    const category = await post("/wallet/categories", { name: "PT" }).expect(201);
+    const activity = await post("/wallet/activities", {
+      categoryId: category.body.id,
+      name: "PT session",
+      pricePaise: 150000
+    }).expect(201);
+
+    const credit = await post("/wallet/transactions", {
+      clientId: clientA.id,
+      activityId: activity.body.id,
+      amountPaise: 100000,
+      type: "credit",
+      date: "2026-02-10",
+      notes: "Wallet top-up"
+    }).expect(201);
+    expect(credit.body).toMatchObject({
+      client_id: clientA.id,
+      client_name: "Asha Rao",
+      client_code: "A-1",
+      activity_id: activity.body.id,
+      activity_name: "PT session",
+      category_name: "PT",
+      amount_paise: 100000,
+      type: "credit",
+      date: "2026-02-10",
+      notes: "Wallet top-up"
+    });
+
+    const debit = await post("/wallet/transactions", {
+      clientId: clientA.id,
+      amountPaise: 30000,
+      type: "debit",
+      date: "2026-02-11"
+    }).expect(201);
+    expect(debit.body.activity_id).toBeNull();
+
+    const list = await manager.get("/api/v1/wallet/transactions").expect(200);
+    expect(list.body).toMatchObject({ total: 2, page: 1, limit: 25 });
+    expect(list.body.rows.map((row: { id: number }) => row.id)).toEqual([debit.body.id, credit.body.id]);
+
+    const filtered = await manager
+      .get(`/api/v1/wallet/transactions?clientId=${clientA.id}`)
+      .expect(200);
+    expect(filtered.body.total).toBe(2);
+
+    const register = await manager
+      .get(`/api/v1/wallet/register?clientId=${clientA.id}`)
+      .expect(200);
+    expect(register.body).toMatchObject({
+      client: { id: clientA.id, code: "A-1", name: "Asha Rao", phone: "9000000001" },
+      credit_paise: 100000,
+      debit_paise: 30000,
+      balance_paise: 70000
+    });
+    expect(register.body.rows.map((row: { id: number }) => row.id)).toEqual([
+      debit.body.id,
+      credit.body.id
+    ]);
+
+    await post("/wallet/transactions", {
+      clientId: clientA.id,
+      amountPaise: 100000,
+      type: "debit",
+      date: "2026-02-12",
+      notes: "Reverse credit"
+    }).expect(201);
+    const afterReverse = await manager
+      .get(`/api/v1/wallet/register?clientId=${clientA.id}`)
+      .expect(200);
+    expect(afterReverse.body).toMatchObject({
+      credit_paise: 100000,
+      debit_paise: 130000,
+      balance_paise: -30000
+    });
+
+    const before = await ctx.prisma.walletTransaction.count();
+    await manager
+      .patch(`/api/v1/wallet/transactions/${credit.body.id}`)
+      .set("x-csrf-token", managerCsrf)
+      .send({ notes: "Nope" })
+      .expect(404);
+    await manager
+      .delete(`/api/v1/wallet/transactions/${credit.body.id}`)
+      .set("x-csrf-token", managerCsrf)
+      .expect(404);
+    expect(await ctx.prisma.walletTransaction.count()).toBe(before);
+
+    const blockedActivity = await remove(`/wallet/activities/${activity.body.id}`).expect(409);
+    expect(blockedActivity.body.error.code).toBe("ACTIVITY_IN_USE");
+    const blockedCategory = await remove(`/wallet/categories/${category.body.id}`).expect(409);
+    expect(blockedCategory.body.error.code).toBe("CATEGORY_IN_USE");
+
+    await post("/wallet/transactions", {
+      clientId: clientB.id,
+      amountPaise: 100,
+      type: "debit",
+      date: "2026-02-10"
+    }).expect(400);
+
+    expect(
+      await ctx.prisma.auditLog.count({ where: { action: "wallet.transaction.create", branchId: branchA.id } })
+    ).toBe(3);
+  });
+
+  it("keeps wallet permissions, client scope and activity scope", async () => {
+    const foreignCategory = await post(
+      "/wallet/categories",
+      { name: "Branch B category" },
+      managerB,
+      managerBCsrf
+    ).expect(201);
+    const foreignActivity = await post(
+      "/wallet/activities",
+      { categoryId: foreignCategory.body.id, name: "Branch B activity", pricePaise: 100 },
+      managerB,
+      managerBCsrf
+    ).expect(201);
+
+    await post("/wallet/transactions", {
+      clientId: clientA.id,
+      activityId: foreignActivity.body.id,
+      amountPaise: 100,
+      type: "debit",
+      date: "2026-02-10"
+    }).expect(400);
+
+    const branchBView = await managerB.get("/api/v1/wallet/transactions").expect(200);
+    expect(branchBView.body.total).toBe(0);
+    await managerB.get(`/api/v1/wallet/register?clientId=${clientA.id}`).expect(404);
+
+    for (const agent of [desk, trainer]) {
+      await agent.get("/api/v1/wallet/categories").expect(403);
+      await agent.get("/api/v1/wallet/activities").expect(403);
+      await agent.get("/api/v1/wallet/transactions").expect(403);
+      await agent.get(`/api/v1/wallet/register?clientId=${clientA.id}`).expect(403);
+    }
+    await desk
+      .post("/api/v1/wallet/categories")
+      .set("x-csrf-token", deskCsrf)
+      .send({ name: "Nope" })
+      .expect(403);
+  });
 });

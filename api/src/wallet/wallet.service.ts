@@ -3,17 +3,42 @@ import type { SessionUser } from "../auth/auth.types.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
+import { dateOnly } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type {
   WalletActivityCreateInput,
   WalletActivityUpdateInput,
   WalletCategoryCreateInput,
-  WalletCategoryUpdateInput
+  WalletCategoryUpdateInput,
+  WalletTransactionCreateInput,
+  WalletTransactionQuery
 } from "./wallet.schemas.js";
-import { serializeWalletActivity, serializeWalletCategory } from "./wallet.serializers.js";
+import {
+  serializeWalletActivity,
+  serializeWalletCategory,
+  serializeWalletTransaction,
+  transactionClientName
+} from "./wallet.serializers.js";
 
 const activityInclude = { category: { select: { name: true } } } satisfies Prisma.WalletActivityInclude;
+
+const transactionInclude = {
+  client: { select: { code: true, firstName: true, lastName: true } },
+  activity: { select: { name: true, category: { select: { name: true } } } }
+} satisfies Prisma.WalletTransactionInclude;
+
+const transactionOrder: Prisma.WalletTransactionOrderByWithRelationInput[] = [
+  { date: "desc" },
+  { createdAt: "desc" },
+  { id: "desc" }
+];
+
+function nullableText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
 
 function categoryNotFound(): ApiError {
   return new ApiError(404, "NOT_FOUND", "Wallet category not found.");
@@ -216,5 +241,115 @@ export class WalletService {
       });
     });
     return { deleted: true };
+  }
+
+  async listTransactions(user: SessionUser, query: WalletTransactionQuery) {
+    const branchId = resolveBranchId(user);
+    const where: Prisma.WalletTransactionWhereInput = {
+      client: { branchId },
+      ...(query.clientId !== undefined ? { clientId: query.clientId } : {}),
+      ...(query.from || query.to
+        ? {
+            date: {
+              ...(query.from ? { gte: dateOnly(query.from) } : {}),
+              ...(query.to ? { lte: dateOnly(query.to) } : {})
+            }
+          }
+        : {})
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.walletTransaction.findMany({
+        where,
+        include: transactionInclude,
+        orderBy: transactionOrder,
+        skip: (query.page - 1) * query.limit,
+        take: query.limit
+      }),
+      this.prisma.walletTransaction.count({ where })
+    ]);
+    return { rows: rows.map(serializeWalletTransaction), total, page: query.page, limit: query.limit };
+  }
+
+  async createTransaction(user: SessionUser, input: WalletTransactionCreateInput) {
+    const branchId = resolveBranchId(user);
+    return this.prisma.$transaction(async (tx) => {
+      const client = await tx.client.findFirst({
+        where: { id: input.clientId, branchId },
+        select: { id: true }
+      });
+      if (!client) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+          clientId: "Choose a client in this branch"
+        });
+      }
+      if (input.activityId != null) {
+        const activity = await tx.walletActivity.findFirst({
+          where: { id: input.activityId, category: { branchId } },
+          select: { id: true }
+        });
+        if (!activity) {
+          throw new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+            activityId: "Choose an activity in this branch"
+          });
+        }
+      }
+      const row = await tx.walletTransaction.create({
+        data: {
+          clientId: input.clientId,
+          activityId: input.activityId ?? null,
+          amountPaise: input.amountPaise,
+          type: input.type,
+          date: dateOnly(input.date),
+          notes: nullableText(input.notes)
+        },
+        include: transactionInclude
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "wallet.transaction.create",
+        entity: "wallet_transaction",
+        entityId: row.id,
+        details: { clientId: row.clientId, amountPaise: row.amountPaise, type: row.type }
+      });
+      return serializeWalletTransaction(row);
+    });
+  }
+
+  async register(user: SessionUser, clientId: number) {
+    const branchId = resolveBranchId(user);
+    const client = await this.prisma.client.findFirst({
+      where: { id: clientId, branchId },
+      select: { id: true, code: true, firstName: true, lastName: true, phone: true }
+    });
+    if (!client) throw new ApiError(404, "NOT_FOUND", "Client not found.");
+
+    const totals = await this.prisma.walletTransaction.groupBy({
+      by: ["type"],
+      where: { clientId },
+      _sum: { amountPaise: true }
+    });
+    const credit = totals.find((row) => row.type === "credit")?._sum.amountPaise ?? 0;
+    const debit = totals.find((row) => row.type === "debit")?._sum.amountPaise ?? 0;
+
+    const rows = await this.prisma.walletTransaction.findMany({
+      where: { clientId },
+      include: transactionInclude,
+      orderBy: transactionOrder,
+      take: 200
+    });
+
+    return {
+      client: {
+        id: client.id,
+        code: client.code,
+        name: transactionClientName(client),
+        phone: client.phone
+      },
+      credit_paise: credit,
+      debit_paise: debit,
+      balance_paise: credit - debit,
+      rows: rows.map(serializeWalletTransaction)
+    };
   }
 }

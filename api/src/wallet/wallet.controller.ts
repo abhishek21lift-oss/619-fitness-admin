@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { SessionRequest } from "../auth/auth.types.js";
 import { CsrfGuard } from "../auth/csrf.guard.js";
 import { PermissionGuard } from "../auth/permission.guard.js";
@@ -10,12 +10,21 @@ import {
   walletActivityUpdateSchema,
   walletCategoryCreateSchema,
   walletCategoryUpdateSchema,
+  walletRegisterQuerySchema,
+  walletTransactionCreateSchema,
+  walletTransactionQuerySchema,
   type WalletActivityCreateInput,
   type WalletActivityUpdateInput,
   type WalletCategoryCreateInput,
-  type WalletCategoryUpdateInput
+  type WalletCategoryUpdateInput,
+  type WalletRegisterQuery,
+  type WalletTransactionCreateInput,
+  type WalletTransactionQuery
 } from "./wallet.schemas.js";
 import { WalletService } from "./wallet.service.js";
+
+const transactionQueryPipe = new ZodValidationPipe(walletTransactionQuerySchema);
+const registerQueryPipe = new ZodValidationPipe(walletRegisterQuerySchema);
 
 @Controller("wallet")
 @UseGuards(SessionGuard, PermissionGuard)
@@ -88,5 +97,27 @@ export class WalletController {
   @UseGuards(CsrfGuard)
   removeActivity(@Req() req: SessionRequest, @Param("id", ParseIntPipe) id: number) {
     return this.wallet.removeActivity(req.user!, id);
+  }
+
+  @Get("transactions")
+  @RequirePermission("wallet:read")
+  listTransactions(@Req() req: SessionRequest, @Query(transactionQueryPipe) query: WalletTransactionQuery) {
+    return this.wallet.listTransactions(req.user!, query);
+  }
+
+  @Post("transactions")
+  @RequirePermission("wallet:write")
+  @UseGuards(CsrfGuard)
+  createTransaction(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(walletTransactionCreateSchema)) body: WalletTransactionCreateInput
+  ) {
+    return this.wallet.createTransaction(req.user!, body);
+  }
+
+  @Get("register")
+  @RequirePermission("wallet:read")
+  register(@Req() req: SessionRequest, @Query(registerQueryPipe) query: WalletRegisterQuery) {
+    return this.wallet.register(req.user!, query.clientId);
   }
 }
