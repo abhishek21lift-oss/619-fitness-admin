@@ -1299,3 +1299,55 @@ export interface CommunityPostJson {
 export interface CommunityPostsResponse {
   rows: CommunityPostJson[];
 }
+
+export type ChallengeStatus = "draft" | "active" | "completed";
+
+export interface ChallengeTeamJson {
+  id: number;
+  challenge_id: number;
+  name: string;
+  member_count: number;
+}
+
+export interface ChallengeJson {
+  id: number;
+  branch_id: number | null;
+  title: string;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  rules: string | null;
+  status: ChallengeStatus;
+  created_at: string;
+  teams: ChallengeTeamJson[];
+}
+
+export interface ChallengesResponse {
+  rows: ChallengeJson[];
+}
+
+export interface TeamMemberJson {
+  id: number;
+  team_id: number;
+  client_id: number;
+  client_code: string;
+  client_name: string;
+  phone: string;
+}
+
+export interface TeamMembersResponse {
+  rows: TeamMemberJson[];
+}
+
+// Named Challenge* to avoid clashing with the attendance LeaderboardRow/LeaderboardResponse.
+export interface ChallengeLeaderboardRow {
+  rank: number;
+  team_id: number;
+  team_name: string;
+  member_count: number;
+  check_ins: number;
+}
+
+export interface ChallengeLeaderboardResponse {
+  rows: ChallengeLeaderboardRow[];
+}
