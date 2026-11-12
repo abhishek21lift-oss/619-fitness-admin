@@ -137,3 +137,67 @@ Completed 2026-11-11.
 - Regenerating payroll recalculates base and absent-day deduction for pending rows; incentives are preserved and paid rows are untouched.
 - Payroll pays every active user in the branch, including the owner, matching the legacy register.
 - Deleting a vendor leaves its expenses in place with an empty vendor.
+
+## Slice 3: Community and wallet
+
+Completed 2026-11-12.
+
+### Scope shipped
+
+- Community post moderation with pending/approved/rejected filters and an audit entry.
+- Challenge CRUD with required dates, teams, one team per client per challenge, and a leaderboard ranked by member count, in-range check-ins, then team name.
+- Wallet category and activity management with destructive-delete guards.
+- Append-only wallet credits/debits, reversing entries, transaction register and all-time balance.
+- Permissions `community:read/write` and `wallet:read/write`; manager defaults already grant both modules.
+- Four screens: `/community`, `/community/challenges`, `/wallet`, `/wallet/transactions`.
+
+### Files added
+
+- `api/src/community/*`
+- `api/src/wallet/*`
+- `api/test/community.e2e-spec.ts`
+- `api/test/wallet.e2e-spec.ts`
+- `frontend/src/app/(app)/community/page.tsx`
+- `frontend/src/app/(app)/community/challenges/page.tsx`
+- `frontend/src/app/(app)/wallet/page.tsx`
+- `frontend/src/app/(app)/wallet/transactions/page.tsx`
+- `frontend/src/components/community/*`
+- `frontend/src/components/wallet/*`
+
+### Files modified
+
+- `api/src/app.module.ts` — register the two modules.
+- `api/src/staff/staff.schemas.ts` — grantable permissions.
+- `frontend/src/lib/navigation.ts` — four items under Community & wallet.
+- `frontend/src/lib/types.ts` — community and wallet types.
+- `frontend/src/lib/api.ts` — shared `apiErrorText` helper for API error banners.
+
+### Suite results
+
+| Check | Command | Result |
+|---|---|---|
+| API | `npm --prefix api test` | 39 test files passed, 288 tests passed |
+| Legacy | `npm test` | 23 tests passed, 0 failed |
+| Frontend types | `npm --prefix frontend run typecheck` | PASS |
+| Frontend lint | `npm --prefix frontend run lint` | PASS |
+| Frontend build | `npm --prefix frontend run build -- --webpack` | PASS; routes `/community`, `/community/challenges`, `/wallet`, `/wallet/transactions` emitted |
+
+### Browser walkthrough
+
+| Account | Check | Result |
+|---|---|---|
+| Unauthenticated | `/community`, `/community/challenges`, `/wallet`, `/wallet/transactions` redirect to `/login` | PASS |
+| `admin@ydl.local` | `/community` showed the pending post; Approve emptied the pending queue; the approved filter showed the post as Approved | PASS |
+| `admin@ydl.local` | `/community/challenges` created a challenge dated 12 Nov–12 Dec 2026, added teams `Alpha` and `Beta`, added Asha Rao and Bela Shah to Alpha; leaderboard ranked Alpha (2 members) first, Beta second | PASS |
+| `admin@ydl.local` | `/wallet` created a category and an activity at ₹500, edited the activity price to ₹650; deleting the category showed `Category has activities. Deactivate it instead.` and kept the row | PASS |
+| `admin@ydl.local` | `/wallet/transactions` searched Asha Rao, recorded a ₹1,500 credit and a ₹500 debit; the register showed Credit ₹1,500, Debit ₹500, Balance ₹1,000; no edit or delete action exists | PASS |
+| `manager@ydl.local` | All four routes loaded; the Community & wallet nav group appeared with four items | PASS |
+| `sonam@ydl.local` (front desk) | Each of the four routes returned the 403 Access denied page; the nav group was absent | PASS |
+| `narayan@ydl.local` (trainer) | Each of the four routes returned the 403 Access denied page; the nav group was absent | PASS |
+
+### Notes
+
+- No schema migration was written or run.
+- No dependency was added.
+- Wallet transactions are append-only; corrections are reversing entries.
+- Legacy rows with a null branch remain invisible to branch-scoped admin queries.
