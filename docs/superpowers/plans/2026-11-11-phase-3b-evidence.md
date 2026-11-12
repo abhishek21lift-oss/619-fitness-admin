@@ -235,7 +235,7 @@ Completed 2026-11-12.
 
 | Check | Command | Result |
 |---|---|---|
-| API | `npm --prefix api test` | 40 test files passed, 296 tests passed |
+| API | `npm --prefix api test` | 40 test files passed, 298 tests passed |
 | Legacy | `npm test` | 23 tests passed, 0 failed |
 | Frontend types | `npm --prefix frontend run typecheck` | PASS |
 | Frontend lint | `npm --prefix frontend run lint` | PASS |
@@ -259,3 +259,4 @@ Completed 2026-11-12.
 - No dependency was added.
 - The selected branch is sent per request and is never stored in the session row.
 - A stale or inaccessible branch cookie is ignored by `/auth/me` and repaired by the shell.
+- Post-review fixes: switching branches reloads the shell so branch-scoped forms re-seed; document downloads send `x-branch-id`; logout works even when the header names an inaccessible branch.
