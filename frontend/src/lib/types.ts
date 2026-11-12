@@ -1278,3 +1278,24 @@ export interface PayrollResponse {
   rows: PayrollRow[];
   summary: PayrollSummary;
 }
+
+export type CommunityPostStatus = "pending" | "approved" | "rejected";
+
+export interface CommunityPostJson {
+  id: number;
+  branch_id: number | null;
+  client_id: number | null;
+  client_name: string | null;
+  client_code: string | null;
+  client_phone: string | null;
+  body: string | null;
+  image: string | null;
+  status: CommunityPostStatus;
+  moderated_by: number | null;
+  moderated_by_name: string | null;
+  created_at: string;
+}
+
+export interface CommunityPostsResponse {
+  rows: CommunityPostJson[];
+}

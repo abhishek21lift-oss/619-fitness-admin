@@ -94,8 +94,10 @@ export const navigation: NavGroup[] = [
     { label: "Social links", href: "/app-content/social-links", phase: "3", permission: "app-content:read" }
   ] },
   { label: "Community & wallet", icon: Trophy, items: [
-    { label: "Community", href: "/community", phase: "3b" },
-    { label: "Wallet", href: "/wallet", phase: "3b" }
+    { label: "Community", href: "/community", phase: "3b", permission: "community:read" },
+    { label: "Challenges", href: "/community/challenges", phase: "3b", permission: "community:read" },
+    { label: "Wallet", href: "/wallet", phase: "3b", permission: "wallet:read" },
+    { label: "Transactions", href: "/wallet/transactions", phase: "3b", permission: "wallet:read" }
   ] },
   { label: "Store & e-commerce", icon: ShoppingBag, items: [
     { label: "Store", href: "/store", phase: "3c" },
