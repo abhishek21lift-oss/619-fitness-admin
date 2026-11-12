@@ -215,12 +215,14 @@ export function WalletTransactions({
 
           {debouncedSearch !== "" && (
             <div className="space-y-1">
-              {membersQuery.isFetching && (
-                <p className="text-sm text-muted-foreground">Searching…</p>
-              )}
-              {!membersQuery.isFetching && memberResults.length === 0 && (
-                <p className="text-sm text-muted-foreground">No members found.</p>
-              )}
+              <div role="status" aria-live="polite">
+                {membersQuery.isFetching && (
+                  <p className="text-sm text-muted-foreground">Searching…</p>
+                )}
+                {!membersQuery.isFetching && memberResults.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No members found.</p>
+                )}
+              </div>
               {memberResults.map((member) => (
                 <button
                   key={member.id}

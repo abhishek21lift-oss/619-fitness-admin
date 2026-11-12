@@ -113,12 +113,12 @@ export class WalletService {
     });
     if (!existing) throw categoryNotFound();
 
-    const activities = await this.prisma.walletActivity.count({ where: { categoryId: existing.id } });
-    if (activities > 0) {
-      throw new ApiError(409, "CATEGORY_IN_USE", "Category has activities. Deactivate it instead.");
-    }
-
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM wallet_categories WHERE id = ${existing.id} FOR UPDATE`;
+      const activities = await tx.walletActivity.count({ where: { categoryId: existing.id } });
+      if (activities > 0) {
+        throw new ApiError(409, "CATEGORY_IN_USE", "Category has activities. Deactivate it instead.");
+      }
       await tx.walletCategory.delete({ where: { id: existing.id } });
       await writeAudit(tx, {
         branchId,
@@ -224,12 +224,12 @@ export class WalletService {
     });
     if (!existing) throw activityNotFound();
 
-    const transactions = await this.prisma.walletTransaction.count({ where: { activityId: existing.id } });
-    if (transactions > 0) {
-      throw new ApiError(409, "ACTIVITY_IN_USE", "Activity has transactions. Deactivate it instead.");
-    }
-
     await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM wallet_activities WHERE id = ${existing.id} FOR UPDATE`;
+      const transactions = await tx.walletTransaction.count({ where: { activityId: existing.id } });
+      if (transactions > 0) {
+        throw new ApiError(409, "ACTIVITY_IN_USE", "Activity has transactions. Deactivate it instead.");
+      }
       await tx.walletActivity.delete({ where: { id: existing.id } });
       await writeAudit(tx, {
         branchId: existing.category.branchId,

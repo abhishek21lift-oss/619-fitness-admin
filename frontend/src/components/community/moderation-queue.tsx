@@ -37,6 +37,16 @@ const STATUS_VARIANTS: Record<CommunityPostStatus, "outline" | "secondary" | "de
   rejected: "destructive"
 };
 
+function safeImageHref(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const protocol = new URL(value, "http://localhost").protocol;
+    return protocol === "http:" || protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ModerationQueue({ initialData }: { initialData: CommunityPostsResponse }) {
   const { user, csrfToken } = useSession();
   const router = useRouter();
@@ -82,7 +92,7 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
               Status
             </Label>
             <Select value={status} onValueChange={(value) => setStatus(value as StatusFilter)}>
-              <SelectTrigger id="communityStatus" className="w-36">
+              <SelectTrigger id="communityStatus" aria-label="Status" className="w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -126,6 +136,7 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                 </TableRow>
               ) : (
                 data.rows.map((row) => {
+                  const imageHref = safeImageHref(row.image);
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
@@ -138,11 +149,12 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                       </TableCell>
                       <TableCell className="max-w-sm">
                         <span className="whitespace-pre-wrap">{row.body}</span>
-                        {row.image && (
+                        {imageHref && (
                           <a
-                            href={row.image}
+                            href={imageHref}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
+                            aria-label={`Open image for ${row.client_name ?? row.client_code ?? "post"} in a new tab`}
                             className="ml-2 text-xs font-medium underline underline-offset-4"
                           >
                             Image
@@ -162,6 +174,7 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                           <div className="flex justify-end gap-1">
                             <Button
                               size="sm"
+                              aria-label={`Approve post by ${row.client_name ?? "client"}`}
                               disabled={moderate.isPending || row.status === "approved"}
                               onClick={() => moderate.mutate({ id: row.id, next: "approved" })}
                             >
@@ -170,6 +183,7 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                             <Button
                               variant="outline"
                               size="sm"
+                              aria-label={`Reject post by ${row.client_name ?? "client"}`}
                               disabled={moderate.isPending || row.status === "rejected"}
                               onClick={() => moderate.mutate({ id: row.id, next: "rejected" })}
                             >

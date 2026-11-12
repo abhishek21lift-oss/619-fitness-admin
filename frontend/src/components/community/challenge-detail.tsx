@@ -255,6 +255,7 @@ export function ChallengeDetail({
                               variant="ghost"
                               size="sm"
                               className="text-destructive hover:bg-destructive/10"
+                              aria-label={`Delete team ${team.name}`}
                               onClick={() => {
                                 if (
                                   window.confirm(
@@ -371,6 +372,7 @@ export function ChallengeDetail({
                           variant="ghost"
                           size="sm"
                           className="text-destructive hover:bg-destructive/10"
+                          aria-label={`Remove ${row.client_name} from ${openTeam?.name ?? "team"}`}
                           onClick={() =>
                             removeMember.mutate({ teamId: row.team_id, id: row.client_id })
                           }
@@ -402,7 +404,7 @@ export function ChallengeDetail({
                   onValueChange={setClientId}
                   disabled={teamMembers.isFetching || teamMembers.isError}
                 >
-                  <SelectTrigger id="challenge-add-member" className="w-full">
+                  <SelectTrigger id="challenge-add-member" aria-label="Add a member" className="w-full">
                     <SelectValue
                       placeholder={
                         teamMembers.isFetching

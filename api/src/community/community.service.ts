@@ -284,6 +284,7 @@ export class CommunityService {
       });
     }
 
+    // shortcut: sequential dedupe can still race across teams; add a DB constraint when a migration is allowed.
     const existing = await this.prisma.challengeMember.findFirst({
       where: { clientId: input.clientId, team: { challengeId: team.challengeId } },
       select: { id: true }

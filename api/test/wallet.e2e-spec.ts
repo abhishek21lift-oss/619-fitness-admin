@@ -19,7 +19,6 @@ describe("wallet", () => {
   let desk: Agent;
   let deskCsrf: string;
   let trainer: Agent;
-  let trainerCsrf: string;
   let clientA: { id: number };
   let clientB: { id: number };
 
@@ -44,7 +43,7 @@ describe("wallet", () => {
     ({ agent: manager, csrfToken: managerCsrf } = await loginAgent(app, "manager@example.com"));
     ({ agent: managerB, csrfToken: managerBCsrf } = await loginAgent(app, "manager-b@example.com"));
     ({ agent: desk, csrfToken: deskCsrf } = await loginAgent(app, "desk@example.com"));
-    ({ agent: trainer, csrfToken: trainerCsrf } = await loginAgent(app, "trainer@example.com"));
+    ({ agent: trainer } = await loginAgent(app, "trainer@example.com"));
     clientA = await ctx.prisma.client.create({
       data: { branchId: branchA.id, code: "A-1", firstName: "Asha", lastName: "Rao", phone: "9000000001" }
     });

@@ -250,6 +250,7 @@ export function ChallengeManager({
                               variant="ghost"
                               size="sm"
                               className="text-destructive hover:bg-destructive/10"
+                              aria-label={`Delete challenge ${row.title}`}
                               onClick={() => {
                                 remove.reset();
                                 setDeletingId(row.id);
@@ -357,7 +358,7 @@ export function ChallengeManager({
                   setForm((current) => ({ ...current, status: value as ChallengeStatus }))
                 }
               >
-                <SelectTrigger id="challenge-status" className="w-full">
+                <SelectTrigger id="challenge-status" aria-label="Status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
