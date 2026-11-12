@@ -1376,3 +1376,35 @@ export interface WalletActivityJson {
 export interface WalletActivityListResponse {
   rows: WalletActivityJson[];
 }
+
+export type WalletTransactionType = "credit" | "debit";
+
+export interface WalletTransactionJson {
+  id: number;
+  client_id: number;
+  client_name: string;
+  client_code: string;
+  activity_id: number | null;
+  activity_name: string | null;
+  category_name: string | null;
+  amount_paise: number;
+  type: WalletTransactionType;
+  date: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface WalletTransactionsResponse {
+  rows: WalletTransactionJson[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface WalletRegisterResponse {
+  client: { id: number; code: string; name: string; phone: string };
+  credit_paise: number;
+  debit_paise: number;
+  balance_paise: number;
+  rows: WalletTransactionJson[];
+}
