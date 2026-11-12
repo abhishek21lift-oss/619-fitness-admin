@@ -1525,3 +1525,49 @@ export interface CourseOrdersResponse {
     free_count: number;
   };
 }
+
+export interface BiometricBasicSettings {
+  [key: string]: unknown;
+  has_biometric: boolean;
+  essl_server: string;
+  biometric_serial: string;
+  biometric_serial_two: string;
+  enable_pt_biometric: boolean;
+  biometric_email_alert: boolean;
+  biometric_alert_email: string;
+  has_vital: boolean;
+  vital_device_id: string;
+  vital_mqtt_client_id: string;
+  vital_display_message: string;
+  vital_display_ou_id: string;
+}
+
+export interface BiometricExtendedSettings {
+  [key: string]: unknown;
+  block_expired: boolean;
+  checkout_mode: "Alternate" | "Direct";
+  block_balance: boolean;
+  block_freeze: boolean;
+  record_checkout: boolean;
+  stop_staff_duplicate: boolean;
+  stop_trainer_duplicate: boolean;
+  personal_training_filter: boolean;
+  checkout_time: number;
+  alert_email: string;
+}
+
+export interface BiometricDeviceJson {
+  id: number;
+  name: string;
+  serial_number: string | null;
+  device_type: string | null;
+  server: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface BiometricsResponse {
+  basic: BiometricBasicSettings;
+  extended: BiometricExtendedSettings;
+  devices: BiometricDeviceJson[];
+}
