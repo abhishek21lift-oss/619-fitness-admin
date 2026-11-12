@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { ApiError, parseJson } from "./api";
+import { BRANCH_COOKIE } from "./branch-cookie";
 import type { MeResponse } from "./types";
 
 const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
@@ -15,11 +16,17 @@ export async function apiGetServer<T>(
   path: string,
   { allowForbidden = false }: ServerRequestOptions = {}
 ): Promise<T> {
-  const cookie = (await cookies()).toString();
+  const store = await cookies();
+  const cookie = store.toString();
+  const branchId = store.get(BRANCH_COOKIE)?.value;
   let response: Response;
   try {
     response = await fetch(`${apiOrigin}/api/v1${path}`, {
-      headers: { accept: "application/json", ...(cookie ? { cookie } : {}) },
+      headers: {
+        accept: "application/json",
+        ...(cookie ? { cookie } : {}),
+        ...(branchId && /^\d+$/.test(branchId) ? { "x-branch-id": branchId } : {})
+      },
       cache: "no-store"
     });
   } catch {

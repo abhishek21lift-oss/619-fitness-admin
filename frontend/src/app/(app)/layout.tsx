@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!me.user) redirect("/login");
 
   return (
-    <SessionProvider user={me.user} csrfToken={me.csrfToken}>
+    <SessionProvider user={me.user} branches={me.branches} csrfToken={me.csrfToken}>
       <AppShell>{children}</AppShell>
     </SessionProvider>
   );

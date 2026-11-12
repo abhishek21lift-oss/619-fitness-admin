@@ -4,7 +4,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dumbbell, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -15,6 +23,7 @@ import {
 } from "@/components/ui/sheet";
 import { useSession } from "@/components/session-provider";
 import { apiSend } from "@/lib/api";
+import { clearBranchCookie, readBranchCookie, writeBranchCookie } from "@/lib/branch-cookie";
 import { navigation } from "@/lib/navigation";
 import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -80,13 +89,62 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function BranchSwitcher() {
+  const { user, branches } = useSession();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const stored = readBranchCookie();
+    if (stored != null && !branches.some((branch) => branch.id === stored)) {
+      writeBranchCookie(user.branch_id);
+      router.refresh();
+    }
+  }, [branches, user.branch_id, router]);
+
+  if (branches.length < 2) return null;
+
+  return (
+    <div className="mb-4 space-y-1.5">
+      <label
+        htmlFor="activeBranch"
+        className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40"
+      >
+        Branch
+      </label>
+      <Select
+        value={String(user.branch_id)}
+        onValueChange={(value) => {
+          writeBranchCookie(Number(value));
+          queryClient.clear();
+          router.refresh();
+        }}
+      >
+        <SelectTrigger id="activeBranch" className="w-full" aria-label="Active branch">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {branches.map((branch) => (
+            <SelectItem key={branch.id} value={String(branch.id)}>
+              {branch.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function UserBlock() {
   const { user, csrfToken } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const logout = useMutation({
-    mutationFn: () => apiSend<void>("/auth/logout", { csrfToken }),
+    mutationFn: () => {
+      clearBranchCookie();
+      return apiSend<void>("/auth/logout", { csrfToken });
+    },
     onSuccess: () => {
       queryClient.clear();
       router.replace("/login");
@@ -96,6 +154,7 @@ function UserBlock() {
 
   return (
     <div className="border-t border-sidebar-border pt-4">
+      <BranchSwitcher />
       <div className="flex items-center gap-3">
         <div className="flex size-9 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold uppercase">
           {user.name.slice(0, 1)}

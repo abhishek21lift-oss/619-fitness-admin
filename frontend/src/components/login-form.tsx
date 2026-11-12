@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiGet, apiSend } from "@/lib/api";
+import { clearBranchCookie } from "@/lib/branch-cookie";
 import type { MeResponse, User } from "@/lib/types";
 
 const loginSchema = z.object({
@@ -44,6 +45,7 @@ export function LoginForm() {
       });
     },
     onSuccess: () => {
+      clearBranchCookie();
       toast.success("Welcome back");
       router.replace("/dashboard");
       router.refresh();

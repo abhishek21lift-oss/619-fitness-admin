@@ -19,11 +19,17 @@ export interface Branch {
   phone?: string | null;
   email?: string | null;
   gst_no?: string | null;
+  country?: string | null;
+  logo?: string | null;
+  currency?: string;
+  timezone?: string;
+  created_at?: string;
 }
 
 export interface MeResponse {
   user: User | null;
   branch: Branch;
+  branches: Branch[];
   csrfToken: string;
 }
 

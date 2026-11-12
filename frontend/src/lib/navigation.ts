@@ -83,7 +83,7 @@ export const navigation: NavGroup[] = [
     { label: "Expenses", href: "/expenses", phase: "3b", permission: "expenses:read" },
     { label: "Vendors", href: "/expenses/vendors", phase: "3b", permission: "vendors:read" }
   ] },
-  { label: "Multi-branch", icon: GitBranch, items: [{ label: "Branches", href: "/branches", phase: "3b" }] },
+  { label: "Multi-branch", icon: GitBranch, items: [{ label: "Branches", href: "/branches", phase: "3b", permission: "branches:read" }] },
   { label: "App content", icon: Smartphone, items: [
     { label: "Overview", href: "/app-content", phase: "3", permission: "app-content:read" },
     { label: "Gallery", href: "/app-content/gallery", phase: "3", permission: "app-content:read" },

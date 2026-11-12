@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { User } from "@/lib/types";
+import type { Branch, User } from "@/lib/types";
 
 type SessionValue = {
   user: User;
+  branches: Branch[];
   csrfToken: string;
 };
 
@@ -12,10 +13,13 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({
   user,
+  branches,
   csrfToken,
   children
 }: SessionValue & { children: React.ReactNode }) {
-  return <SessionContext.Provider value={{ user, csrfToken }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={{ user, branches, csrfToken }}>{children}</SessionContext.Provider>
+  );
 }
 
 export function useSession(): SessionValue {

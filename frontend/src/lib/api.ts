@@ -12,6 +12,8 @@ export class ApiError extends Error {
   }
 }
 
+import { readBranchCookie } from "./branch-cookie";
+
 type ErrorBody = {
   error?: { code?: string; message?: string; fields?: Record<string, unknown> };
 };
@@ -41,11 +43,17 @@ export async function parseJson<T>(response: Response): Promise<T> {
   return body as T;
 }
 
+function branchHeaders(): Record<string, string> {
+  const branchId = readBranchCookie();
+  return branchId == null ? {} : { "x-branch-id": String(branchId) };
+}
+
 export function apiGet<T>(path: string, csrfToken?: string): Promise<T> {
   return fetch(`/api/v1${path}`, {
     headers: {
       accept: "application/json",
-      ...(csrfToken ? { "x-csrf-token": csrfToken } : {})
+      ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+      ...branchHeaders()
     }
   }).then(parseJson<T>);
 }
@@ -63,7 +71,8 @@ export function apiSend<T>(
     headers: {
       accept: "application/json",
       "content-type": "application/json",
-      "x-csrf-token": csrfToken
+      "x-csrf-token": csrfToken,
+      ...branchHeaders()
     },
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(parseJson<T>);
@@ -84,14 +93,17 @@ export function apiUpload<T>(
     method: "POST",
     headers: {
       accept: "application/json",
-      "x-csrf-token": csrfToken
+      "x-csrf-token": csrfToken,
+      ...branchHeaders()
     },
     body: form
   }).then(parseJson<T>);
 }
 
 export async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
-  const response = await fetch(`/api/v1${path}`, { headers: { accept: "text/csv" } });
+  const response = await fetch(`/api/v1${path}`, {
+    headers: { accept: "text/csv", ...branchHeaders() }
+  });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const error = (body as ErrorBody | null)?.error;
