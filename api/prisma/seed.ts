@@ -141,6 +141,40 @@ async function main() {
     });
   }
 
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: "admin@ydl.local" }
+  });
+
+  const existingDevice = await prisma.biometricDevice.findFirst({
+    where: { branchId: branch.id, name: "Main Gate ESSL" }
+  });
+  if (!existingDevice) {
+    await prisma.biometricDevice.create({
+      data: {
+        branchId: branch.id,
+        name: "Main Gate ESSL",
+        serialNumber: "ESSL-001",
+        deviceType: "Attendance",
+        server: "ESSL"
+      }
+    });
+  }
+
+  const demoRecharge = await prisma.smsRecharge.findFirst({
+    where: { branchId: branch.id, reference: "Demo recharge" }
+  });
+  if (!demoRecharge) {
+    await prisma.smsRecharge.create({
+      data: {
+        branchId: branch.id,
+        credits: 1000,
+        amountPaise: 500000,
+        reference: "Demo recharge",
+        createdBy: owner.id
+      }
+    });
+  }
+
   console.log("Seed complete.");
 }
 
