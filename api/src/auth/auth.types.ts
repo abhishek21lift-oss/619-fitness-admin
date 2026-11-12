@@ -4,7 +4,7 @@ import type { Session, User } from "../generated/prisma/client.js";
 export const SESSION_COOKIE = "ydl_session";
 export const SESSION_DAYS = 7;
 
-export type SessionUser = User & { branchIds: number[] };
+export type SessionUser = User & { branchIds: number[]; activeBranchId?: number };
 
 export type PublicUser = {
   id: number;

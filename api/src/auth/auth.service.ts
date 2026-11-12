@@ -5,6 +5,7 @@ import { ApiError } from "../common/api-error.js";
 import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import { RedisService } from "../db/redis.service.js";
+import { accessibleBranchIds, canAccessBranch } from "./branch-scope.js";
 import { SESSION_COOKIE, SESSION_DAYS, type LoadedSession, type PublicUser, type SessionUser } from "./auth.types.js";
 import { hashArgon2, verifyArgon2, verifyScrypt } from "./password.js";
 import { effectivePermissions } from "./permissions.js";
@@ -77,9 +78,34 @@ export class AuthService {
     res.clearCookie(SESSION_COOKIE, { path: "/" });
   }
 
+  async applyActiveBranch(user: SessionUser, header?: string): Promise<SessionUser> {
+    if (header == null || header === "") return user;
+    const branchId = Number(header);
+    if (!Number.isInteger(branchId) || branchId <= 0 || !canAccessBranch(user, branchId)) {
+      throw new ApiError(403, "BRANCH_FORBIDDEN", "You do not have access to this branch.");
+    }
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { id: true }
+    });
+    if (!branch) throw new ApiError(403, "BRANCH_FORBIDDEN", "You do not have access to this branch.");
+    return { ...user, activeBranchId: branchId };
+  }
+
+  async accessibleBranches(user: SessionUser) {
+    const where =
+      user.role === "owner" || user.role === "admin" ? {} : { id: { in: accessibleBranchIds(user) } };
+    return this.prisma.branch.findMany({
+      where,
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, code: true }
+    });
+  }
+
   async findBranch(user: SessionUser | null) {
+    const branchId = user?.activeBranchId ?? user?.branchId;
     const branch =
-      (user?.branchId ? await this.prisma.branch.findUnique({ where: { id: user.branchId } }) : null) ??
+      (branchId ? await this.prisma.branch.findUnique({ where: { id: branchId } }) : null) ??
       (await this.prisma.branch.findFirst({ orderBy: { id: "asc" } }));
     if (!branch) throw new ApiError(500, "NO_BRANCH", "No branch is configured.");
     return branch;
@@ -91,7 +117,7 @@ export class AuthService {
       name: user.name,
       email: user.email,
       role: user.role,
-      branch_id: user.branchId ?? branchId,
+      branch_id: user.activeBranchId ?? user.branchId ?? branchId,
       permissions: effectivePermissions(user)
     };
   }

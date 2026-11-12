@@ -13,7 +13,7 @@ export class SessionGuard implements CanActivate {
     if (!loaded?.user) throw new ApiError(401, "UNAUTHORIZED", "Sign in to continue.");
     req.session = loaded.session;
     req.sessionRaw = loaded.raw;
-    req.user = loaded.user;
+    req.user = await this.auth.applyActiveBranch(loaded.user, req.header("x-branch-id"));
     return true;
   }
 }

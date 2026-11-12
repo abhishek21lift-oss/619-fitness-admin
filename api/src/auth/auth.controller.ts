@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
+import { ApiError } from "../common/api-error.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { SESSION_COOKIE, SESSION_DAYS, type SessionRequest } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
@@ -24,10 +25,19 @@ export class AuthController {
       loaded = { session: created.session, user: null, raw: created.raw };
     }
 
+    if (loaded.user) {
+      try {
+        loaded.user = await this.auth.applyActiveBranch(loaded.user, req.header("x-branch-id"));
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== "BRANCH_FORBIDDEN") throw error;
+      }
+    }
     const branch = await this.auth.findBranch(loaded.user);
+    const branches = loaded.user ? await this.auth.accessibleBranches(loaded.user) : [];
     return {
       user: loaded.user ? this.auth.toPublicUser(loaded.user, branch.id) : null,
       branch,
+      branches,
       csrfToken: loaded.session.csrfToken
     };
   }
