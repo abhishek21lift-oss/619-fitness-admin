@@ -243,4 +243,93 @@ describe("multi-branch", () => {
       .expect(400);
     expect(invalid.body.error.fields.branchIds).toBeTruthy();
   });
+
+  it("runs the multi-branch exit scenario", async () => {
+    const created = await owner
+      .post("/api/v1/branches")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Branch C", code: "BRANCH-C" })
+      .expect(201);
+    const branchC = created.body.branch as { id: number };
+
+    await owner
+      .patch(`/api/v1/staff/${managerUser.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ branchIds: [branchC.id] })
+      .expect(200);
+
+    const member = await manager
+      .post("/api/v1/members")
+      .set("x-csrf-token", managerCsrf)
+      .set("x-branch-id", String(branchC.id))
+      .send({ firstName: "Cara", phone: "9000000003" })
+      .expect(201);
+    expect(member.body.member.branch_id).toBe(branchC.id);
+
+    const expense = await manager
+      .post("/api/v1/expenses")
+      .set("x-csrf-token", managerCsrf)
+      .set("x-branch-id", String(branchC.id))
+      .send({ category: "Power", amountPaise: 5000, date: todayISO() })
+      .expect(201);
+    expect(expense.body.branch_id).toBe(branchC.id);
+
+    const membersC = await manager
+      .get("/api/v1/members")
+      .set("x-branch-id", String(branchC.id))
+      .expect(200);
+    expect(membersC.body.rows.map((row: { code: string }) => row.code)).toEqual([
+      member.body.member.code
+    ]);
+
+    const membersA = await manager
+      .get("/api/v1/members")
+      .set("x-branch-id", String(branchA.id))
+      .expect(200);
+    expect(membersA.body.rows.map((row: { code: string }) => row.code)).toEqual(["A-1"]);
+
+    const expensesC = await manager
+      .get("/api/v1/expenses")
+      .set("x-branch-id", String(branchC.id))
+      .expect(200);
+    expect(expensesC.body.rows.map((row: { category: string }) => row.category)).toEqual(["Power"]);
+
+    const expensesA = await manager
+      .get("/api/v1/expenses")
+      .set("x-branch-id", String(branchA.id))
+      .expect(200);
+    expect(expensesA.body.rows.map((row: { category: string }) => row.category)).toEqual(["Rent"]);
+
+    const deniedMembers = await desk
+      .get("/api/v1/members")
+      .set("x-branch-id", String(branchC.id))
+      .expect(403);
+    expect(deniedMembers.body.error.code).toBe("BRANCH_FORBIDDEN");
+    await desk
+      .get("/api/v1/expenses")
+      .set("x-branch-id", String(branchC.id))
+      .expect(403);
+
+    const branchAnalysis = await owner
+      .get("/api/v1/reports/multi-branch-analysis")
+      .query({ from: todayISO(), to: todayISO() })
+      .expect(200);
+    expect(branchAnalysis.body.rows.map((row: { name: string }) => row.name)).toEqual([
+      "Branch A",
+      "Branch B",
+      "Branch C"
+    ]);
+    expect(
+      branchAnalysis.body.rows.find((row: { name: string }) => row.name === "Branch C").members
+    ).toBe(1);
+
+    const scopedReport = await manager
+      .get("/api/v1/reports/gym-expense-analysis")
+      .query({ from: todayISO(), to: todayISO() })
+      .set("x-branch-id", String(branchC.id))
+      .expect(200);
+    expect(scopedReport.body.rows.map((row: { category: string }) => row.category)).toEqual([
+      "Power"
+    ]);
+  });
 });

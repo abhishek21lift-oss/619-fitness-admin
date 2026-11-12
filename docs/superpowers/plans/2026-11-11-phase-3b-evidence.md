@@ -201,3 +201,61 @@ Completed 2026-11-12.
 - No dependency was added.
 - Wallet transactions are append-only; corrections are reversing entries.
 - Legacy rows with a null branch remain invisible to branch-scoped admin queries.
+
+## Slice 4: Multi-branch
+
+Completed 2026-11-12.
+
+### Scope shipped
+
+- `GET/POST/PATCH /branches` with owner-default write access, case-folded unique codes, audits, and no delete route.
+- `x-branch-id` active-branch selection validated against owner/admin or `user_branches`; `/auth/me` returns accessible branches and the active `branch_id`.
+- Staff create/update `branchIds` for owners, with the home branch always retained.
+- `/branches` list/create/edit screen and a branch switcher in the app shell.
+- Branch Analysis stays cross-branch; every other report follows the active branch.
+
+### Files added
+
+- `api/src/branches/*`
+- `api/test/branches.e2e-spec.ts`
+- `frontend/src/lib/branch-cookie.ts`
+- `frontend/src/app/(app)/branches/page.tsx`
+- `frontend/src/components/branches/*`
+
+### Files modified
+
+- `api/src/auth/*` — active branch resolution and `/auth/me`.
+- `api/src/staff/*` — branch ids.
+- `api/src/auth/permissions.ts`, `api/src/staff/staff.schemas.ts` — permissions.
+- `frontend/src/lib/api.ts`, `api-server.ts`, `types.ts`, `navigation.ts`.
+- `frontend/src/components/app-shell.tsx`, `session-provider.tsx`, `login-form.tsx`.
+- `frontend/src/app/(app)/layout.tsx`, `frontend/src/components/staff/staff-form-dialog.tsx`.
+
+### Suite results
+
+| Check | Command | Result |
+|---|---|---|
+| API | `npm --prefix api test` | 40 test files passed, 296 tests passed |
+| Legacy | `npm test` | 23 tests passed, 0 failed |
+| Frontend types | `npm --prefix frontend run typecheck` | PASS |
+| Frontend lint | `npm --prefix frontend run lint` | PASS |
+| Frontend build | `npm --prefix frontend run build -- --webpack` | PASS; `/branches` emitted |
+
+### Browser walkthrough
+
+| Account | Check | Result |
+|---|---|---|
+| Unauthenticated | `/branches` redirects to `/login` | PASS |
+| `admin@ydl.local` | `/branches` lists every branch; created `Branch B Walkthrough` with code `WALK-B`; edited its city; the branch switcher appeared | PASS |
+| `admin@ydl.local` | Switched to `Branch B Walkthrough`; created member `Walkthrough BranchB` and expense `Walkthrough Power`; switched back and neither was visible in the original branch | PASS |
+| `admin@ydl.local` | `/staff` → edited the manager, ticked `Branch B Walkthrough`, saved; the manager's allowed branches included both, with the home branch checked and disabled | PASS |
+| `manager@ydl.local` | `/branches` listed only accessible branches, had no create/edit controls; the switcher listed both; switching scoped members and expenses | PASS |
+| `sonam@ydl.local` (front desk) | `/branches` returned the 403 page; the Multi-branch nav group was absent | PASS |
+| `narayan@ydl.local` (trainer) | `/branches` returned the 403 page; the Multi-branch nav group was absent | PASS |
+
+### Notes
+
+- No schema migration was written or run.
+- No dependency was added.
+- The selected branch is sent per request and is never stored in the session row.
+- A stale or inaccessible branch cookie is ignored by `/auth/me` and repaired by the shell.
