@@ -78,3 +78,27 @@ export type SmsSettingsInput = z.infer<typeof smsSettingsSchema>;
 export type SmsRechargeInput = z.infer<typeof smsRechargeSchema>;
 export type SmsBulkInput = z.infer<typeof smsBulkSchema>;
 export type SmsHistoryQuery = z.infer<typeof smsHistoryQuerySchema>;
+
+const emailText = (max: number) => z.string().trim().max(max).optional();
+
+export const emailSettingsSchema = z
+  .object({
+    hostname: emailText(160),
+    port: z.number().int().min(1).max(65535).optional(),
+    security: z.enum(["SSL (465)", "TLS (587)"]).optional(),
+    username: emailText(160),
+    senderName: emailText(160),
+    senderEmail: z
+      .union([z.literal(""), z.string().trim().email().max(160)])
+      .optional()
+  })
+  .strict()
+  .refine((input) => Object.keys(input).length > 0, "Provide at least one field");
+
+export const emailTestSchema = z
+  .object({ recipient: z.string().trim().email("Enter a valid email address").max(160) })
+  .strict();
+
+export type EmailSettingsInput = z.infer<typeof emailSettingsSchema>;
+export type EmailTestInput = z.infer<typeof emailTestSchema>;
+

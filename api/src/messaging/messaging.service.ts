@@ -9,6 +9,8 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { findRecipients } from "../notifications/recipients.js";
 import { NOTIFICATION_GROUPS } from "../notifications/notifications.schemas.js";
 import type {
+  EmailSettingsInput,
+  EmailTestInput,
   SmsBulkInput,
   SmsHistoryQuery,
   SmsRechargeInput,
@@ -315,6 +317,79 @@ export class MessagingService {
       page: query.page,
       limit: query.limit
     };
+  }
+
+  async emailHistory(user: SessionUser) {
+    const branchId = resolveBranchId(user);
+    const rows = await this.prisma.message.findMany({
+      where: { branchId, channel: "email" },
+      orderBy: { id: "desc" },
+      take: 100
+    });
+    return { rows: rows.map(serializeMessage) };
+  }
+
+  async updateEmailSettings(user: SessionUser, input: EmailSettingsInput) {
+    const branchId = resolveBranchId(user);
+    const row = await this.prisma.setting.findUnique({
+      where: { branchId_key: { branchId, key: "email_settings" } }
+    });
+    const current = row ? parseJson(row.value) : storedDefaults(EMAIL_DEFAULTS);
+    const keyMap: Record<string, string> = {
+      senderName: "sender_name",
+      senderEmail: "sender_email"
+    };
+
+    for (const [key, value] of Object.entries(input)) {
+      if (value === undefined) continue;
+      current[keyMap[key] ?? key] = value;
+    }
+
+    const value = JSON.stringify(current);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.setting.upsert({
+        where: { branchId_key: { branchId, key: "email_settings" } },
+        update: { value },
+        create: { branchId, key: "email_settings", value }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "email.settings",
+        entity: "settings",
+        details: { ...input }
+      });
+    });
+
+    return this.viewEmail(current);
+  }
+
+  async sendTestEmail(user: SessionUser, input: EmailTestInput) {
+    const branchId = resolveBranchId(user);
+    await this.prisma.$transaction(async (tx) => {
+      const created = await tx.message.create({
+        data: {
+          branchId,
+          channel: "email",
+          recipient: input.recipient,
+          subject: "Test email",
+          body: "This is a local test message. Configure an SMTP provider to deliver it.",
+          status: "queued",
+          provider: "local-outbox",
+          relatedType: "test",
+          createdBy: user.id
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "email.test",
+        entity: "message",
+        entityId: created.id,
+        details: { recipient: created.recipient }
+      });
+    });
+    return { queued: 1 };
   }
 
   private viewActivation(raw: Record<string, unknown>) {

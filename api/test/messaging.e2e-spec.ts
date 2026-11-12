@@ -302,4 +302,104 @@ describe("messaging", () => {
     await desk.post("/api/v1/messaging/sms/bulk").set("x-csrf-token", deskCsrf).send({ group: "all_members", body: "X" }).expect(403);
     await desk.get("/api/v1/messaging/sms/history").expect(403);
   });
+
+  it("returns email defaults and branch-scoped history", async () => {
+    const res = await manager.get("/api/v1/messaging").expect(200);
+    expect(res.body.email.settings).toEqual({
+      hostname: "",
+      port: 587,
+      security: "TLS (587)",
+      username: "",
+      sender_name: "",
+      sender_email: ""
+    });
+    expect(res.body.email.history).toHaveLength(1);
+    expect(res.body.email.history[0]).toMatchObject({
+      channel: "email",
+      recipient: "a@example.com",
+      related_type: "test"
+    });
+  });
+
+  it("roundtrips email settings, preserves unknown keys and audits once", async () => {
+    await manager
+      .patch("/api/v1/messaging/email/settings")
+      .set("x-csrf-token", managerCsrf)
+      .send({
+        hostname: "  smtp.example.com  ",
+        port: 465,
+        security: "SSL (465)",
+        username: "mailer",
+        senderName: "Demo Gym",
+        senderEmail: "noreply@example.com"
+      })
+      .expect(200);
+    const res = await manager.get("/api/v1/messaging").expect(200);
+    expect(res.body.email.settings).toEqual({
+      hostname: "smtp.example.com",
+      port: 465,
+      security: "SSL (465)",
+      username: "mailer",
+      sender_name: "Demo Gym",
+      sender_email: "noreply@example.com"
+    });
+    const row = await ctx.prisma.setting.findUniqueOrThrow({
+      where: { branchId_key: { branchId: branchA.id, key: "email_settings" } }
+    });
+    expect(JSON.parse(row.value)).toMatchObject({ hostname: "smtp.example.com", port: 465 });
+    expect(await ctx.prisma.auditLog.count({ where: { action: "email.settings" } })).toBe(1);
+  });
+
+  it("rejects invalid email settings and test recipients", async () => {
+    await manager.patch("/api/v1/messaging/email/settings").set("x-csrf-token", managerCsrf).send({}).expect(400);
+    await manager
+      .patch("/api/v1/messaging/email/settings")
+      .set("x-csrf-token", managerCsrf)
+      .send({ port: 0 })
+      .expect(400);
+    await manager
+      .patch("/api/v1/messaging/email/settings")
+      .set("x-csrf-token", managerCsrf)
+      .send({ security: "None" })
+      .expect(400);
+    await manager
+      .patch("/api/v1/messaging/email/settings")
+      .set("x-csrf-token", managerCsrf)
+      .send({ senderEmail: "not-an-email" })
+      .expect(400);
+    await manager
+      .post("/api/v1/messaging/email/test")
+      .set("x-csrf-token", managerCsrf)
+      .send({ recipient: "not-an-email" })
+      .expect(400);
+  });
+
+  it("queues a local test email and audits it", async () => {
+    const res = await manager
+      .post("/api/v1/messaging/email/test")
+      .set("x-csrf-token", managerCsrf)
+      .send({ recipient: "  ops@example.com  " })
+      .expect(201);
+    expect(res.body).toEqual({ queued: 1 });
+    const row = await ctx.prisma.message.findFirstOrThrow({
+      where: { branchId: branchA.id, channel: "email", relatedType: "test" },
+      orderBy: { id: "desc" }
+    });
+    expect(row).toMatchObject({
+      recipient: "ops@example.com",
+      subject: "Test email",
+      body: "This is a local test message. Configure an SMTP provider to deliver it.",
+      status: "queued",
+      provider: "local-outbox"
+    });
+    expect(await ctx.prisma.auditLog.count({ where: { action: "email.test" } })).toBe(1);
+    const history = await manager.get("/api/v1/messaging/email/history").expect(200);
+    expect(history.body.rows).toHaveLength(2);
+  });
+
+  it("denies front desk on every email route", async () => {
+    await desk.patch("/api/v1/messaging/email/settings").set("x-csrf-token", deskCsrf).send({ hostname: "x" }).expect(403);
+    await desk.post("/api/v1/messaging/email/test").set("x-csrf-token", deskCsrf).send({ recipient: "a@example.com" }).expect(403);
+    await desk.get("/api/v1/messaging/email/history").expect(403);
+  });
 });
