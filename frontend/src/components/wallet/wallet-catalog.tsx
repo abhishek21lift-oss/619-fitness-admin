@@ -439,7 +439,11 @@ export function WalletCatalog({
                   setCategoryForm((current) => ({ ...current, active: value === "active" }))
                 }
               >
-                <SelectTrigger id="wallet-category-active" className="w-full">
+                <SelectTrigger
+                  id="wallet-category-active"
+                  aria-label="Status"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -538,7 +542,11 @@ export function WalletCatalog({
                 }
                 disabled={categories.length === 0}
               >
-                <SelectTrigger id="wallet-activity-category" className="w-full">
+                <SelectTrigger
+                  id="wallet-activity-category"
+                  aria-label="Category"
+                  className="w-full"
+                >
                   <SelectValue placeholder="Choose a category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -604,7 +612,11 @@ export function WalletCatalog({
                   setActivityForm((current) => ({ ...current, active: value === "active" }))
                 }
               >
-                <SelectTrigger id="wallet-activity-active" className="w-full">
+                <SelectTrigger
+                  id="wallet-activity-active"
+                  aria-label="Status"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
