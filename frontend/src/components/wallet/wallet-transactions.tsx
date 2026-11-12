@@ -243,25 +243,35 @@ export function WalletTransactions({
             <p className="text-sm text-muted-foreground">
               Search for a member to open their wallet register.
             </p>
+          ) : registerQuery.isError ? (
+            <p className="text-sm text-destructive">
+              Could not load this member&apos;s register.
+            </p>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="rounded-lg border border-border px-4 py-3">
                   <p className="text-xs text-muted-foreground">Credit</p>
                   <p className="text-lg font-semibold tabular-nums">
-                    {formatINR(registerQuery.data?.credit_paise ?? 0)}
+                    {registerQuery.isPending
+                      ? "—"
+                      : formatINR(registerQuery.data?.credit_paise ?? 0)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-border px-4 py-3">
                   <p className="text-xs text-muted-foreground">Debit</p>
                   <p className="text-lg font-semibold tabular-nums">
-                    {formatINR(registerQuery.data?.debit_paise ?? 0)}
+                    {registerQuery.isPending
+                      ? "—"
+                      : formatINR(registerQuery.data?.debit_paise ?? 0)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-border px-4 py-3">
                   <p className="text-xs text-muted-foreground">Balance</p>
                   <p className="text-lg font-semibold tabular-nums">
-                    {formatINR(registerQuery.data?.balance_paise ?? 0)}
+                    {registerQuery.isPending
+                      ? "—"
+                      : formatINR(registerQuery.data?.balance_paise ?? 0)}
                   </p>
                 </div>
               </div>
@@ -277,7 +287,13 @@ export function WalletTransactions({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {registerRows.length === 0 ? (
+                  {registerQuery.isPending ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-24 text-center text-sm text-muted-foreground">
+                        Loading this member&apos;s register…
+                      </TableCell>
+                    </TableRow>
+                  ) : registerRows.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="h-24 text-center text-sm text-muted-foreground">
                         No transactions for this member yet.
