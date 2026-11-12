@@ -33,7 +33,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiErrorText, apiGet, apiSend } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type {
   ChallengeJson,
@@ -42,15 +42,6 @@ import type {
   Member,
   TeamMembersResponse
 } from "@/lib/types";
-
-function errorText(error: unknown): string {
-  const api = error as { message?: string; fields?: Record<string, unknown> };
-  const details = Object.values(api.fields ?? {}).filter(
-    (value): value is string => typeof value === "string"
-  );
-  const message = api.message ?? "The request could not be completed.";
-  return details.length === 0 ? message : `${message} ${details.join(" ")}`;
-}
 
 function ChallengeLeaderboard({ challengeId }: { challengeId: number }) {
   const leaderboard = useQuery({
@@ -63,7 +54,7 @@ function ChallengeLeaderboard({ challengeId }: { challengeId: number }) {
   if (leaderboard.error) {
     return (
       <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-        {leaderboard.error.message}
+        {apiErrorText(leaderboard.error)}
       </p>
     );
   }
@@ -183,8 +174,8 @@ export function ChallengeDetail({
   const memberRows = teamMembers.data?.rows ?? [];
   const takenClientIds = new Set(memberRows.map((row) => row.client_id));
   const available = members.filter((member) => !takenClientIds.has(member.id));
-  const error = addTeam.error ?? removeTeam.error ?? teamMembers.error;
-  const panelError = addMember.error ?? removeMember.error;
+  const error = addTeam.error ?? removeTeam.error;
+  const panelError = addMember.error ?? removeMember.error ?? teamMembers.error;
 
   return (
     <Card>
@@ -216,7 +207,7 @@ export function ChallengeDetail({
       <CardContent className="space-y-4">
         {error && (
           <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error.message}
+            {apiErrorText(error)}
           </p>
         )}
 
@@ -327,7 +318,7 @@ export function ChallengeDetail({
 
           {panelError && (
             <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {errorText(panelError)}
+              {apiErrorText(panelError)}
             </p>
           )}
 
@@ -348,6 +339,15 @@ export function ChallengeDetail({
                     className="h-20 text-center text-sm text-muted-foreground"
                   >
                     Loading members…
+                  </TableCell>
+                </TableRow>
+              ) : teamMembers.error ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={canWrite ? 4 : 3}
+                    className="h-20 text-center text-sm text-destructive"
+                  >
+                    Could not load the members of this team.
                   </TableCell>
                 </TableRow>
               ) : memberRows.length === 0 ? (
@@ -400,16 +400,18 @@ export function ChallengeDetail({
                 <Select
                   value={clientId}
                   onValueChange={setClientId}
-                  disabled={teamMembers.isFetching}
+                  disabled={teamMembers.isFetching || teamMembers.isError}
                 >
                   <SelectTrigger id="challenge-add-member" className="w-full">
                     <SelectValue
                       placeholder={
                         teamMembers.isFetching
                           ? "Loading members…"
-                          : available.length === 0
-                            ? "No members left to add"
-                            : "Choose a member"
+                          : teamMembers.isError
+                            ? "Could not load the members of this team"
+                            : available.length === 0
+                              ? "No members left to add"
+                              : "Choose a member"
                       }
                     />
                   </SelectTrigger>
@@ -431,7 +433,12 @@ export function ChallengeDetail({
               </div>
               <Button
                 type="submit"
-                disabled={addMember.isPending || clientId === "" || teamMembers.isFetching}
+                disabled={
+                  addMember.isPending ||
+                  clientId === "" ||
+                  teamMembers.isFetching ||
+                  teamMembers.isError
+                }
               >
                 Add member
               </Button>

@@ -35,7 +35,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiErrorText, apiGet, apiSend } from "@/lib/api";
 import { formatDate, todayISO } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import type {
@@ -190,7 +190,7 @@ export function ChallengeManager({
 
       {error && (
         <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error.message}
+          {apiErrorText(error)}
         </p>
       )}
 
@@ -369,7 +369,7 @@ export function ChallengeManager({
             </div>
             {save.error && (
               <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {save.error.message}
+                {apiErrorText(save.error)}
               </p>
             )}
             <DialogFooter>
@@ -402,7 +402,7 @@ export function ChallengeManager({
           </DialogHeader>
           {remove.error && (
             <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {remove.error.message}
+              {apiErrorText(remove.error)}
             </p>
           )}
           <DialogFooter>
