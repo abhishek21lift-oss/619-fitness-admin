@@ -1456,3 +1456,48 @@ export interface ProductJson {
 export interface ProductListResponse {
   rows: ProductJson[];
 }
+
+export interface OrderJson {
+  [key: string]: unknown;
+  id: number;
+  store_id: number | null;
+  store_name: string | null;
+  client_id: number | null;
+  client_code: string | null;
+  client_name: string | null;
+  phone: string | null;
+  total_paise: number;
+  status: string;
+  payment_type: string | null;
+  payment_status: string;
+  received_paise: number;
+  balance_paise: number;
+  item_count: number;
+  created_at: string;
+}
+
+export interface OrderItemJson {
+  id: number;
+  product_id: number | null;
+  product_name: string | null;
+  qty: number;
+  price_paise: number;
+  line_total_paise: number;
+}
+
+export interface OrderListResponse {
+  rows: OrderJson[];
+  total: number;
+  page: number;
+  limit: number;
+  totals: {
+    total_paise: number;
+    received_paise: number;
+    balance_paise: number;
+  };
+}
+
+export interface OrderDetailResponse {
+  order: OrderJson;
+  items: OrderItemJson[];
+}
