@@ -33,6 +33,14 @@ export interface MeResponse {
   csrfToken: string;
 }
 
+export interface BranchListResponse {
+  rows: Branch[];
+}
+
+export interface BranchResponse {
+  branch: Branch;
+}
+
 export interface Member {
   id: number;
   code: string;
