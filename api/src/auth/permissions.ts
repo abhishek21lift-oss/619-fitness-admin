@@ -30,6 +30,7 @@ const DEFAULTS: Record<string, string[]> = {
     "wallet:*",
     "store:*",
     "biometrics:read",
+    "biometrics:write",
     "sms:*",
     "reports:*",
     "feedback:*"

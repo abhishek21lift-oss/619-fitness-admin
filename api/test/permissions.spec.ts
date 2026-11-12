@@ -68,4 +68,18 @@ describe("permission defaults", () => {
     expect(can(manager, "branches:write")).toBe(false);
     expect(can(desk, "branches:read")).toBe(false);
   });
+
+  it("gives managers store, biometrics and sms access and keeps front desk out", () => {
+    const manager = { role: "manager", permissionsJson: {} } as SessionUser;
+    const desk = { role: "front_desk", permissionsJson: {} } as SessionUser;
+    expect(can(manager, "store:read")).toBe(true);
+    expect(can(manager, "store:write")).toBe(true);
+    expect(can(manager, "biometrics:read")).toBe(true);
+    expect(can(manager, "biometrics:write")).toBe(true);
+    expect(can(manager, "sms:read")).toBe(true);
+    expect(can(manager, "sms:write")).toBe(true);
+    expect(can(desk, "store:read")).toBe(false);
+    expect(can(desk, "biometrics:read")).toBe(false);
+    expect(can(desk, "sms:read")).toBe(false);
+  });
 });

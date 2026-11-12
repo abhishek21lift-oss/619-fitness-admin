@@ -44,7 +44,13 @@ export const GRANTABLE_PERMISSIONS = [
   "payroll:read",
   "payroll:write",
   "wallet:read",
-  "wallet:write"
+  "wallet:write",
+  "store:read",
+  "store:write",
+  "biometrics:read",
+  "biometrics:write",
+  "sms:read",
+  "sms:write"
 ] as const;
 
 export const STAFF_ROLES = ["manager", "front_desk", "trainer"] as const;

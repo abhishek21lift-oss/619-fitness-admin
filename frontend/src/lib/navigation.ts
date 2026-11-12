@@ -100,13 +100,16 @@ export const navigation: NavGroup[] = [
     { label: "Transactions", href: "/wallet/transactions", phase: "3b", permission: "wallet:read" }
   ] },
   { label: "Store & e-commerce", icon: ShoppingBag, items: [
-    { label: "Store", href: "/store", phase: "3c" },
-    { label: "Course orders", href: "/store/course-orders", phase: "3c" }
+    { label: "Store", href: "/store", phase: "3c", permission: "store:read" },
+    { label: "Orders", href: "/store/orders", phase: "3c", permission: "store:read" },
+    { label: "Course orders", href: "/store/course-orders", phase: "3c", permission: "store:read" }
   ] },
-  { label: "Biometrics", icon: Fingerprint, items: [{ label: "Biometrics", href: "/biometrics", phase: "3c" }] },
+  { label: "Biometrics", icon: Fingerprint, items: [
+    { label: "Biometrics", href: "/biometrics", phase: "3c", permission: "biometrics:read" }
+  ] },
   { label: "SMS & email", icon: MessageSquare, items: [
-    { label: "Messaging", href: "/messaging", phase: "3c" },
-    { label: "SMS recharges", href: "/messaging/sms-recharges", phase: "3c" }
+    { label: "Messaging", href: "/messaging", phase: "3c", permission: "sms:read" },
+    { label: "SMS recharges", href: "/messaging/sms-recharges", phase: "3c", permission: "sms:read" }
   ] },
   { label: "Reports", icon: BarChart3, items: [{ label: "Reports", href: "/reports", phase: "3", permission: "reports:read" }] },
   { label: "Settings", icon: Settings, items: [
