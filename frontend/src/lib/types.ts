@@ -1351,3 +1351,28 @@ export interface ChallengeLeaderboardRow {
 export interface ChallengeLeaderboardResponse {
   rows: ChallengeLeaderboardRow[];
 }
+
+export interface WalletCategoryJson {
+  id: number;
+  branch_id: number | null;
+  name: string;
+  active: boolean;
+}
+
+export interface WalletCategoryListResponse {
+  rows: WalletCategoryJson[];
+}
+
+export interface WalletActivityJson {
+  id: number;
+  category_id: number;
+  category_name: string;
+  name: string;
+  price_paise: number;
+  sessions: number | null;
+  active: boolean;
+}
+
+export interface WalletActivityListResponse {
+  rows: WalletActivityJson[];
+}
