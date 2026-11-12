@@ -16,6 +16,8 @@ export const GRANTABLE_PERMISSIONS = [
   "appointments:write",
   "staff:read",
   "staff:write",
+  "branches:read",
+  "branches:write",
   "reports:read",
   "settings:read",
   "settings:write",

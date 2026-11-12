@@ -4,6 +4,7 @@ import { AppointmentsModule } from "./appointments/appointments.module.js";
 import { AttendanceModule } from "./attendance/attendance.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { BillingModule } from "./billing/billing.module.js";
+import { BranchesModule } from "./branches/branches.module.js";
 import { ClassesModule } from "./classes/classes.module.js";
 import { CommunityModule } from "./community/community.module.js";
 import { DashboardModule } from "./dashboard/dashboard.module.js";
@@ -29,6 +30,7 @@ import { WalletModule } from "./wallet/wallet.module.js";
     DbModule,
     HealthModule,
     AuthModule,
+    BranchesModule,
     MembersModule,
     BillingModule,
     DashboardModule,

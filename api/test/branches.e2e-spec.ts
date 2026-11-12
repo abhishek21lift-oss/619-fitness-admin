@@ -122,4 +122,77 @@ describe("multi-branch", () => {
     expect(me.body.branch.id).toBe(branchA.id);
     expect(me.body.branches.map((branch: { id: number }) => branch.id)).toEqual([branchA.id]);
   });
+
+  it("lists accessible branches and lets an owner create one", async () => {
+    const ownerRows = await owner.get("/api/v1/branches").expect(200);
+    expect(ownerRows.body.rows.map((branch: { name: string }) => branch.name)).toEqual([
+      "Branch A",
+      "Branch B"
+    ]);
+
+    const managerRows = await manager.get("/api/v1/branches").expect(200);
+    expect(managerRows.body.rows.map((branch: { id: number }) => branch.id)).toEqual([branchA.id]);
+
+    await desk.get("/api/v1/branches").expect(403);
+
+    const created = await owner
+      .post("/api/v1/branches")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Branch C", code: "branch-c", city: "Pune", currency: "INR" })
+      .expect(201);
+    expect(created.body.branch).toMatchObject({
+      name: "Branch C",
+      code: "BRANCH-C",
+      city: "Pune",
+      currency: "INR",
+      country: "India",
+      created_at: expect.any(String)
+    });
+
+    const audit = await ctx.prisma.auditLog.findFirstOrThrow({
+      where: { action: "branch.create", entity: "branch", entityId: created.body.branch.id }
+    });
+    expect(audit.userId).toBe(ownerUser.id);
+    expect(audit.branchId).toBe(created.body.branch.id);
+  });
+
+  it("updates branches, rejects duplicate codes, and exposes no delete", async () => {
+    const updated = await owner
+      .patch(`/api/v1/branches/${branchB.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Branch B Updated", phone: "020-1234" })
+      .expect(200);
+    expect(updated.body.branch).toMatchObject({
+      id: branchB.id,
+      name: "Branch B Updated",
+      phone: "020-1234"
+    });
+
+    const collision = await owner
+      .patch(`/api/v1/branches/${branchB.id}`)
+      .set("x-csrf-token", ownerCsrf)
+      .send({ code: "branch-a" })
+      .expect(400);
+    expect(collision.body.error.fields.code).toBeTruthy();
+
+    await owner
+      .patch("/api/v1/branches/999999")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Missing" })
+      .expect(404);
+
+    await manager
+      .patch(`/api/v1/branches/${branchA.id}`)
+      .set("x-csrf-token", managerCsrf)
+      .send({ name: "Nope" })
+      .expect(403);
+
+    await owner
+      .post("/api/v1/branches")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Dup", code: "BRANCH-A" })
+      .expect(400);
+
+    await owner.delete(`/api/v1/branches/${branchA.id}`).expect(404);
+  });
 });

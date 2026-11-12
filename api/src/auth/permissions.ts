@@ -11,6 +11,7 @@ const DEFAULTS: Record<string, string[]> = {
     "appointments:*",
     "staff:read",
     "staff:write",
+    "branches:read",
     "reports:read",
     "settings:read",
     "settings:write",

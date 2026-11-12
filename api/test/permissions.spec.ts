@@ -60,4 +60,12 @@ describe("permission defaults", () => {
     expect(effectivePermissions(manager)).toContain("*");
     expect(can(manager, "staff:access")).toBe(true);
   });
+
+  it("lets managers read branches but not write them", () => {
+    const manager = { role: "manager", permissionsJson: {} } as SessionUser;
+    const desk = { role: "front_desk", permissionsJson: {} } as SessionUser;
+    expect(can(manager, "branches:read")).toBe(true);
+    expect(can(manager, "branches:write")).toBe(false);
+    expect(can(desk, "branches:read")).toBe(false);
+  });
 });
