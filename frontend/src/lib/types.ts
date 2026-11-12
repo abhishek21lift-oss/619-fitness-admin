@@ -1571,3 +1571,74 @@ export interface BiometricsResponse {
   extended: BiometricExtendedSettings;
   devices: BiometricDeviceJson[];
 }
+
+export interface SmsActivationJson {
+  entity_id: string;
+  sender_id: string;
+  template_id: string;
+}
+
+export interface DltOtpSettingsJson {
+  [key: string]: unknown;
+  operator: string;
+  entity_id: string;
+  header_id: string;
+  template_id: string;
+  vendor_otp_template_id: string;
+  vendor_api_key: string;
+  customer_app_name: string;
+  customer_app_hash: string;
+  trainer_app_name: string;
+  trainer_app_hash: string;
+  sender_id: string;
+  otp_message: string;
+  otp_length: number;
+  otp_expiry_minutes: number;
+  whatsapp_otp: boolean;
+  firebase_otp: boolean;
+  truecaller: boolean;
+  allow_abroad_otp: boolean;
+}
+
+export interface SmsRechargeJson {
+  id: number;
+  credits: number;
+  amount_paise: number;
+  reference: string | null;
+  created_at: string;
+}
+
+export interface EmailSettingsJson {
+  [key: string]: unknown;
+  hostname: string;
+  port: number;
+  security: "SSL (465)" | "TLS (587)";
+  username: string;
+  sender_name: string;
+  sender_email: string;
+}
+
+export interface SmsHistoryResponse {
+  rows: MessageJson[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface MessagingResponse {
+  sms: {
+    activation: SmsActivationJson;
+    dlt_otp: DltOtpSettingsJson;
+    credits: number;
+    used: number;
+    balance: number;
+    recharges: SmsRechargeJson[];
+    history: MessageJson[];
+  };
+  email: {
+    settings: EmailSettingsJson;
+    history: MessageJson[];
+  };
+  groups: { value: string; label: string }[];
+  services: { id: number; name: string }[];
+}
