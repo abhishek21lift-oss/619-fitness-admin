@@ -16,6 +16,16 @@ type ErrorBody = {
   error?: { code?: string; message?: string; fields?: Record<string, unknown> };
 };
 
+// API errors often carry per-field detail ("Title is required"); append it to the message.
+export function apiErrorText(error: unknown): string {
+  const api = error as { message?: string; fields?: Record<string, unknown> };
+  const details = Object.values(api.fields ?? {}).filter(
+    (value): value is string => typeof value === "string"
+  );
+  const message = api.message ?? "The request could not be completed.";
+  return details.length === 0 ? message : `${message} ${details.join(" ")}`;
+}
+
 export async function parseJson<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);

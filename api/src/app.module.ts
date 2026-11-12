@@ -5,6 +5,7 @@ import { AttendanceModule } from "./attendance/attendance.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { BillingModule } from "./billing/billing.module.js";
 import { ClassesModule } from "./classes/classes.module.js";
+import { CommunityModule } from "./community/community.module.js";
 import { DashboardModule } from "./dashboard/dashboard.module.js";
 import { DbModule } from "./db/db.module.js";
 import { EnquiriesModule } from "./enquiries/enquiries.module.js";
@@ -21,6 +22,7 @@ import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
 import { TrainerContentModule } from "./trainer-content/trainer-content.module.js";
 import { VendorsModule } from "./vendors/vendors.module.js";
+import { WalletModule } from "./wallet/wallet.module.js";
 
 @Module({
   imports: [
@@ -36,6 +38,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     StaffModule,
     AppointmentsModule,
     ClassesModule,
+    CommunityModule,
     ProgramsModule,
     ReportsModule,
     SettingsModule,
@@ -45,6 +48,7 @@ import { VendorsModule } from "./vendors/vendors.module.js";
     AppContentModule,
     TrainerContentModule,
     VendorsModule,
+    WalletModule,
     FeedbackModule
   ]
 })

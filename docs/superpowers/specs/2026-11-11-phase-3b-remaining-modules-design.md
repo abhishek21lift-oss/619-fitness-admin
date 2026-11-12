@@ -148,44 +148,67 @@ expenses.
 
 ## Slice 3 — Community and wallet
 
-API modules `community` and `wallet`:
+Two Nest modules, `community` and `wallet`, each following the existing
+controller/service/schemas/serializers layout. No migration and no new dependency: every
+table already exists. Admin-created rows take `branch_id = resolveBranchId(user)`, and all
+reads and writes filter to that branch. Rows with a null branch stay invisible; they do not
+become global.
 
-- `GET /community/posts?status=`: moderation queue with client name and branch.
-- `POST /community/posts/:id/moderate` `{ status: "approved" | "rejected" }`:
-  set `moderated_by` and audit; approved posts are the only ones visible to the app.
-- `GET/POST/PATCH/DELETE /community/challenges`: title, description, dates, rules,
-  status (`draft`, `active`, `completed`).
-- `GET/POST/DELETE /community/challenges/:id/teams`: team name.
-- `GET/POST/DELETE /community/teams/:id/members`: client membership; unique per team.
-- `GET /community/challenges/:id/leaderboard`: teams ranked by member count, then by
-  member check-ins inside the challenge date range. No score table is invented.
-- `GET/POST/PATCH/DELETE /wallet/categories`: name, active.
-- `GET/POST/PATCH/DELETE /wallet/activities`: category, name, price in paise, sessions,
-  active.
-- `GET/POST/DELETE /wallet/transactions`: client, activity, amount in paise, type
-  (`credit` | `debit`), date, notes. Transactions are append-only; corrections are a
-  reversing entry.
-- `GET /wallet/register?clientId=`: client balance (credits − debits) and transaction
-  history.
-- Branch scope: posts/challenges/categories by their `branch_id`; transactions by the
-  client's branch.
+Community:
+
+- `GET /community/posts?status=`: moderation queue with client name, body, image, branch and
+  submitted date, newest first. Status filter accepts `pending` (default), `approved`,
+  `rejected`, `all`.
+- `POST /community/posts/:id/moderate` `{ status: "approved" | "rejected" }`: sets `status`
+  and `moderated_by`, and writes an audit entry. Approved posts are the only ones visible to
+  the app. Moderating twice replaces the decision.
+- `GET/POST/PATCH/DELETE /community/challenges`: title, description, start and end date
+  (both required, end not before start), rules, status (`draft`, `active`, `completed`).
+  List and mutations are branch-scoped.
+- `GET/POST/DELETE /community/challenges/:id/teams`: team name. Team delete cascades its
+  members.
+- `GET/POST/DELETE /community/teams/:id/members`: client membership. The service rejects a
+  client already on another team in the same challenge; the schema only enforces uniqueness
+  per team.
+- `GET /community/challenges/:id/leaderboard`: teams ranked by member count desc, then by
+  `Attendance.checkinAt` count for its members inside the challenge date range desc, then
+  team name. Returns `rank`, `memberCount`, `checkIns` per team. No score table is invented.
+
+Wallet:
+
+- `GET/POST/PATCH/DELETE /wallet/categories`: name, active. A category with activities
+  cannot be deleted (409); deactivate it instead.
+- `GET/POST/PATCH/DELETE /wallet/activities`: category (same branch), name, price in paise,
+  sessions, active. An activity with transactions cannot be deleted (409); deactivate it
+  instead.
+- `GET/POST /wallet/transactions`: client (same branch), optional activity (same branch),
+  amount in paise (`> 0`), type (`credit` | `debit`), date, notes. Append-only: no update or
+  delete route; a correction is a reversing entry. Each entry is audited.
+- `GET /wallet/register?clientId=`: balance (credits − debits over all rows) and transaction
+  history with activity/category names, newest first, capped at the latest 200 rows.
+- Branch scope: posts/challenges/categories by their `branch_id`; activities through their
+  category; transactions through their client.
 
 Frontend:
 
-- `/community` post moderation queue with approve/reject.
-- `/community/challenges` challenge CRUD, team/member management, leaderboard.
+- `/community` moderation queue with status filter and approve/reject actions.
+- `/community/challenges` challenge CRUD, with a detail panel for teams, members and the
+  leaderboard.
 - `/wallet` category and activity management.
-- `/wallet/transactions` transaction entry and client register.
-- Navigation: Community & wallet group expands with `community:read` and
-  `wallet:read`.
+- `/wallet/transactions` transaction entry and client register browser.
+- Navigation: the Community & wallet group expands with `community:read` and `wallet:read`.
 
-Permissions: add `community:read`, `community:write`, `wallet:read`, `wallet:write`
-to the grantable list. Manager defaults already have `community:*` and `wallet:*`;
-trainers and front desk do not.
+New focused client components rather than `RecordTable`, because these screens need status
+filters, custom row actions, dynamic selects, money fields and the challenge detail panel.
 
-Exit test: moderate a pending post both ways, create a challenge with two teams and
-members, verify the leaderboard ordering, create a wallet category/activity and a
-credit plus debit, and verify the client balance.
+Permissions: add `community:read`, `community:write`, `wallet:read`, `wallet:write` to the
+grantable list. Manager defaults already have `community:*` and `wallet:*`; trainers and
+front desk do not.
+
+Exit test: moderate a pending post both ways, create a challenge with two teams and members,
+reject the same client on a second team, verify leaderboard ordering, create a wallet
+category/activity and a credit plus debit, verify the client balance, and prove transaction
+update/delete routes do not exist.
 
 ## Slice 4 — Multi-branch
 

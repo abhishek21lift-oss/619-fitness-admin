@@ -1278,3 +1278,133 @@ export interface PayrollResponse {
   rows: PayrollRow[];
   summary: PayrollSummary;
 }
+
+export type CommunityPostStatus = "pending" | "approved" | "rejected";
+
+export interface CommunityPostJson {
+  id: number;
+  branch_id: number | null;
+  client_id: number | null;
+  client_name: string | null;
+  client_code: string | null;
+  client_phone: string | null;
+  body: string | null;
+  image: string | null;
+  status: CommunityPostStatus;
+  moderated_by: number | null;
+  moderated_by_name: string | null;
+  created_at: string;
+}
+
+export interface CommunityPostsResponse {
+  rows: CommunityPostJson[];
+}
+
+export type ChallengeStatus = "draft" | "active" | "completed";
+
+export interface ChallengeTeamJson {
+  id: number;
+  challenge_id: number;
+  name: string;
+  member_count: number;
+}
+
+export interface ChallengeJson {
+  id: number;
+  branch_id: number | null;
+  title: string;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  rules: string | null;
+  status: ChallengeStatus;
+  created_at: string;
+  teams: ChallengeTeamJson[];
+}
+
+export interface ChallengesResponse {
+  rows: ChallengeJson[];
+}
+
+export interface TeamMemberJson {
+  id: number;
+  team_id: number;
+  client_id: number;
+  client_code: string;
+  client_name: string;
+  phone: string;
+}
+
+export interface TeamMembersResponse {
+  rows: TeamMemberJson[];
+}
+
+// Named Challenge* to avoid clashing with the attendance LeaderboardRow/LeaderboardResponse.
+export interface ChallengeLeaderboardRow {
+  rank: number;
+  team_id: number;
+  team_name: string;
+  member_count: number;
+  check_ins: number;
+}
+
+export interface ChallengeLeaderboardResponse {
+  rows: ChallengeLeaderboardRow[];
+}
+
+export interface WalletCategoryJson {
+  id: number;
+  branch_id: number | null;
+  name: string;
+  active: boolean;
+}
+
+export interface WalletCategoryListResponse {
+  rows: WalletCategoryJson[];
+}
+
+export interface WalletActivityJson {
+  id: number;
+  category_id: number;
+  category_name: string;
+  name: string;
+  price_paise: number;
+  sessions: number | null;
+  active: boolean;
+}
+
+export interface WalletActivityListResponse {
+  rows: WalletActivityJson[];
+}
+
+export type WalletTransactionType = "credit" | "debit";
+
+export interface WalletTransactionJson {
+  id: number;
+  client_id: number;
+  client_name: string;
+  client_code: string;
+  activity_id: number | null;
+  activity_name: string | null;
+  category_name: string | null;
+  amount_paise: number;
+  type: WalletTransactionType;
+  date: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface WalletTransactionsResponse {
+  rows: WalletTransactionJson[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface WalletRegisterResponse {
+  client: { id: number; code: string; name: string; phone: string };
+  credit_paise: number;
+  debit_paise: number;
+  balance_paise: number;
+  rows: WalletTransactionJson[];
+}
