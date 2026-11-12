@@ -102,4 +102,55 @@ describe("store", () => {
       await desk.post("/api/v1/stores").set("x-csrf-token", "unused").send({ name: "Nope" }).expect(403);
     });
   });
+
+  describe("products", () => {
+    it("lists products for one store in the branch", async () => {
+      const listed = await manager.get(`/api/v1/stores/${storeA.id}/products`).expect(200);
+      expect(listed.body.rows.map((row: { id: number }) => row.id)).toEqual([productA.id]);
+    });
+
+    it("creates and updates a product", async () => {
+      const created = await manager
+        .post(`/api/v1/stores/${storeA.id}/products`)
+        .set("x-csrf-token", managerCsrf)
+        .send({ name: "Belt", pricePaise: 75000, stock: 4 })
+        .expect(201);
+      expect(created.body.price_paise).toBe(75000);
+      expect(await ctx.prisma.auditLog.count({ where: { action: "product.create" } })).toBe(1);
+
+      const updated = await manager
+        .patch(`/api/v1/stores/${storeA.id}/products/${created.body.id}`)
+        .set("x-csrf-token", managerCsrf)
+        .send({ stock: 2, active: false })
+        .expect(200);
+      expect(updated.body.stock).toBe(2);
+      expect(updated.body.active).toBe(false);
+      expect(await ctx.prisma.auditLog.count({ where: { action: "product.update" } })).toBe(1);
+    });
+
+    it("rejects negative money and stock", async () => {
+      await manager
+        .post(`/api/v1/stores/${storeA.id}/products`)
+        .set("x-csrf-token", managerCsrf)
+        .send({ name: "Bad", pricePaise: -1, stock: -2 })
+        .expect(400);
+    });
+
+    it("hides another branch's store and exposes no delete", async () => {
+      await manager.get(`/api/v1/stores/${storeB.id}/products`).expect(404);
+      await manager
+        .post(`/api/v1/stores/${storeB.id}/products`)
+        .set("x-csrf-token", managerCsrf)
+        .send({ name: "Nope" })
+        .expect(404);
+      await manager
+        .delete(`/api/v1/stores/${storeA.id}/products/${productA.id}`)
+        .set("x-csrf-token", managerCsrf)
+        .expect(404);
+    });
+
+    it("denies front desk", async () => {
+      await desk.get(`/api/v1/stores/${storeA.id}/products`).expect(403);
+    });
+  });
 });

@@ -5,8 +5,14 @@ import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { serializeStore } from "./store.serializers.js";
-import type { StoreCreateInput, StoreQuery, StoreUpdateInput } from "./store.schemas.js";
+import { serializeProduct, serializeStore } from "./store.serializers.js";
+import type {
+  ProductCreateInput,
+  ProductUpdateInput,
+  StoreCreateInput,
+  StoreQuery,
+  StoreUpdateInput
+} from "./store.schemas.js";
 
 function notFound(): ApiError {
   return new ApiError(404, "NOT_FOUND", "Store not found.");
@@ -92,6 +98,85 @@ export class StoreService {
         details: { name: row.name }
       });
       return serializeStore(row);
+    });
+  }
+
+  private async storeInBranch(id: number, branchId: number) {
+    const store = await this.prisma.store.findFirst({
+      where: { id, branchId },
+      select: { id: true }
+    });
+    if (!store) throw notFound();
+    return store;
+  }
+
+  async listProducts(user: SessionUser, storeId: number) {
+    const branchId = resolveBranchId(user);
+    await this.storeInBranch(storeId, branchId);
+    const rows = await this.prisma.product.findMany({
+      where: { storeId },
+      orderBy: [{ name: "asc" }, { id: "asc" }]
+    });
+    return { rows: rows.map(serializeProduct) };
+  }
+
+  async createProduct(user: SessionUser, storeId: number, input: ProductCreateInput) {
+    const branchId = resolveBranchId(user);
+    await this.storeInBranch(storeId, branchId);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.product.create({
+        data: {
+          storeId,
+          name: input.name,
+          pricePaise: input.pricePaise ?? 0,
+          stock: input.stock ?? 0,
+          image: nullableText(input.image),
+          active: input.active ?? true
+        }
+      });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "product.create",
+        entity: "product",
+        entityId: row.id,
+        details: { name: row.name, storeId }
+      });
+      return serializeProduct(row);
+    });
+  }
+
+  async updateProduct(
+    user: SessionUser,
+    storeId: number,
+    productId: number,
+    input: ProductUpdateInput
+  ) {
+    const branchId = resolveBranchId(user);
+    await this.storeInBranch(storeId, branchId);
+    const existing = await this.prisma.product.findFirst({
+      where: { id: productId, storeId }
+    });
+    if (!existing) throw new ApiError(404, "NOT_FOUND", "Product not found.");
+
+    const data: Prisma.ProductUpdateInput = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.pricePaise !== undefined) data.pricePaise = input.pricePaise;
+    if (input.stock !== undefined) data.stock = input.stock;
+    if (input.image !== undefined) data.image = nullableText(input.image);
+    if (input.active !== undefined) data.active = input.active;
+
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.product.update({ where: { id: existing.id }, data });
+      await writeAudit(tx, {
+        branchId,
+        userId: user.id,
+        action: "product.update",
+        entity: "product",
+        entityId: row.id,
+        details: { name: row.name, storeId }
+      });
+      return serializeProduct(row);
     });
   }
 }
