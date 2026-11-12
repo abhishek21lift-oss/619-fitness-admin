@@ -88,6 +88,59 @@ async function main() {
     }
   }
 
+  const store =
+    (await prisma.store.findFirst({
+      where: { branchId: branch.id, name: "619 Nutrition Store" }
+    })) ??
+    (await prisma.store.create({
+      data: {
+        branchId: branch.id,
+        name: "619 Nutrition Store",
+        description: "Supplements and gym gear",
+        phone: "9876500000",
+        active: true
+      }
+    }));
+
+  const demoProducts = [
+    { name: "Whey Protein 1kg", pricePaise: 250000, stock: 12 },
+    { name: "Shaker Bottle", pricePaise: 45000, stock: 30 }
+  ];
+  const productRows = [];
+  for (const product of demoProducts) {
+    const existing = await prisma.product.findFirst({
+      where: { storeId: store.id, name: product.name }
+    });
+    productRows.push(
+      existing ?? (await prisma.product.create({ data: { storeId: store.id, ...product } }))
+    );
+  }
+
+  const existingOrder = await prisma.order.findFirst({ where: { storeId: store.id } });
+  if (!existingOrder) {
+    const client = await prisma.client.findFirst({
+      where: { branchId: branch.id },
+      orderBy: { id: "asc" }
+    });
+    await prisma.order.create({
+      data: {
+        storeId: store.id,
+        clientId: client?.id ?? null,
+        totalPaise: 295000,
+        status: "pending",
+        paymentType: "Cash",
+        paymentStatus: "pending",
+        receivedPaise: 0,
+        items: {
+          create: [
+            { productId: productRows[0].id, qty: 1, pricePaise: 250000 },
+            { productId: productRows[1].id, qty: 1, pricePaise: 45000 }
+          ]
+        }
+      }
+    });
+  }
+
   console.log("Seed complete.");
 }
 
