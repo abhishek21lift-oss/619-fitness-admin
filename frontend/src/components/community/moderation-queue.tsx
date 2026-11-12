@@ -126,7 +126,6 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                 </TableRow>
               ) : (
                 data.rows.map((row) => {
-                  const pending = row.status === "pending";
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
@@ -160,25 +159,23 @@ export function ModerationQueue({ initialData }: { initialData: CommunityPostsRe
                       </TableCell>
                       {canWrite && (
                         <TableCell className="text-right">
-                          {pending && (
-                            <div className="flex justify-end gap-1">
-                              <Button
-                                size="sm"
-                                disabled={moderate.isPending}
-                                onClick={() => moderate.mutate({ id: row.id, next: "approved" })}
-                              >
-                                Approve
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={moderate.isPending}
-                                onClick={() => moderate.mutate({ id: row.id, next: "rejected" })}
-                              >
-                                Reject
-                              </Button>
-                            </div>
-                          )}
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              size="sm"
+                              disabled={moderate.isPending || row.status === "approved"}
+                              onClick={() => moderate.mutate({ id: row.id, next: "approved" })}
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={moderate.isPending || row.status === "rejected"}
+                              onClick={() => moderate.mutate({ id: row.id, next: "rejected" })}
+                            >
+                              Reject
+                            </Button>
+                          </div>
                         </TableCell>
                       )}
                     </TableRow>
