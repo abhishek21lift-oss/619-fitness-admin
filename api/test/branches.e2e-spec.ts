@@ -21,6 +21,7 @@ describe("multi-branch", () => {
   let manager: Agent;
   let managerCsrf: string;
   let desk: Agent;
+  let deskCsrf: string;
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -53,7 +54,7 @@ describe("multi-branch", () => {
     });
     ({ agent: owner, csrfToken: ownerCsrf } = await loginAgent(app, "owner@example.com"));
     ({ agent: manager, csrfToken: managerCsrf } = await loginAgent(app, "manager@example.com"));
-    ({ agent: desk } = await loginAgent(app, "desk@example.com"));
+    ({ agent: desk, csrfToken: deskCsrf } = await loginAgent(app, "desk@example.com"));
   });
 
   it("returns accessible branches and the selected branch", async () => {
@@ -331,5 +332,49 @@ describe("multi-branch", () => {
     expect(scopedReport.body.rows.map((row: { category: string }) => row.category)).toEqual([
       "Power"
     ]);
+  });
+
+  it("downloads a document for a member in the active branch", async () => {
+    await ctx.prisma.userBranch.create({
+      data: { userId: managerUser.id, branchId: branchB.id }
+    });
+    const created = await manager
+      .post("/api/v1/members")
+      .set("x-csrf-token", managerCsrf)
+      .set("x-branch-id", String(branchB.id))
+      .send({ firstName: "Bela", phone: "9000000009" })
+      .expect(201);
+    const memberId = created.body.member.id as number;
+
+    const uploaded = await manager
+      .post(`/api/v1/members/${memberId}/documents`)
+      .set("x-csrf-token", managerCsrf)
+      .set("x-branch-id", String(branchB.id))
+      .attach("file", Buffer.from("%PDF-1.4 test"), {
+        filename: "scan.pdf",
+        contentType: "application/pdf"
+      })
+      .expect(201);
+    const documentId = uploaded.body.document.id as number;
+
+    await manager
+      .get(`/api/v1/members/${memberId}/documents/${documentId}/download`)
+      .set("x-branch-id", String(branchB.id))
+      .expect(200);
+
+    await manager
+      .get(`/api/v1/members/${memberId}/documents/${documentId}/download`)
+      .expect(404);
+  });
+
+  it("logs out even when the active branch header is inaccessible", async () => {
+    await desk
+      .post("/api/v1/auth/logout")
+      .set("x-csrf-token", deskCsrf)
+      .set("x-branch-id", String(branchB.id))
+      .expect(204);
+
+    const me = await desk.get("/api/v1/auth/me").expect(200);
+    expect(me.body.user).toBeNull();
   });
 });

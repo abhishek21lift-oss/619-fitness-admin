@@ -16,7 +16,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { useSession } from "@/components/session-provider";
-import { apiSend, apiUpload } from "@/lib/api";
+import { apiDownload, apiSend, apiUpload } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { DocumentRow } from "@/lib/types";
 
@@ -44,6 +44,12 @@ export function DocumentsCard({
       if (inputRef.current) inputRef.current.value = "";
       router.refresh();
     }
+  });
+
+  const download = useMutation({
+    mutationFn: (document: DocumentRow) =>
+      apiDownload(`/members/${memberId}/documents/${document.id}/download`, document.name),
+    onError: (error) => toast.error(error.message)
   });
 
   const remove = useMutation({
@@ -114,13 +120,13 @@ export function DocumentsCard({
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <a
-                        href={`/api/v1/members/${memberId}/documents/${document.id}/download`}
-                        download={document.name}
-                      >
-                        Download
-                      </a>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={download.isPending}
+                      onClick={() => download.mutate(document)}
+                    >
+                      Download
                     </Button>
                     <Button
                       variant="outline"

@@ -6,7 +6,6 @@ import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { SESSION_COOKIE, SESSION_DAYS, type SessionRequest } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
 import { CsrfGuard } from "./csrf.guard.js";
-import { SessionGuard } from "./session.guard.js";
 
 const loginSchema = z
   .object({ email: z.string().trim().min(1), password: z.string().min(1) })
@@ -65,9 +64,10 @@ export class AuthController {
 
   @Post("logout")
   @HttpCode(204)
-  @UseGuards(SessionGuard, CsrfGuard)
+  @UseGuards(CsrfGuard)
   async logout(@Req() req: SessionRequest, @Res({ passthrough: true }) res: Response) {
-    await this.auth.logout(req.session!.id, req.user!);
+    if (!req.user) throw new ApiError(401, "UNAUTHORIZED", "Sign in to continue.");
+    await this.auth.logout(req.session!.id, req.user);
     this.auth.clearCookie(res);
   }
 }

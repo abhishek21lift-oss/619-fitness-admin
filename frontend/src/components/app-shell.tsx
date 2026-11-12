@@ -91,16 +91,14 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function BranchSwitcher() {
   const { user, branches } = useSession();
-  const router = useRouter();
-  const queryClient = useQueryClient();
 
   useEffect(() => {
     const stored = readBranchCookie();
     if (stored != null && !branches.some((branch) => branch.id === stored)) {
       writeBranchCookie(user.branch_id);
-      router.refresh();
+      window.location.reload();
     }
-  }, [branches, user.branch_id, router]);
+  }, [branches, user.branch_id]);
 
   if (branches.length < 2) return null;
 
@@ -116,8 +114,7 @@ function BranchSwitcher() {
         value={String(user.branch_id)}
         onValueChange={(value) => {
           writeBranchCookie(Number(value));
-          queryClient.clear();
-          router.refresh();
+          window.location.reload();
         }}
       >
         <SelectTrigger id="activeBranch" className="w-full" aria-label="Active branch">

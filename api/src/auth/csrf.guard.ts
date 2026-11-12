@@ -20,6 +20,7 @@ export class CsrfGuard implements CanActivate {
 
     req.session = loaded.session;
     req.sessionRaw = loaded.raw;
+    req.user = loaded.user;
     return true;
   }
 }
