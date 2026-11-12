@@ -16,7 +16,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { apiGet } from "@/lib/api";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import type { CourseOrdersResponse } from "@/lib/types";
 
 type AppliedFilters = {
@@ -164,7 +164,7 @@ export function CourseOrderTable({ initialData }: { initialData: CourseOrdersRes
               ) : (
                 data.rows.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell>{formatDate(row.joined_at)}</TableCell>
+                    <TableCell>{formatDateTime(row.joined_at)}</TableCell>
                     <TableCell className="font-medium">
                       {row.client_name ?? row.client_code}
                     </TableCell>
