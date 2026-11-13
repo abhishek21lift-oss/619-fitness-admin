@@ -76,9 +76,9 @@ export function AiDraftDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Message type</Label>
+            <Label htmlFor="ai-draft-kind">Message type</Label>
             <Select value={kind} onValueChange={(value) => setKind(value as AiDraftKind)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="ai-draft-kind" className="w-full" disabled={loading}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -104,7 +104,12 @@ export function AiDraftDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success("Copied"))}
+            onClick={() =>
+              void navigator.clipboard
+                .writeText(text)
+                .then(() => toast.success("Copied"))
+                .catch(() => toast.error("Copy failed"))
+            }
             disabled={!text}
           >
             Copy

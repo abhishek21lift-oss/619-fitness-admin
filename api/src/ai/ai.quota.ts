@@ -20,7 +20,9 @@ export class AiQuotaService {
     try {
       const spend = Number((await this.redis.get(monthKey)) ?? 0);
       if (spend >= env.AI_MONTHLY_BUDGET_PAISE) {
-        throw quotaExceeded("The monthly AI budget for this branch is exhausted.");
+        throw quotaExceeded(
+          "The monthly AI budget for this branch is exhausted. It resets at the start of next month."
+        );
       }
 
       const dailyKey = `ai:quota:${userId}:${todayISO()}`;

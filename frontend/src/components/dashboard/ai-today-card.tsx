@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiErrorText, apiStream } from "@/lib/api";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import type { AiBriefingEvent, AiDraftKind, AiTodayResponse } from "@/lib/types";
 
 const tiles = [
@@ -80,13 +80,14 @@ export function AiTodayCard({
   useEffect(() => () => controllerRef.current?.abort(), []);
 
   async function generate(refresh: boolean) {
+    if (generating) return;
     const controller = new AbortController();
     controllerRef.current = controller;
     setGenerating(true);
     setError(null);
     setGeneratedAt(null);
-    setText("");
     let streamed = "";
+    let finished = false;
     try {
       for await (const event of apiStream<AiBriefingEvent>("/ai/briefing", {
         body: { refresh },
@@ -97,9 +98,11 @@ export function AiTodayCard({
           streamed += event.text;
           setText(streamed);
         } else if (event.type === "done") {
+          finished = true;
           setGeneratedAt(new Date().toISOString());
           break;
         } else {
+          finished = true;
           setError(event.message);
           break;
         }
@@ -107,6 +110,9 @@ export function AiTodayCard({
     } catch (err) {
       if ((err as Error).name !== "AbortError") setError(apiErrorText(err));
     } finally {
+      if (!finished && !controller.signal.aborted) {
+        setError((current) => current ?? "The briefing ended unexpectedly.");
+      }
       setGenerating(false);
     }
   }
@@ -156,7 +162,7 @@ export function AiTodayCard({
             {text && <p className="whitespace-pre-wrap text-sm">{text}</p>}
             {generatedAt && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Generated {formatDate(generatedAt)}
+                Generated {formatDateTime(generatedAt)}
               </p>
             )}
             {error && <p className="mt-2 text-sm text-destructive">{error}</p>}

@@ -8,6 +8,8 @@ export default defineConfig({
     include: ["test/**/*-spec.ts", "test/**/*.spec.ts", "test/**/*.test.ts"],
     globalSetup: ["test/global-setup.ts"],
     fileParallelism: false,
-    testTimeout: 30000
+    testTimeout: 30000,
+    // Each e2e beforeEach resets the whole test DB; 10s is too tight under load.
+    hookTimeout: 30000
   }
 });

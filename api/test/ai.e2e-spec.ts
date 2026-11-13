@@ -660,6 +660,26 @@ describe("ai", () => {
     expect(serialized).not.toContain(member.phone);
   });
 
+  it("falls back to the latest subscription for a paid-up payment draft", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    const subscription = await createSubscription(member.id, plan.id, {
+      totalAmountPaise: 100000
+    });
+    await createPayment(member.id, {
+      subscriptionId: subscription.id,
+      amountPaise: 100000
+    });
+
+    const res = await owner
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ clientId: member.id, kind: "payment" })
+      .expect(201);
+    expect(typeof res.body.text).toBe("string");
+    expect(res.body.text.length).toBeGreaterThan(0);
+  });
+
   it("validates the draft kind and scopes the client", async () => {
     const member = await createClient();
     await owner

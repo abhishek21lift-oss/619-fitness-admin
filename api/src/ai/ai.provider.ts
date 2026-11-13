@@ -44,6 +44,7 @@ type OpenAiConfig = { apiKey: string; model: string; baseUrl: string };
 type OpenAiStreamFrame = {
   choices?: Array<{ delta?: { content?: string } }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number };
+  error?: unknown;
 };
 
 type OpenAiCompletion = {
@@ -112,6 +113,7 @@ export class OpenAiProvider implements AiProvider {
             } catch {
               throw unavailable();
             }
+            if (frame.error) throw unavailable();
             const text = frame.choices?.[0]?.delta?.content;
             if (typeof text === "string" && text.length > 0) yield { text };
             if (frame.usage) {

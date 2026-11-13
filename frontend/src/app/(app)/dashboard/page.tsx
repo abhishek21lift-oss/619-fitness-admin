@@ -12,7 +12,9 @@ export default async function DashboardPage() {
   const canAi = ["owner", "manager", "front_desk"].includes(role);
   const [initialData, aiToday] = await Promise.all([
     apiGetServer<DashboardResponse>("/dashboard?range=today"),
-    canAi ? apiGetServer<AiTodayResponse>("/ai/today") : Promise.resolve(null)
+    canAi
+      ? apiGetServer<AiTodayResponse>("/ai/today", { allowForbidden: true }).catch(() => null)
+      : Promise.resolve(null)
   ]);
   return (
     <DashboardClient
