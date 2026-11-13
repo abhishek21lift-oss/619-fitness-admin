@@ -14,7 +14,12 @@ import { PermissionGuard } from "../auth/permission.guard.js";
 import { RequirePermission } from "../auth/require-permission.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
-import { briefingSchema, type BriefingInput } from "./ai.schemas.js";
+import {
+  briefingSchema,
+  draftMessageSchema,
+  type BriefingInput,
+  type DraftMessageInput
+} from "./ai.schemas.js";
 import { AiService } from "./ai.service.js";
 
 @Controller("ai")
@@ -37,5 +42,15 @@ export class AiController {
     @Body(new ZodValidationPipe(briefingSchema)) body: BriefingInput
   ) {
     return this.ai.briefing(req.user!, body, res);
+  }
+
+  @Post("draft-message")
+  @RequirePermission("billing:read")
+  @UseGuards(CsrfGuard)
+  draft(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(draftMessageSchema)) body: DraftMessageInput
+  ) {
+    return this.ai.draftMessage(req.user!, body);
   }
 }

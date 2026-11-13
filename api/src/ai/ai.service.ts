@@ -15,18 +15,17 @@ import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { subscriptionInclude } from "../members/members.serializer.js";
+import { storedJson, WA_DEFAULTS } from "../notifications/whatsapp.service.js";
 import { createProvider } from "./ai.provider.js";
 import { AiQuotaService } from "./ai.quota.js";
-import type { BriefingInput } from "./ai.schemas.js";
-import type { AiBriefingContext, AiTodayResponse } from "./ai.types.js";
+import type { BriefingInput, DraftMessageInput } from "./ai.schemas.js";
+import type { AiBriefingContext, AiDraftContext, AiTodayResponse } from "./ai.types.js";
 
 const aiSubscriptionInclude = {
   ...subscriptionInclude,
   client: { select: { id: true, firstName: true, lastName: true } },
   payments: { select: { id: true, amountPaise: true, status: true, nextDueDate: true } }
 } satisfies Prisma.SubscriptionInclude;
-
-type AiSubscription = Prisma.SubscriptionGetPayload<{ include: typeof aiSubscriptionInclude }>;
 
 
 export function requireRole(user: SessionUser, roles: string[]) {
@@ -39,7 +38,11 @@ function nameOf(client: { firstName: string; lastName: string | null }) {
   return [client.firstName, client.lastName].filter(Boolean).join(" ");
 }
 
-function balanceOf(subscription: AiSubscription) {
+function balanceOf(subscription: {
+  totalAmountPaise: number;
+  payments: Array<{ amountPaise: number; status: string }>;
+  writeOffs: Array<{ amountPaise: number }>;
+}) {
   const paid = subscription.payments
     .filter((payment) => payment.status !== "cancelled")
     .reduce((sum, payment) => sum + payment.amountPaise, 0);
@@ -402,4 +405,105 @@ export class AiService {
   private writeEvent(res: Response, event: unknown) {
     res.write(`data: ${JSON.stringify(event)}\n\n`);
   }
+
+  async draftMessage(user: SessionUser, input: DraftMessageInput): Promise<{ text: string }> {
+    requireRole(user, ["owner", "manager", "front_desk"]);
+    const branchId = resolveBranchId(user);
+
+    const client = await this.prisma.client.findFirst({
+      where: { id: input.clientId, branchId },
+      include: {
+        subscriptions: { orderBy: { id: "desc" }, include: subscriptionInclude }
+      }
+    });
+    if (!client) throw new ApiError(404, "NOT_FOUND", "Client not found.");
+
+    const subscription =
+      input.kind === "payment"
+        ? client.subscriptions.find((row) => balanceOf(row) > 0)
+        : client.subscriptions[0];
+    if (!subscription) {
+      throw new ApiError(400, "AI_NO_SUBSCRIPTION", "This member has no subscription.");
+    }
+
+    const [lastAttendance, setting] = await Promise.all([
+      this.prisma.attendance.findFirst({
+        where: { clientId: client.id, branchId },
+        orderBy: { checkinAt: "desc" },
+        select: { checkinAt: true }
+      }),
+      this.prisma.setting.findUnique({
+        where: { branchId_key: { branchId, key: "whatsapp_settings" } }
+      })
+    ]);
+    const settings = { ...WA_DEFAULTS, ...storedJson(setting?.value) };
+    const templateKey =
+      input.kind === "payment"
+        ? "suffix_balance_due"
+        : input.kind === "winback"
+          ? "irregular_template"
+          : isoDate(subscription.endDate) >= todayISO()
+            ? "suffix_before_expiry"
+            : "suffix_after_expiry";
+    const context: AiDraftContext = {
+      draft_kind: input.kind,
+      member: {
+        first_name: client.firstName,
+        plan_name: subscription.plan.name,
+        start_date: isoDate(subscription.startDate),
+        end_date: isoDate(subscription.endDate),
+        balance_rupees: balanceOf(subscription) / 100,
+        payment_status: subscription.paymentStatus,
+        last_attendance: lastAttendance ? todayISO(lastAttendance.checkinAt) : null
+      },
+      template: String(settings[templateKey] ?? "")
+    };
+
+    const env = loadEnv();
+    const provider = createProvider(env);
+    const startedAt = Date.now();
+    const runData = (
+      status: string,
+      result: { text?: string; promptTokens?: number; completionTokens?: number } = {}
+    ) => ({
+      branchId,
+      userId: user.id,
+      kind: "draft",
+      context,
+      output: result.text ?? "",
+      promptTokens: result.promptTokens ?? 0,
+      completionTokens: result.completionTokens ?? 0,
+      latencyMs: Date.now() - startedAt,
+      status
+    });
+
+    try {
+      await this.quota.check(user.id, branchId);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "AI_QUOTA_EXCEEDED") {
+        await this.prisma.aiRun.create({ data: runData("quota_blocked") });
+      }
+      throw error;
+    }
+
+    let result;
+    try {
+      result = await provider.complete({
+        kind: "draft",
+        system:
+          "Write one short, friendly message the gym can edit and send. Use only the JSON data provided. Do not invent names or amounts.",
+        context,
+        maxTokens: env.AI_MAX_OUTPUT_TOKENS
+      }, {});
+    } catch (error) {
+      throw error instanceof ApiError
+        ? error
+        : new ApiError(503, "AI_UNAVAILABLE", "The AI provider is unavailable.");
+    }
+
+    await this.quota.recordSpend(branchId, result.promptTokens, result.completionTokens);
+    await this.prisma.aiRun.create({ data: runData("ok", result) });
+    return { text: result.text };
+  }
+
 }

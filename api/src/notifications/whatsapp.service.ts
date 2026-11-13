@@ -17,7 +17,7 @@ import {
   type WhatsappTestInput
 } from "./notifications.schemas.js";
 
-const WA_DEFAULTS: Record<string, boolean | string> = {
+export const WA_DEFAULTS: Record<string, boolean | string> = {
   birthday: true,
   balance_due: true,
   on_expiry: true,
@@ -45,7 +45,7 @@ function invalid(fields: Record<string, string>): ApiError {
   return new ApiError(400, "VALIDATION_FAILED", "Validation failed", fields);
 }
 
-function storedJson(value?: string | null): Record<string, unknown> {
+export function storedJson(value?: string | null): Record<string, unknown> {
   if (!value) return {};
   try {
     const parsed: unknown = JSON.parse(value);

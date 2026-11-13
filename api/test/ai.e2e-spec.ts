@@ -633,4 +633,81 @@ describe("ai", () => {
       .expect(429);
     expect(res.body.error.code).toBe("AI_QUOTA_EXCEEDED");
   });
+
+  it("drafts renewal, payment, and winback messages", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    await createSubscription(member.id, plan.id, {
+      startDate: dateOnly(addDays(today, -20)),
+      endDate: dateOnly(addDays(today, 5))
+    });
+
+    for (const kind of ["renewal", "payment", "winback"] as const) {
+      const res = await owner
+        .post("/api/v1/ai/draft-message")
+        .set("x-csrf-token", ownerCsrf)
+        .send({ clientId: member.id, kind })
+        .expect(201);
+      expect(typeof res.body.text).toBe("string");
+      expect(res.body.text.length).toBeGreaterThan(0);
+    }
+
+    const runs = await ctx.prisma.aiRun.findMany({ where: { kind: "draft" } });
+    expect(runs).toHaveLength(3);
+    expect(runs.every((run) => run.status === "ok")).toBe(true);
+    const serialized = JSON.stringify(runs[0].context);
+    expect(member.phone).toBeTruthy();
+    expect(serialized).not.toContain(member.phone);
+  });
+
+  it("validates the draft kind and scopes the client", async () => {
+    const member = await createClient();
+    await owner
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ clientId: member.id, kind: "spam" })
+      .expect(400);
+
+    const other = await createClient(otherBranchId);
+    await owner
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ clientId: other.id, kind: "renewal" })
+      .expect(404);
+  });
+
+  it("returns AI_NO_SUBSCRIPTION when the member has no subscription", async () => {
+    const member = await createClient();
+    const res = await owner
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ clientId: member.id, kind: "renewal" })
+      .expect(400);
+    expect(res.body.error.code).toBe("AI_NO_SUBSCRIPTION");
+  });
+
+  it("lets front desk draft and blocks trainers and a spent quota", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    await createSubscription(member.id, plan.id, { endDate: dateOnly(addDays(today, 5)) });
+
+    await desk
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", deskCsrf)
+      .send({ clientId: member.id, kind: "renewal" })
+      .expect(201);
+
+    await trainer
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", trainerCsrf)
+      .send({ clientId: member.id, kind: "renewal" })
+      .expect(403);
+
+    process.env.AI_DAILY_QUOTA = "1";
+    await desk
+      .post("/api/v1/ai/draft-message")
+      .set("x-csrf-token", deskCsrf)
+      .send({ clientId: member.id, kind: "payment" })
+      .expect(429);
+  });
 });
