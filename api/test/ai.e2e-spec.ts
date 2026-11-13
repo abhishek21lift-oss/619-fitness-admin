@@ -14,13 +14,9 @@ describe("ai", () => {
   let branchId: number;
   let otherBranchId: number;
   let owner: Agent;
-  let ownerCsrf: string;
   let manager: Agent;
-  let managerCsrf: string;
   let desk: Agent;
-  let deskCsrf: string;
   let trainer: Agent;
-  let trainerCsrf: string;
   let ownerB: Agent;
   let today: string;
   let seq = 1;
@@ -56,10 +52,10 @@ describe("ai", () => {
       role: "owner",
       email: "owner-b@example.com"
     });
-    ({ agent: owner, csrfToken: ownerCsrf } = await loginAgent(app, "owner@example.com"));
-    ({ agent: manager, csrfToken: managerCsrf } = await loginAgent(app, "manager@example.com"));
-    ({ agent: desk, csrfToken: deskCsrf } = await loginAgent(app, "desk@example.com"));
-    ({ agent: trainer, csrfToken: trainerCsrf } = await loginAgent(app, "trainer@example.com"));
+    ({ agent: owner } = await loginAgent(app, "owner@example.com"));
+    ({ agent: manager } = await loginAgent(app, "manager@example.com"));
+    ({ agent: desk } = await loginAgent(app, "desk@example.com"));
+    ({ agent: trainer } = await loginAgent(app, "trainer@example.com"));
     ({ agent: ownerB } = await loginAgent(app, "owner-b@example.com"));
   });
 
@@ -274,6 +270,8 @@ describe("ai", () => {
   it("enforces auth and AI roles", async () => {
     await request(app.getHttpServer()).get("/api/v1/ai/today").expect(401);
     await trainer.get("/api/v1/ai/today").expect(403);
+    await manager.get("/api/v1/ai/today").expect(200);
+    await owner.get("/api/v1/ai/today").expect(200);
     await desk.get("/api/v1/ai/today").expect(200);
   });
 
@@ -356,7 +354,6 @@ describe("ai", () => {
   });
 
   it("lists open enquiries older than 3 days with no completed follow-up", async () => {
-    const plan = await createPlan();
     const cold = await createClient();
     await createEnquiry(cold.id, { date: dateOnly(addDays(today, -4)) });
     await createFollowup(cold.id, { dueDate: dateOnly(addDays(today, -1)) });
