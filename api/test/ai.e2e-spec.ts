@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addDays, dateOnly, todayISO } from "../src/common/dates.js";
 import { createUser, loginAgent } from "./helpers/auth.js";
 import { resetDb } from "./helpers/db.js";
@@ -14,9 +14,12 @@ describe("ai", () => {
   let branchId: number;
   let otherBranchId: number;
   let owner: Agent;
+  let ownerCsrf: string;
   let manager: Agent;
   let desk: Agent;
+  let deskCsrf: string;
   let trainer: Agent;
+  let trainerCsrf: string;
   let ownerB: Agent;
   let today: string;
   let seq = 1;
@@ -52,16 +55,29 @@ describe("ai", () => {
       role: "owner",
       email: "owner-b@example.com"
     });
-    ({ agent: owner } = await loginAgent(app, "owner@example.com"));
+    ({ agent: owner, csrfToken: ownerCsrf } = await loginAgent(app, "owner@example.com"));
     ({ agent: manager } = await loginAgent(app, "manager@example.com"));
-    ({ agent: desk } = await loginAgent(app, "desk@example.com"));
-    ({ agent: trainer } = await loginAgent(app, "trainer@example.com"));
+    ({ agent: desk, csrfToken: deskCsrf } = await loginAgent(app, "desk@example.com"));
+    ({ agent: trainer, csrfToken: trainerCsrf } = await loginAgent(app, "trainer@example.com"));
     ({ agent: ownerB } = await loginAgent(app, "owner-b@example.com"));
+  });
+
+  afterEach(() => {
+    process.env.AI_PROVIDER = "mock";
   });
 
   async function clearAiKeys() {
     const keys = await ctx.redis.keys("ai:*");
     if (keys.length) await ctx.redis.del(...keys);
+  }
+
+  function events(res: { text?: string; body: unknown }): Array<Record<string, unknown>> {
+    const text = res.text ?? (res.body as Buffer).toString();
+    return text
+      .split("\n\n")
+      .map((frame) => frame.split("\n").find((line) => line.startsWith("data:"))?.slice(5).trim())
+      .filter((data): data is string => Boolean(data))
+      .map((data) => JSON.parse(data) as Record<string, unknown>);
   }
 
   async function createClient(branch = branchId) {
@@ -454,5 +470,124 @@ describe("ai", () => {
     expect(Object.values(res.body.buckets).every((rows) => Array.isArray(rows) && rows.length === 0)).toBe(true);
     expect(res.body.tasks).toEqual([]);
     expect(res.body.briefing).toBeNull();
+  });
+
+  it("streams a briefing, caches it, and logs one run", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    await createSubscription(member.id, plan.id, {
+      startDate: dateOnly(addDays(today, -2)),
+      endDate: dateOnly(addDays(today, 2))
+    });
+
+    const first = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({})
+      .expect(200);
+
+    const firstEvents = events(first);
+    const text = firstEvents
+      .filter((event) => event.type === "delta")
+      .map((event) => event.text)
+      .join("");
+    expect(text).toBe(
+      "Today: 1 expiring, 0 balances overdue, 0 follow-up due, 0 unanswered enquiries, 0 inactive members."
+    );
+    expect(firstEvents.at(-1)).toMatchObject({ type: "done", cached: false });
+    expect(typeof firstEvents.at(-1)?.run_id).toBe("number");
+
+    const runs = await ctx.prisma.aiRun.findMany();
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      kind: "briefing",
+      status: "ok",
+      promptTokens: 120,
+      completionTokens: 60
+    });
+    expect(await ctx.prisma.aiInsight.count()).toBe(1);
+
+    const todayRes = await owner.get("/api/v1/ai/today").expect(200);
+    expect(todayRes.body.briefing).toMatchObject({ text });
+
+    const second = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({})
+      .expect(200);
+    const secondEvents = events(second);
+    expect(secondEvents.filter((event) => event.type === "delta")).toHaveLength(1);
+    expect(secondEvents[0]).toEqual({ type: "delta", text });
+    expect(secondEvents.at(-1)).toMatchObject({ type: "done", cached: true, run_id: null });
+    expect(await ctx.prisma.aiRun.count()).toBe(1);
+  });
+
+  it("regenerates when refresh is true", async () => {
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+    const res = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ refresh: true })
+      .expect(200);
+    expect(events(res).at(-1)).toMatchObject({ type: "done", cached: false });
+    expect(await ctx.prisma.aiRun.count()).toBe(2);
+  });
+
+  it("does not serve yesterday's insight", async () => {
+    await ctx.prisma.aiInsight.create({
+      data: {
+        branchId,
+        kind: "briefing",
+        forDate: dateOnly(addDays(today, -1)),
+        payload: { text: "Yesterday", generated_at: new Date().toISOString() }
+      }
+    });
+
+    const res = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({})
+      .expect(200);
+    const output = events(res)
+      .filter((event) => event.type === "delta")
+      .map((event) => event.text)
+      .join("");
+    expect(output).not.toBe("Yesterday");
+    expect(output).toContain("Today:");
+    const todayRes = await owner.get("/api/v1/ai/today").expect(200);
+    expect(todayRes.body.briefing).toMatchObject({ text: output });
+  });
+
+  it("keeps contact data out of the stored context", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    await createSubscription(member.id, plan.id, { endDate: dateOnly(addDays(today, 2)) });
+
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+    const run = await ctx.prisma.aiRun.findFirstOrThrow();
+    const serialized = JSON.stringify(run.context);
+    expect(member.phone).toBeTruthy();
+    expect(member.email).toBeTruthy();
+    expect(member.address1).toBeTruthy();
+    expect(member.notes).toBeTruthy();
+    expect(serialized).not.toContain(member.phone);
+    expect(serialized).not.toContain(member.email);
+    expect(serialized).not.toContain(member.address1);
+    expect(serialized).not.toContain(member.notes);
+  });
+
+  it("blocks front desk and trainer from briefing", async () => {
+    await desk.post("/api/v1/ai/briefing").set("x-csrf-token", deskCsrf).send({}).expect(403);
+    await trainer.post("/api/v1/ai/briefing").set("x-csrf-token", trainerCsrf).send({}).expect(403);
+  });
+
+  it("returns 503 when the provider is not configured", async () => {
+    process.env.AI_PROVIDER = "anthropic";
+    const res = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({})
+      .expect(503);
+    expect(res.body.error.code).toBe("AI_NOT_CONFIGURED");
   });
 });
