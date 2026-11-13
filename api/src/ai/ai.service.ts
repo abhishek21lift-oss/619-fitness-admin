@@ -4,7 +4,18 @@ import type { SessionUser } from "../auth/auth.types.js";
 import { ApiError } from "../common/api-error.js";
 import { addDays, dateOnly, daysBetween, isoDate, todayISO } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import { subscriptionInclude } from "../members/members.serializer.js";
 import type { AiTodayResponse } from "./ai.types.js";
+
+const aiSubscriptionInclude = {
+  ...subscriptionInclude,
+  client: { select: { id: true, firstName: true, lastName: true } },
+  payments: { select: { id: true, amountPaise: true, status: true, nextDueDate: true } }
+} satisfies Prisma.SubscriptionInclude;
+
+type AiSubscription = Prisma.SubscriptionGetPayload<{ include: typeof aiSubscriptionInclude }>;
+
 
 export function requireRole(user: SessionUser, roles: string[]) {
   if (!roles.includes(user.role)) {
@@ -14,6 +25,14 @@ export function requireRole(user: SessionUser, roles: string[]) {
 
 function nameOf(client: { firstName: string; lastName: string | null }) {
   return [client.firstName, client.lastName].filter(Boolean).join(" ");
+}
+
+function balanceOf(subscription: AiSubscription) {
+  const paid = subscription.payments
+    .filter((payment) => payment.status !== "cancelled")
+    .reduce((sum, payment) => sum + payment.amountPaise, 0);
+  const writtenOff = subscription.writeOffs.reduce((sum, row) => sum + row.amountPaise, 0);
+  return Math.max(0, subscription.totalAmountPaise - paid - writtenOff);
 }
 
 @Injectable()
@@ -52,6 +71,39 @@ export class AiService {
       })
       .sort((a, b) => a.endDate.getTime() - b.endDate.getTime() || a.clientId - b.clientId);
 
+    const overdueSubscriptions = await this.prisma.subscription.findMany({
+      where: { branchId, status: { notIn: ["cancelled", "deleted"] } },
+      include: aiSubscriptionInclude
+    });
+    const overdue = overdueSubscriptions
+      .map((row) => {
+        const latestDue = row.payments
+          .filter((payment) => payment.status !== "cancelled" && payment.nextDueDate != null)
+          .sort((a, b) => b.id - a.id)[0];
+        return {
+          row,
+          balance: balanceOf(row),
+          dueDate: latestDue ? isoDate(latestDue.nextDueDate!) : isoDate(row.endDate)
+        };
+      })
+      .filter((entry) => entry.balance > 0 && entry.dueDate < date)
+      .sort((a, b) => b.balance - a.balance || a.row.clientId - b.row.clientId);
+
+    const followupWhere = {
+      branchId,
+      status: "open",
+      dueDate: { lte: dateOnly(date) }
+    };
+    const [followupCount, followups] = await Promise.all([
+      this.prisma.followup.count({ where: followupWhere }),
+      this.prisma.followup.findMany({
+        where: followupWhere,
+        include: { client: { select: { id: true, firstName: true, lastName: true } } },
+        orderBy: [{ dueDate: "asc" }, { id: "asc" }],
+        take: 8
+      })
+    ]);
+
     const insight = await this.prisma.aiInsight.findUnique({
       where: { branchId_kind_forDate: { branchId, kind: "briefing", forDate: dateOnly(date) } }
     });
@@ -65,8 +117,8 @@ export class AiService {
       date,
       counts: {
         expiring: expiring.length,
-        overdue_balance: 0,
-        followups_due: 0,
+        overdue_balance: overdue.length,
+        followups_due: followupCount,
         unanswered_enquiries: 0,
         inactive_members: 0
       },
@@ -78,8 +130,20 @@ export class AiService {
           end_date: isoDate(row.endDate),
           days_left: daysBetween(date, isoDate(row.endDate))
         })),
-        overdue_balance: [],
-        followups_due: [],
+        overdue_balance: overdue.slice(0, 8).map(({ row, balance, dueDate }) => ({
+          client_id: row.clientId,
+          name: nameOf(row.client),
+          plan_name: row.plan.name,
+          balance_paise: balance,
+          due_date: dueDate
+        })),
+        followups_due: followups.map((row) => ({
+          followup_id: row.id,
+          client_id: row.clientId,
+          name: nameOf(row.client),
+          due_date: isoDate(row.dueDate),
+          type: row.type
+        })),
         unanswered_enquiries: [],
         inactive_members: []
       },

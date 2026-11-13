@@ -118,6 +118,53 @@ describe("ai", () => {
     });
   }
 
+  async function createPayment(
+    clientId: number,
+    overrides: {
+      branchId?: number;
+      subscriptionId?: number;
+      amountPaise?: number;
+      paidAt?: Date;
+      status?: string;
+      nextDueDate?: Date;
+    } = {}
+  ) {
+    return ctx.prisma.payment.create({
+      data: {
+        branchId,
+        receiptNo: `RCPT-${seq++}`,
+        clientId,
+        amountPaise: 10000,
+        paidAt: dateOnly(today),
+        status: "paid",
+        mode: "Cash",
+        ...overrides
+      }
+    });
+  }
+
+  async function createFollowup(
+    clientId: number,
+    overrides: {
+      branchId?: number;
+      dueDate?: Date;
+      status?: string;
+      type?: string;
+      enquiryId?: number;
+    } = {}
+  ) {
+    return ctx.prisma.followup.create({
+      data: {
+        branchId,
+        clientId,
+        dueDate: dateOnly(today),
+        type: "Renewal",
+        status: "open",
+        ...overrides
+      }
+    });
+  }
+
   it("counts one latest active subscription per client inside expiring_days", async () => {
     await ctx.prisma.setting.create({ data: { branchId, key: "expiring_days", value: "3" } });
     const plan = await createPlan();
@@ -184,5 +231,83 @@ describe("ai", () => {
     await request(app.getHttpServer()).get("/api/v1/ai/today").expect(401);
     await trainer.get("/api/v1/ai/today").expect(403);
     await desk.get("/api/v1/ai/today").expect(200);
+  });
+
+  it("marks a balance overdue only when its due date has passed", async () => {
+    const plan = await createPlan();
+
+    const pastDue = await createClient();
+    const pastSub = await createSubscription(pastDue.id, plan.id);
+    await createPayment(pastDue.id, {
+      subscriptionId: pastSub.id,
+      amountPaise: 40000,
+      nextDueDate: dateOnly(addDays(today, -1))
+    });
+
+    const futureDue = await createClient();
+    const futureSub = await createSubscription(futureDue.id, plan.id);
+    await createPayment(futureDue.id, {
+      subscriptionId: futureSub.id,
+      amountPaise: 40000,
+      nextDueDate: dateOnly(addDays(today, 5))
+    });
+
+    const ended = await createClient();
+    await createSubscription(ended.id, plan.id, {
+      endDate: dateOnly(addDays(today, -2)),
+      totalAmountPaise: 100000
+    });
+
+    const paidOff = await createClient();
+    const paidSub = await createSubscription(paidOff.id, plan.id);
+    await createPayment(paidOff.id, { subscriptionId: paidSub.id, amountPaise: 100000 });
+
+    const cancelled = await createClient();
+    const cancelledSub = await createSubscription(cancelled.id, plan.id, {
+      endDate: dateOnly(addDays(today, -2)),
+      status: "cancelled"
+    });
+    await createPayment(cancelled.id, { subscriptionId: cancelledSub.id, amountPaise: 1 });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.overdue_balance).toBe(2);
+    expect(res.body.buckets.overdue_balance).toEqual([
+      expect.objectContaining({ client_id: ended.id, balance_paise: 100000, due_date: addDays(today, -2) }),
+      expect.objectContaining({ client_id: pastDue.id, balance_paise: 60000, due_date: addDays(today, -1) })
+    ]);
+  });
+
+  it("uses the latest non-cancelled payment that has a next due date", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    const subscription = await createSubscription(member.id, plan.id);
+    await createPayment(member.id, {
+      subscriptionId: subscription.id,
+      amountPaise: 20000,
+      nextDueDate: dateOnly(addDays(today, -5))
+    });
+    await createPayment(member.id, {
+      subscriptionId: subscription.id,
+      amountPaise: 20000,
+      nextDueDate: dateOnly(addDays(today, 5))
+    });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.overdue_balance).toBe(0);
+  });
+
+  it("lists open follow-ups due today or earlier", async () => {
+    const member = await createClient();
+    await createFollowup(member.id, { dueDate: dateOnly(addDays(today, -1)), type: "Renewal" });
+    await createFollowup(member.id, { dueDate: dateOnly(today), type: "Enquiry" });
+    await createFollowup(member.id, { dueDate: dateOnly(addDays(today, 2)) });
+    await createFollowup(member.id, { dueDate: dateOnly(today), status: "done" });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.followups_due).toBe(2);
+    expect(res.body.buckets.followups_due.map((row: { type: string }) => row.type)).toEqual([
+      "Renewal",
+      "Enquiry"
+    ]);
   });
 });
