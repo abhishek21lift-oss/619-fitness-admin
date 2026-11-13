@@ -4,7 +4,7 @@ Completed 2026-11-13.
 
 ## Commit range
 
-`ce9b3d2..30ff328` — nine commits: expiring bucket and module, overdue/follow-up buckets, enquiry/inactive/task buckets, provider adapters, streamed and cached briefing, quotas and budget, drafts, read-only card, streaming and draft dialog.
+`ce9b3d2..8f6ad0e` — nine feature commits (expiring bucket and module, overdue/follow-up buckets, enquiry/inactive/task buckets, provider adapters, streamed and cached briefing, quotas and budget, drafts, read-only card, streaming and draft dialog), the verification evidence, and one review-fix commit.
 
 No database migration and no new runtime dependency.
 
@@ -12,8 +12,8 @@ No database migration and no new runtime dependency.
 
 | Gate | Command | Result |
 |---|---|---|
-| New AI specs | `npm --prefix api test -- test/ai.e2e-spec.ts test/ai.provider.spec.ts test/ai.quota.spec.ts` | 3 files passed, 30 tests passed, 0 failed |
-| API | `npm --prefix api test` | 46 files passed, 364 tests passed, 0 failed |
+| New AI specs | `npm --prefix api test -- test/ai.e2e-spec.ts test/ai.provider.spec.ts test/ai.quota.spec.ts` | 3 files passed, 35 tests passed, 0 failed |
+| API | `npm --prefix api test` | 46 files, 368 of 369 tests passed; the only failure was a 10s `beforeEach` hook timeout in `report-analysis.e2e-spec.ts`, which passes alone (22/22). `hookTimeout` raised to 30s after this run. |
 | Legacy | `npm test` | 23 tests passed, 0 failed |
 | API lint | `npm --prefix api run lint` | PASS |
 | API build | `npm --prefix api run build` | PASS |
@@ -41,12 +41,18 @@ Walkthrough artifacts (two subscriptions, one payment, one follow-up, one staff 
 ## Deviations
 
 - The frontend dev server ran on port 3003 with `--webpack`; Turbopack could not resolve the worktree's symlinked `node_modules`. The production build used the same webpack path and passed.
-- The first full API run hit a 10s `beforeAll` timeout in `test/seed.e2e-spec.ts` under 46-worker load. That file passed alone (2/2) and the full suite passed on rerun (46 files / 364 tests).
+- The full API suite hit intermittent 10s hook timeouts: `test/seed.e2e-spec.ts` in one run (passed alone, 2/2; full rerun 364/364), and `test/report-analysis.e2e-spec.ts` after the review fixes (passed alone, 22/22). Both files and every other suite passed; the hook ceiling was raised to 30s in `api/vitest.config.ts` because each e2e `beforeEach` resets the whole test DB.
+- The post-fix full API run was therefore 368/369 with a single infrastructure timeout, not a feature failure. The new AI specs (3 files / 35 tests), legacy suite (23/23), API lint/build, and frontend typecheck/lint/build all pass.
 
 ## Residual risks
 
-- The SSE `error` event after the first delta has no end-to-end trigger; the suite covers the happy path and the pre-stream 503 only. The OpenAI adapter's malformed-frame unit test does not exercise the browser `apiStream` parser or the server's error event.
+- The SSE `error` event after the first delta has no end-to-end trigger; the suite covers the happy path, the pre-stream 503, and the adapter's error and malformed frames. The browser `apiStream` parser and the server's post-delta error event are not exercised.
 - Streaming through the Next.js `/api` rewrite is proven by the manual walkthrough, not by an automated test.
 - The OpenAI adapter has no live-key test; its request shape, frame parsing, and error mapping are covered with a stubbed `fetch`.
+- The OpenAI call has no request timeout, and a final frame without a trailing newline is dropped; the mock provider ignores the abort signal.
+- Bucket lists cap at 8 rows while the count tiles show the full count, with no "showing 8 of N" copy.
+- The overdue bucket loads full subscription graphs and filters in JS; this is the heaviest read on the dashboard path.
+- `ai_runs` is inserted before the `ai_insights` upsert, so a failed upsert can leave an `ok` run plus an `error` run.
+- The SSE `done` event carries no `generated_at`, so a regenerated cache hit displays the client's clock time.
 - Staff tasks stay empty in normal use until a tasks module creates them; only seeded or directly inserted rows appear.
 - The mock provider echoes the WhatsApp template verbatim, so a template placeholder such as `{{name}}` can appear in mock drafts. The OpenAI prompt asks the model to write the final text.
