@@ -76,7 +76,10 @@ describe("ai", () => {
         code: `C-${branch}-${n}`,
         firstName: `Member${n}`,
         lastName: "Test",
-        phone: `9000000${String(n).padStart(3, "0")}`
+        phone: `9000000${String(n).padStart(3, "0")}`,
+        email: `member${n}@example.com`,
+        address1: "1 Test Street",
+        notes: "Private note"
       }
     });
   }
@@ -162,6 +165,47 @@ describe("ai", () => {
         status: "open",
         ...overrides
       }
+    });
+  }
+
+  async function createEnquiry(
+    clientId: number,
+    overrides: { branchId?: number; date?: Date; status?: string } = {}
+  ) {
+    return ctx.prisma.enquiry.create({
+      data: {
+        branchId,
+        clientId,
+        code: `ENQ-${seq++}`,
+        date: dateOnly(today),
+        status: "open",
+        ...overrides
+      }
+    });
+  }
+
+  async function createAttendance(
+    clientId: number,
+    overrides: { branchId?: number; checkinAt?: Date } = {}
+  ) {
+    return ctx.prisma.attendance.create({
+      data: {
+        branchId,
+        clientId,
+        checkinAt: new Date(`${today}T06:00:00.000Z`),
+        ...overrides
+      }
+    });
+  }
+
+  async function createTask(overrides: {
+    title: string;
+    kind: string;
+    status?: string;
+    dueDate?: Date;
+  }) {
+    return ctx.prisma.staffTask.create({
+      data: { branchId, status: "open", ...overrides }
     });
   }
 
@@ -309,5 +353,109 @@ describe("ai", () => {
       "Renewal",
       "Enquiry"
     ]);
+  });
+
+  it("lists open enquiries older than 3 days with no completed follow-up", async () => {
+    const plan = await createPlan();
+    const cold = await createClient();
+    await createEnquiry(cold.id, { date: dateOnly(addDays(today, -4)) });
+    await createFollowup(cold.id, { dueDate: dateOnly(addDays(today, -1)) });
+
+    const fresh = await createClient();
+    await createEnquiry(fresh.id, { date: dateOnly(addDays(today, -2)) });
+
+    const contacted = await createClient();
+    const contactedEnquiry = await createEnquiry(contacted.id, {
+      date: dateOnly(addDays(today, -5))
+    });
+    await createFollowup(contacted.id, {
+      enquiryId: contactedEnquiry.id,
+      dueDate: dateOnly(addDays(today, -4)),
+      status: "done"
+    });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.unanswered_enquiries).toBe(1);
+    expect(res.body.buckets.unanswered_enquiries).toEqual([
+      expect.objectContaining({ client_id: cold.id, date: addDays(today, -4) })
+    ]);
+  });
+
+  it("lists active members with no attendance in the last 10 days", async () => {
+    const plan = await createPlan();
+
+    const absent = await createClient();
+    await createSubscription(absent.id, plan.id, { startDate: dateOnly(addDays(today, -20)) });
+
+    const recent = await createClient();
+    await createSubscription(recent.id, plan.id, { startDate: dateOnly(addDays(today, -20)) });
+    await createAttendance(recent.id, { checkinAt: new Date(`${addDays(today, -5)}T06:00:00.000Z`) });
+
+    const stale = await createClient();
+    await createSubscription(stale.id, plan.id, { startDate: dateOnly(addDays(today, -20)) });
+    await createAttendance(stale.id, { checkinAt: new Date(`${addDays(today, -15)}T06:00:00.000Z`) });
+
+    const newMember = await createClient();
+    await createSubscription(newMember.id, plan.id, { startDate: dateOnly(addDays(today, -5)) });
+
+    const expired = await createClient();
+    await createSubscription(expired.id, plan.id, {
+      startDate: dateOnly(addDays(today, -20)),
+      endDate: dateOnly(addDays(today, -1))
+    });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.inactive_members).toBe(2);
+    expect(res.body.buckets.inactive_members.map((row: { client_id: number }) => row.client_id)).toEqual([
+      absent.id,
+      stale.id
+    ]);
+  });
+
+  it("counts an IST-midnight check-in inside the 10-day window", async () => {
+    const plan = await createPlan();
+    const member = await createClient();
+    await createSubscription(member.id, plan.id, { startDate: dateOnly(addDays(today, -20)) });
+    // 00:15 IST on the first day of the window is 18:45Z the previous UTC day.
+    await createAttendance(member.id, {
+      checkinAt: new Date(`${addDays(today, -11)}T18:45:00.000Z`)
+    });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts.inactive_members).toBe(0);
+  });
+
+  it("lists open tasks and keeps contact data out of the response", async () => {
+    const member = await createClient();
+    const task = await createTask({ title: "Call the electrician", kind: "Facility" });
+    await createTask({ title: "Done task", kind: "Facility", status: "done" });
+
+    const res = await desk.get("/api/v1/ai/today").expect(200);
+    expect(res.body.tasks).toEqual([
+      { id: task.id, title: "Call the electrician", kind: "Facility", due_date: null }
+    ]);
+    const serialized = JSON.stringify(res.body);
+    expect(member.phone).toBeTruthy();
+    expect(member.email).toBeTruthy();
+    expect(member.address1).toBeTruthy();
+    expect(member.notes).toBeTruthy();
+    expect(serialized).not.toContain(member.phone);
+    expect(serialized).not.toContain(member.email);
+    expect(serialized).not.toContain(member.address1);
+    expect(serialized).not.toContain(member.notes);
+  });
+
+  it("returns zeros for an empty branch", async () => {
+    const res = await ownerB.get("/api/v1/ai/today").expect(200);
+    expect(res.body.counts).toEqual({
+      expiring: 0,
+      overdue_balance: 0,
+      followups_due: 0,
+      unanswered_enquiries: 0,
+      inactive_members: 0
+    });
+    expect(Object.values(res.body.buckets).every((rows) => Array.isArray(rows) && rows.length === 0)).toBe(true);
+    expect(res.body.tasks).toEqual([]);
+    expect(res.body.briefing).toBeNull();
   });
 });
