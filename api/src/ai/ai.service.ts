@@ -16,6 +16,7 @@ import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { subscriptionInclude } from "../members/members.serializer.js";
 import { createProvider } from "./ai.provider.js";
+import { AiQuotaService } from "./ai.quota.js";
 import type { BriefingInput } from "./ai.schemas.js";
 import type { AiBriefingContext, AiTodayResponse } from "./ai.types.js";
 
@@ -48,7 +49,10 @@ function balanceOf(subscription: AiSubscription) {
 
 @Injectable()
 export class AiService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly quota: AiQuotaService
+  ) {}
 
   async today(user: SessionUser): Promise<AiTodayResponse> {
     requireRole(user, ["owner", "manager", "front_desk"]);
@@ -294,10 +298,6 @@ export class AiService {
 
     const env = loadEnv();
     const provider = createProvider(env);
-    const controller = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded) controller.abort();
-    });
 
     const startedAt = Date.now();
     let text = "";
@@ -315,6 +315,20 @@ export class AiService {
       completionTokens,
       latencyMs: Date.now() - startedAt,
       status
+    });
+
+    try {
+      await this.quota.check(user.id, branchId);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "AI_QUOTA_EXCEEDED") {
+        await this.prisma.aiRun.create({ data: runData("quota_blocked") });
+      }
+      throw error;
+    }
+
+    const controller = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) controller.abort();
     });
 
     try {
@@ -344,6 +358,7 @@ export class AiService {
         started = true;
       }
 
+      await this.quota.recordSpend(branchId, promptTokens, completionTokens);
       const run = await this.prisma.aiRun.create({ data: runData("ok") });
       await this.prisma.aiInsight.upsert({
         where: {

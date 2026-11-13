@@ -64,6 +64,10 @@ describe("ai", () => {
 
   afterEach(() => {
     process.env.AI_PROVIDER = "mock";
+    process.env.AI_DAILY_QUOTA = "20";
+    process.env.AI_MONTHLY_BUDGET_PAISE = "50000";
+    process.env.AI_INPUT_PRICE_PAISE_PER_1K = "0";
+    process.env.AI_OUTPUT_PRICE_PAISE_PER_1K = "0";
   });
 
   async function clearAiKeys() {
@@ -589,5 +593,44 @@ describe("ai", () => {
       .send({})
       .expect(503);
     expect(res.body.error.code).toBe("AI_NOT_CONFIGURED");
+  });
+
+  it("allows the limit-th briefing and blocks the next", async () => {
+    process.env.AI_DAILY_QUOTA = "1";
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+
+    const res = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ refresh: true })
+      .expect(429);
+    expect(res.body.error.code).toBe("AI_QUOTA_EXCEEDED");
+
+    const blocked = await ctx.prisma.aiRun.findFirstOrThrow({
+      where: { status: "quota_blocked" }
+    });
+    expect(blocked.promptTokens).toBe(0);
+    expect(blocked.completionTokens).toBe(0);
+  });
+
+  it("does not charge quota for a cache hit", async () => {
+    process.env.AI_DAILY_QUOTA = "1";
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+    expect(await ctx.prisma.aiRun.count()).toBe(1);
+  });
+
+  it("stops at the monthly branch budget", async () => {
+    process.env.AI_MONTHLY_BUDGET_PAISE = "1";
+    process.env.AI_INPUT_PRICE_PAISE_PER_1K = "1000";
+    process.env.AI_OUTPUT_PRICE_PAISE_PER_1K = "1000";
+
+    await owner.post("/api/v1/ai/briefing").set("x-csrf-token", ownerCsrf).send({}).expect(200);
+    const res = await owner
+      .post("/api/v1/ai/briefing")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ refresh: true })
+      .expect(429);
+    expect(res.body.error.code).toBe("AI_QUOTA_EXCEEDED");
   });
 });

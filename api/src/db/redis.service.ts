@@ -18,6 +18,14 @@ export class RedisService implements OnModuleDestroy {
     return this.client.incr(key);
   }
 
+  incrBy(key: string, amount: number) {
+    return this.client.incrby(key, amount);
+  }
+
+  decr(key: string) {
+    return this.client.decr(key);
+  }
+
   expire(key: string, seconds: number) {
     return this.client.expire(key, seconds);
   }
