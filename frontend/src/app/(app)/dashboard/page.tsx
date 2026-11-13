@@ -14,5 +14,11 @@ export default async function DashboardPage() {
     apiGetServer<DashboardResponse>("/dashboard?range=today"),
     canAi ? apiGetServer<AiTodayResponse>("/ai/today") : Promise.resolve(null)
   ]);
-  return <DashboardClient initialData={initialData} aiToday={aiToday} />;
+  return (
+    <DashboardClient
+      initialData={initialData}
+      aiToday={aiToday}
+      canBrief={["owner", "manager"].includes(role)}
+    />
+  );
 }

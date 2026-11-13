@@ -1,10 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { AiDraftDialog } from "@/components/dashboard/ai-draft-dialog";
+import { useSession } from "@/components/session-provider";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { apiErrorText, apiStream } from "@/lib/api";
 import { formatDate, formatINR } from "@/lib/format";
-import type { AiTodayResponse } from "@/lib/types";
+import type { AiBriefingEvent, AiDraftKind, AiTodayResponse } from "@/lib/types";
 
 const tiles = [
   { key: "expiring", label: "Expiring soon" },
@@ -23,15 +28,113 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
-  const { counts, buckets, tasks, briefing } = initialData;
+function BucketRow({
+  id,
+  name,
+  meta,
+  onDraft
+}: {
+  id: number;
+  name: string;
+  meta: string;
+  onDraft: () => void;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-3 px-3 py-2">
+      <div>
+        <Link href={`/members/${id}`} className="text-sm font-medium hover:underline">
+          {name}
+        </Link>
+        <p className="text-xs text-muted-foreground">{meta}</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onDraft}>
+        Draft message
+      </Button>
+    </li>
+  );
+}
+
+export function AiTodayCard({
+  initialData,
+  canBrief
+}: {
+  initialData: AiTodayResponse;
+  canBrief: boolean;
+}) {
+  const { csrfToken } = useSession();
+  const { counts, buckets, tasks } = initialData;
   const empty = Object.values(counts).every((count) => count === 0) && tasks.length === 0;
+
+  const [text, setText] = useState(initialData.briefing?.text ?? "");
+  const [generatedAt, setGeneratedAt] = useState<string | null>(
+    initialData.briefing?.generated_at ?? null
+  );
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const [draft, setDraft] = useState<{
+    member: { id: number; name: string };
+    defaultKind: AiDraftKind;
+  } | null>(null);
+
+  useEffect(() => () => controllerRef.current?.abort(), []);
+
+  async function generate(refresh: boolean) {
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setGenerating(true);
+    setError(null);
+    setGeneratedAt(null);
+    setText("");
+    let streamed = "";
+    try {
+      for await (const event of apiStream<AiBriefingEvent>("/ai/briefing", {
+        body: { refresh },
+        csrfToken,
+        signal: controller.signal
+      })) {
+        if (event.type === "delta") {
+          streamed += event.text;
+          setText(streamed);
+        } else if (event.type === "done") {
+          setGeneratedAt(new Date().toISOString());
+          break;
+        } else {
+          setError(event.message);
+          break;
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setError(apiErrorText(err));
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  const openDraft = (id: number, name: string, kind: AiDraftKind) =>
+    setDraft({ member: { id, name }, defaultKind: kind });
 
   return (
     <Card>
-      <CardHeader className="flex-row items-baseline justify-between">
-        <CardTitle>Today</CardTitle>
-        <p className="text-sm text-muted-foreground">{formatDate(initialData.date)}</p>
+      <CardHeader className="flex-row items-center justify-between">
+        <div className="flex items-baseline gap-2">
+          <CardTitle>Today</CardTitle>
+          <p className="text-sm text-muted-foreground">{formatDate(initialData.date)}</p>
+        </div>
+        {canBrief && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void generate(Boolean(initialData.briefing || text))}
+            disabled={generating}
+          >
+            {generating
+              ? "Generating…"
+              : initialData.briefing || text
+                ? "Regenerate"
+                : "Generate"}
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -45,26 +148,31 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
 
         {empty && <p className="text-sm text-muted-foreground">Nothing needs attention today.</p>}
 
-        {briefing && (
+        {(text || generating || error) && (
           <div className="rounded-lg border bg-muted/40 p-4" aria-live="polite">
-            <p className="whitespace-pre-wrap text-sm">{briefing.text}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Generated {formatDate(briefing.generated_at)}
-            </p>
+            {generating && !text && (
+              <p className="text-sm text-muted-foreground">Writing briefing…</p>
+            )}
+            {text && <p className="whitespace-pre-wrap text-sm">{text}</p>}
+            {generatedAt && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Generated {formatDate(generatedAt)}
+              </p>
+            )}
+            {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
           </div>
         )}
 
         {buckets.expiring.length > 0 && (
           <Section title="Expiring soon">
             {buckets.expiring.map((row) => (
-              <li key={row.client_id} className="px-3 py-2">
-                <Link href={`/members/${row.client_id}`} className="text-sm font-medium hover:underline">
-                  {row.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  {row.plan_name} · ends {formatDate(row.end_date)} · {row.days_left} days left
-                </p>
-              </li>
+              <BucketRow
+                key={row.client_id}
+                id={row.client_id}
+                name={row.name}
+                meta={`${row.plan_name} · ends ${formatDate(row.end_date)} · ${row.days_left} days left`}
+                onDraft={() => openDraft(row.client_id, row.name, "renewal")}
+              />
             ))}
           </Section>
         )}
@@ -72,15 +180,15 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
         {buckets.overdue_balance.length > 0 && (
           <Section title="Overdue balances">
             {buckets.overdue_balance.map((row) => (
-              <li key={row.client_id} className="px-3 py-2">
-                <Link href={`/members/${row.client_id}`} className="text-sm font-medium hover:underline">
-                  {row.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  {row.plan_name} · {formatINR(row.balance_paise)} due
-                  {row.due_date ? ` · ${formatDate(row.due_date)}` : ""}
-                </p>
-              </li>
+              <BucketRow
+                key={row.client_id}
+                id={row.client_id}
+                name={row.name}
+                meta={`${row.plan_name} · ${formatINR(row.balance_paise)} due${
+                  row.due_date ? ` · ${formatDate(row.due_date)}` : ""
+                }`}
+                onDraft={() => openDraft(row.client_id, row.name, "payment")}
+              />
             ))}
           </Section>
         )}
@@ -88,14 +196,13 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
         {buckets.followups_due.length > 0 && (
           <Section title="Follow-ups due">
             {buckets.followups_due.map((row) => (
-              <li key={row.followup_id} className="px-3 py-2">
-                <Link href={`/members/${row.client_id}`} className="text-sm font-medium hover:underline">
-                  {row.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  {row.type} · due {formatDate(row.due_date)}
-                </p>
-              </li>
+              <BucketRow
+                key={row.followup_id}
+                id={row.client_id}
+                name={row.name}
+                meta={`${row.type} · due ${formatDate(row.due_date)}`}
+                onDraft={() => openDraft(row.client_id, row.name, "winback")}
+              />
             ))}
           </Section>
         )}
@@ -103,12 +210,13 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
         {buckets.unanswered_enquiries.length > 0 && (
           <Section title="Unanswered enquiries">
             {buckets.unanswered_enquiries.map((row) => (
-              <li key={row.enquiry_id} className="px-3 py-2">
-                <Link href={`/members/${row.client_id}`} className="text-sm font-medium hover:underline">
-                  {row.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">Enquiry · {formatDate(row.date)}</p>
-              </li>
+              <BucketRow
+                key={row.enquiry_id}
+                id={row.client_id}
+                name={row.name}
+                meta={`Enquiry · ${formatDate(row.date)}`}
+                onDraft={() => openDraft(row.client_id, row.name, "winback")}
+              />
             ))}
           </Section>
         )}
@@ -116,15 +224,15 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
         {buckets.inactive_members.length > 0 && (
           <Section title="Inactive members">
             {buckets.inactive_members.map((row) => (
-              <li key={row.client_id} className="px-3 py-2">
-                <Link href={`/members/${row.client_id}`} className="text-sm font-medium hover:underline">
-                  {row.name}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  {row.plan_name} · started {formatDate(row.start_date)} · last visit{" "}
-                  {row.last_attendance ? formatDate(row.last_attendance) : "never"}
-                </p>
-              </li>
+              <BucketRow
+                key={row.client_id}
+                id={row.client_id}
+                name={row.name}
+                meta={`${row.plan_name} · started ${formatDate(row.start_date)} · last visit ${
+                  row.last_attendance ? formatDate(row.last_attendance) : "never"
+                }`}
+                onDraft={() => openDraft(row.client_id, row.name, "winback")}
+              />
             ))}
           </Section>
         )}
@@ -145,6 +253,13 @@ export function AiTodayCard({ initialData }: { initialData: AiTodayResponse }) {
           </Section>
         )}
       </CardContent>
+
+      <AiDraftDialog
+        key={draft?.member.id ?? "closed"}
+        member={draft?.member ?? null}
+        defaultKind={draft?.defaultKind ?? "renewal"}
+        onClose={() => setDraft(null)}
+      />
     </Card>
   );
 }

@@ -23,10 +23,12 @@ const ranges = [
 
 export function DashboardClient({
   initialData,
-  aiToday
+  aiToday,
+  canBrief
 }: {
   initialData: DashboardResponse;
   aiToday: AiTodayResponse | null;
+  canBrief: boolean;
 }) {
   const [range, setRange] = useState("today");
   const query = useQuery({
@@ -58,7 +60,7 @@ export function DashboardClient({
         </Tabs>
       </div>
 
-      {aiToday && <AiTodayCard initialData={aiToday} />}
+      {aiToday && <AiTodayCard initialData={aiToday} canBrief={canBrief} />}
 
       {query.isError && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
