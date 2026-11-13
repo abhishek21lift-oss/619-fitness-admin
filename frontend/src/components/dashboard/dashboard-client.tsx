@@ -5,13 +5,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AiTodayCard } from "@/components/dashboard/ai-today-card";
 import { CheckinsChart } from "@/components/dashboard/checkins-chart";
 import { RecentLists } from "@/components/dashboard/recent-lists";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { StatsCards } from "@/components/dashboard/stats-cards";
 import { apiGet } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import type { DashboardResponse } from "@/lib/types";
+import type { AiTodayResponse, DashboardResponse } from "@/lib/types";
 
 const ranges = [
   { value: "today", label: "Today" },
@@ -20,7 +21,13 @@ const ranges = [
   { value: "90", label: "90 days" }
 ];
 
-export function DashboardClient({ initialData }: { initialData: DashboardResponse }) {
+export function DashboardClient({
+  initialData,
+  aiToday
+}: {
+  initialData: DashboardResponse;
+  aiToday: AiTodayResponse | null;
+}) {
   const [range, setRange] = useState("today");
   const query = useQuery({
     queryKey: ["dashboard", range],
@@ -50,6 +57,8 @@ export function DashboardClient({ initialData }: { initialData: DashboardRespons
           </TabsList>
         </Tabs>
       </div>
+
+      {aiToday && <AiTodayCard initialData={aiToday} />}
 
       {query.isError && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

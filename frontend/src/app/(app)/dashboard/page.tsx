@@ -2,12 +2,17 @@ import { redirect } from "next/navigation";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import { apiGetServer, getMeServer } from "@/lib/api-server";
 import { can } from "@/lib/permissions";
-import type { DashboardResponse } from "@/lib/types";
+import type { AiTodayResponse, DashboardResponse } from "@/lib/types";
 
 export default async function DashboardPage() {
   const me = await getMeServer();
   if (!can(me.user, "billing:read")) redirect("/classes");
 
-  const initialData = await apiGetServer<DashboardResponse>("/dashboard?range=today");
-  return <DashboardClient initialData={initialData} />;
+  const role = me.user?.role ?? "";
+  const canAi = ["owner", "manager", "front_desk"].includes(role);
+  const [initialData, aiToday] = await Promise.all([
+    apiGetServer<DashboardResponse>("/dashboard?range=today"),
+    canAi ? apiGetServer<AiTodayResponse>("/ai/today") : Promise.resolve(null)
+  ]);
+  return <DashboardClient initialData={initialData} aiToday={aiToday} />;
 }

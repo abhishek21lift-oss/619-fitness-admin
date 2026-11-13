@@ -58,6 +58,61 @@ export function apiGet<T>(path: string, csrfToken?: string): Promise<T> {
   }).then(parseJson<T>);
 }
 
+export async function* apiStream<T>(
+  path: string,
+  {
+    body,
+    csrfToken,
+    signal
+  }: { body?: unknown; csrfToken: string; signal?: AbortSignal }
+): AsyncGenerator<T> {
+  const response = await fetch(`/api/v1${path}`, {
+    method: "POST",
+    headers: {
+      accept: "text/event-stream",
+      "content-type": "application/json",
+      "x-csrf-token": csrfToken,
+      ...branchHeaders()
+    },
+    body: JSON.stringify(body ?? {}),
+    signal
+  });
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ErrorBody | null;
+    const error = payload?.error;
+    throw new ApiError(
+      response.status,
+      error?.code ?? "REQUEST_FAILED",
+      error?.message ?? "Request failed",
+      error?.fields
+    );
+  }
+  if (!response.body) {
+    throw new ApiError(500, "STREAM_UNAVAILABLE", "The stream could not be read.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary = buffer.indexOf("\n\n");
+    while (boundary >= 0) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      for (const line of frame.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data) yield JSON.parse(data) as T;
+      }
+      boundary = buffer.indexOf("\n\n");
+    }
+  }
+}
+
 export function apiSend<T>(
   path: string,
   {
