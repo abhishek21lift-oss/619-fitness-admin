@@ -3,9 +3,10 @@ import { Injectable } from "@nestjs/common";
 import type { SessionUser } from "../auth/auth.types.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import { BillingService, type GatewayPaymentMeta, type Tx } from "../billing/billing.service.js";
+import { BillingSettingsService } from "../billing/billing-settings.service.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { isoDate, todayISO } from "../common/dates.js";
+import { addDays, isoDate, todayISO } from "../common/dates.js";
 import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -46,7 +47,8 @@ function optionalInt(value: unknown): number | null {
 export class GatewayWebhooksService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly billing: BillingService
+    private readonly billing: BillingService,
+    private readonly settings: BillingSettingsService
   ) {}
 
   async receive(input: { rawBody?: Buffer; signature?: string; eventId?: string }) {
@@ -179,6 +181,8 @@ export class GatewayWebhooksService {
     switch (eventType) {
       case "payment.captured":
         return this.capturePayment(tx, body);
+      case "payment.failed":
+        return this.failPayment(tx, body);
       default:
         return Promise.resolve("ignored");
     }
@@ -403,6 +407,97 @@ export class GatewayWebhooksService {
       entity: "payment_order",
       entityId: current.id,
       details: { gatewayPaymentId, amountPaise: amount, purpose: current.purpose }
+    });
+    return "processed";
+  }
+
+  private async failPayment(tx: Tx, payload: JsonRecord): Promise<DispatchResult> {
+    const payment = isRecord(payload.payment) ? payload.payment : null;
+    const entity = payment && isRecord(payment.entity) ? payment.entity : null;
+    const gatewayPaymentId = entity?.id;
+    if (typeof gatewayPaymentId !== "string") {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The payment payload is incomplete.");
+    }
+    const gatewayOrderId = typeof entity?.order_id === "string" ? entity.order_id : null;
+    const gatewaySubscriptionId =
+      typeof entity?.subscription_id === "string" ? entity.subscription_id : null;
+    const amountPaise = optionalInt(entity?.amount) ?? 0;
+    const reason =
+      typeof entity?.error_description === "string" && entity.error_description.trim()
+        ? entity.error_description.trim().slice(0, 255)
+        : "The gateway reported a failed payment.";
+
+    let order = gatewayOrderId
+      ? await tx.paymentOrder.findFirst({ where: { gatewayOrderId } })
+      : null;
+    if (order) {
+      await tx.$queryRaw`
+        SELECT id FROM payment_orders WHERE id = ${order.id} FOR UPDATE
+      `;
+      await tx.paymentOrder.updateMany({
+        where: { id: order.id, status: { not: "paid" } },
+        data: { status: "failed", failureReason: reason }
+      });
+      order = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+      if (order.status === "paid") return "processed";
+    }
+
+    let mandate = gatewaySubscriptionId
+      ? await tx.gatewaySubscription.findUnique({
+          where: { gatewaySubscriptionId }
+        })
+      : null;
+    if (mandate) {
+      await tx.$queryRaw`
+        SELECT id FROM gateway_subscriptions WHERE id = ${mandate.id} FOR UPDATE
+      `;
+      mandate = await tx.gatewaySubscription.findUniqueOrThrow({
+        where: { id: mandate.id }
+      });
+    }
+
+    const branchId = order?.branchId ?? mandate?.branchId ?? null;
+    const clientId = order?.clientId ?? mandate?.clientId ?? null;
+    if (branchId == null) return "needs_review";
+
+    const client = clientId
+      ? await tx.client.findUnique({ where: { id: clientId } })
+      : null;
+    const name = client
+      ? [client.firstName, client.lastName].filter(Boolean).join(" ")
+      : "a member";
+    const days = await this.settings.dunningRetryDays(tx, branchId);
+    await upsertStaffTask(tx, {
+      branchId,
+      clientId,
+      kind: "payment_failed",
+      title: `Payment failed for ${name}`,
+      body: reason,
+      dueDate: addDays(todayISO(), days),
+      metadata: {
+        orderId: order?.id ?? null,
+        mandateId: mandate?.id ?? null,
+        gatewayOrderId,
+        gatewayPaymentId,
+        amountPaise,
+        reason
+      },
+      dedupePath: order ? ["orderId"] : ["mandateId"],
+      dedupeValue: (order?.id ?? mandate?.id)!
+    });
+    await writeAudit(tx, {
+      branchId,
+      userId: order?.createdBy ?? mandate?.createdBy ?? null,
+      action: "payment.gateway.failed",
+      entity: order ? "payment_order" : "gateway_subscription",
+      entityId: order?.id ?? mandate?.id,
+      details: {
+        gatewayOrderId,
+        gatewaySubscriptionId,
+        gatewayPaymentId,
+        amountPaise,
+        reason
+      }
     });
     return "processed";
   }

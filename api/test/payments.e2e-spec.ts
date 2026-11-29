@@ -16,6 +16,8 @@ describe("gateway payments", () => {
   let app: INestApplication;
   let branchId: number;
   let otherBranchId: number;
+  let owner: Agent;
+  let ownerCsrf: string;
   let desk: Agent;
   let deskCsrf: string;
   let trainer: Agent;
@@ -47,9 +49,11 @@ describe("gateway payments", () => {
     branchId = branch.id;
     otherBranchId = other.id;
     clientSeq = 1;
+    await createUser(ctx.prisma, { branchId, role: "owner", email: "owner@example.com" });
     await createUser(ctx.prisma, { branchId, role: "front_desk", email: "desk@example.com" });
     await createUser(ctx.prisma, { branchId, role: "trainer", email: "trainer@example.com" });
     await createUser(ctx.prisma, { branchId: otherBranchId, role: "front_desk", email: "other@example.com" });
+    ({ agent: owner, csrfToken: ownerCsrf } = await loginAgent(app, "owner@example.com"));
     ({ agent: desk, csrfToken: deskCsrf } = await loginAgent(app, "desk@example.com"));
     ({ agent: trainer, csrfToken: trainerCsrf } = await loginAgent(app, "trainer@example.com"));
     ({ agent: otherDesk, csrfToken: otherDeskCsrf } = await loginAgent(app, "other@example.com"));
@@ -339,5 +343,45 @@ describe("gateway payments", () => {
       .expect(200);
     expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_over" } })).toBe(0);
     expect(await ctx.prisma.staffTask.count({ where: { kind: "gateway_review" } })).toBe(1);
+  });
+
+  it("opens one dunning task on failure and closes it on capture", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    const id = created.body.order.id;
+    await desk.post(`/api/v1/payments/orders/${id}/mock-pay`).set("x-csrf-token", deskCsrf)
+      .send({ outcome: "failed" }).expect(201);
+    await desk.post(`/api/v1/payments/orders/${id}/mock-pay`).set("x-csrf-token", deskCsrf)
+      .send({ outcome: "failed" }).expect(201);
+
+    const tasks = await ctx.prisma.staffTask.findMany({ where: { kind: "payment_failed" } });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].status).toBe("open");
+    expect(tasks[0].dueDate?.toISOString().slice(0, 10)).toBe(addDays(todayISO(), 2));
+    expect((await ctx.prisma.paymentOrder.findUniqueOrThrow({ where: { id } })).status).toBe("failed");
+    expect(await ctx.prisma.payment.count({ where: { subscriptionId: sale.body.subscription.id } })).toBe(1);
+
+    await desk.post(`/api/v1/payments/orders/${id}/mock-pay`).set("x-csrf-token", deskCsrf)
+      .send({ outcome: "captured" }).expect(201);
+    expect((await ctx.prisma.staffTask.findUniqueOrThrow({ where: { id: tasks[0].id } })).status).toBe("done");
+  });
+
+  it("round-trips dunning_retry_days and uses it for the due date", async () => {
+    const updated = await owner.patch("/api/v1/billing/settings").set("x-csrf-token", ownerCsrf)
+      .send({ cgstRate: 0, sgstRate: 0, expiringDays: 7, freezeMaxDays: 30,
+        receiptPrefix: "RCPT", invoicePrefix: "INV", dunningRetryDays: 5 })
+      .expect(200);
+    expect(updated.body.dunning_retry_days).toBe(5);
+
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    await desk.post(`/api/v1/payments/orders/${created.body.order.id}/mock-pay`)
+      .set("x-csrf-token", deskCsrf).send({ outcome: "failed" }).expect(201);
+    const task = await ctx.prisma.staffTask.findFirstOrThrow({ where: { kind: "payment_failed" } });
+    expect(task.dueDate?.toISOString().slice(0, 10)).toBe(addDays(todayISO(), 5));
   });
 });

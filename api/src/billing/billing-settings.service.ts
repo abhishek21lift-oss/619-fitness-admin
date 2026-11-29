@@ -3,6 +3,7 @@ import { resolveBranchId } from "../auth/branch-scope.js";
 import type { SessionUser } from "../auth/auth.types.js";
 import { writeAudit } from "../common/audit.js";
 import { PrismaService } from "../db/prisma.service.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import type { BillingSettingsInput } from "./billing.schemas.js";
 import { NumberingService } from "./numbering.service.js";
 
@@ -12,7 +13,8 @@ const DEFAULTS = {
   expiring_days: "7",
   freeze_max_days: "30",
   receipt_prefix: "RCPT",
-  invoice_prefix: "INV"
+  invoice_prefix: "INV",
+  dunning_retry_days: "2"
 } as const;
 
 const KEYS = Object.keys(DEFAULTS) as Array<keyof typeof DEFAULTS>;
@@ -24,6 +26,7 @@ export type BillingSettingsJson = {
   freeze_max_days: number;
   receipt_prefix: string;
   invoice_prefix: string;
+  dunning_retry_days: number;
   next_receipt_no: string;
   next_invoice_no: string;
 };
@@ -49,13 +52,16 @@ export class BillingSettingsService {
       receipt_prefix: input.receiptPrefix,
       invoice_prefix: input.invoicePrefix
     };
+    if (input.dunningRetryDays !== undefined) {
+      values.dunning_retry_days = String(input.dunningRetryDays);
+    }
 
     await this.prisma.$transaction(async (tx) => {
-      for (const key of KEYS) {
+      for (const [key, value] of Object.entries(values)) {
         await tx.setting.upsert({
           where: { branchId_key: { branchId, key } },
-          create: { branchId, key, value: values[key] },
-          update: { value: values[key] }
+          create: { branchId, key, value },
+          update: { value }
         });
       }
       await writeAudit(tx, {
@@ -87,7 +93,23 @@ export class BillingSettingsService {
       freeze_max_days: number("freeze_max_days"),
       receipt_prefix: values.get("receipt_prefix") || DEFAULTS.receipt_prefix,
       invoice_prefix: values.get("invoice_prefix") || DEFAULTS.invoice_prefix,
+      dunning_retry_days: this.clampDunningDays(number("dunning_retry_days")),
       ...(await this.numbering.peek(branchId))
     };
+  }
+
+  async dunningRetryDays(
+    tx: Prisma.TransactionClient,
+    branchId: number
+  ): Promise<number> {
+    const row = await tx.setting.findUnique({
+      where: { branchId_key: { branchId, key: "dunning_retry_days" } }
+    });
+    return this.clampDunningDays(Number(row?.value ?? DEFAULTS.dunning_retry_days));
+  }
+
+  private clampDunningDays(value: number): number {
+    if (!Number.isFinite(value)) return Number(DEFAULTS.dunning_retry_days);
+    return Math.min(30, Math.max(1, Math.trunc(value)));
   }
 }

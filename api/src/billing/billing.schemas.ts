@@ -207,7 +207,8 @@ export const billingSettingsSchema = z
     expiringDays: z.number().int().min(0).max(365),
     freezeMaxDays: z.number().int().min(0).max(365),
     receiptPrefix: z.string().trim().regex(/^[A-Za-z0-9_-]{1,12}$/),
-    invoicePrefix: z.string().trim().regex(/^[A-Za-z0-9_-]{1,12}$/)
+    invoicePrefix: z.string().trim().regex(/^[A-Za-z0-9_-]{1,12}$/),
+    dunningRetryDays: z.number().int().min(1).max(30).optional()
   })
   .strict();
 
