@@ -384,4 +384,48 @@ describe("gateway payments", () => {
     const task = await ctx.prisma.staffTask.findFirstOrThrow({ where: { kind: "payment_failed" } });
     expect(task.dueDate?.toISOString().slice(0, 10)).toBe(addDays(todayISO(), 5));
   });
+
+  it("creates a mandate, caches the gateway plan, and reuses an open mandate", async () => {
+    const first = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    expect(first.body.mandate.gateway_subscription_id).toMatch(/^sub_mock_/);
+    expect(first.body.mandate.short_url).toMatch(/^https:\/\/rzp\.io\/mock\//);
+    expect(first.body.mandate.amount_paise).toBe(200000);
+    const plan = await ctx.prisma.membershipPlan.findUniqueOrThrow({ where: { id: defaultPlan.id } });
+    expect(plan.gatewayPlanId).toMatch(/^plan_mock_/);
+
+    const second = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    expect(second.body.mandate.id).toBe(first.body.mandate.id);
+    expect(await ctx.prisma.gatewaySubscription.count()).toBe(1);
+
+    const list = await desk.get(`/api/v1/payments/mandates?clientId=${defaultClient.id}`).expect(200);
+    expect(list.body.rows).toHaveLength(1);
+  });
+
+  it("rejects a 6-day plan and an amount above the UPI cap before calling the provider", async () => {
+    const short = await createPlan({ tenureValue: 6, tenureUnit: "days" });
+    await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: short.id }).expect(400);
+    expect((await ctx.prisma.membershipPlan.findUniqueOrThrow({ where: { id: short.id } })).gatewayPlanId)
+      .toBeNull();
+
+    const expensive = await createPlan({ pricePaise: 10000001, discountPricePaise: 10000001 });
+    await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: expensive.id }).expect(400);
+    expect((await ctx.prisma.membershipPlan.findUniqueOrThrow({ where: { id: expensive.id } })).gatewayPlanId)
+      .toBeNull();
+  });
+
+  it("rejects a non-INR branch", async () => {
+    await ctx.prisma.branch.update({ where: { id: branchId }, data: { currency: "USD" } });
+    await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(400);
+  });
+
+  it("rejects a front desk user from another branch", async () => {
+    await otherDesk.post("/api/v1/payments/mandates").set("x-csrf-token", otherDeskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(404);
+    await otherDesk.get(`/api/v1/payments/mandates?clientId=${defaultClient.id}`).expect(404);
+  });
 });

@@ -5,6 +5,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
   Req,
   UseGuards
 } from "@nestjs/common";
@@ -15,11 +16,16 @@ import { RequirePermission } from "../auth/require-permission.decorator.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { GatewayWebhooksService } from "./gateway-webhooks.service.js";
+import { MandatesService } from "./mandates.service.js";
 import { PaymentOrdersService } from "./payment-orders.service.js";
 import {
+  createMandateSchema,
   createOrderSchema,
+  listMandatesQuerySchema,
   mockPaySchema,
+  type CreateMandateInput,
   type CreateOrderInput,
+  type ListMandatesQuery,
   type MockPayInput
 } from "./payments.schemas.js";
 
@@ -28,7 +34,8 @@ import {
 export class GatewayPaymentsController {
   constructor(
     private readonly orders: PaymentOrdersService,
-    private readonly webhooks: GatewayWebhooksService
+    private readonly webhooks: GatewayWebhooksService,
+    private readonly mandates: MandatesService
   ) {}
 
   @Post("orders")
@@ -56,5 +63,24 @@ export class GatewayPaymentsController {
     @Body(new ZodValidationPipe(mockPaySchema)) body: MockPayInput
   ) {
     return this.webhooks.processMock(req.user!, id, body.outcome);
+  }
+
+  @Post("mandates")
+  @RequirePermission("billing:sell")
+  @UseGuards(CsrfGuard)
+  createMandate(
+    @Req() req: SessionRequest,
+    @Body(new ZodValidationPipe(createMandateSchema)) body: CreateMandateInput
+  ) {
+    return this.mandates.create(req.user!, body);
+  }
+
+  @Get("mandates")
+  @RequirePermission("billing:read")
+  listMandates(
+    @Req() req: SessionRequest,
+    @Query(new ZodValidationPipe(listMandatesQuerySchema)) query: ListMandatesQuery
+  ) {
+    return this.mandates.list(req.user!, query.clientId);
   }
 }
