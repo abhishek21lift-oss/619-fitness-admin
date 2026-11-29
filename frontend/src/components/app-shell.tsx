@@ -22,6 +22,7 @@ import {
   SheetTrigger
 } from "@/components/ui/sheet";
 import { useSession } from "@/components/session-provider";
+import { RealtimeListener } from "@/components/realtime-listener";
 import { apiSend } from "@/lib/api";
 import { clearBranchCookie, readBranchCookie, writeBranchCookie } from "@/lib/branch-cookie";
 import { navigation } from "@/lib/navigation";
@@ -178,6 +179,7 @@ function UserBlock() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-muted/30">
+      <RealtimeListener />
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground md:flex print:hidden">
         <div className="px-1 pb-6">
           <Brand />
