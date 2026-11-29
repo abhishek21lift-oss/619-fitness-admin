@@ -507,7 +507,7 @@ model Payment {
   notes                   String?
   createdBy               Int?     @map("created_by")
   createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  gatewayPaymentId        String?  @map("gateway_payment_id")
+  gatewayPaymentId        String?  @unique @map("gateway_payment_id")
   gatewayOrderId          String?  @map("gateway_order_id")
   gatewaySubscriptionId   String?  @map("gateway_subscription_id")
   gatewayStatus           String?  @map("gateway_status")
@@ -1353,16 +1353,56 @@ model WebhookEvent {
 
 model GatewaySubscription {
   id                    Int      @id @default(autoincrement())
+  branchId              Int      @map("branch_id")
   gatewaySubscriptionId String   @unique @map("gateway_subscription_id")
   clientId              Int      @map("client_id")
   planId                Int      @map("plan_id")
+  amountPaise           Int      @map("amount_paise")
+  sellingPricePaise     Int      @map("selling_price_paise")
+  cgstPaise             Int      @map("cgst_paise")
+  sgstPaise             Int      @map("sgst_paise")
+  shortUrl              String?  @map("short_url")
   status                String
   currentStart          DateTime @map("current_start") @db.Date
   currentEnd            DateTime @map("current_end") @db.Date
+  totalCount            Int      @map("total_count")
+  paidCount             Int      @default(0) @map("paid_count")
+  createdBy             Int?     @map("created_by")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  @@index([branchId])
+  @@index([clientId])
   @@map("gateway_subscriptions")
+}
+
+model PaymentOrder {
+  id                Int       @id @default(autoincrement())
+  branchId          Int       @map("branch_id")
+  clientId          Int       @map("client_id")
+  subscriptionId    Int?      @map("subscription_id")
+  planId            Int?      @map("plan_id")
+  purpose           String
+  receipt           String    @unique
+  amountPaise       Int       @map("amount_paise")
+  sellingPricePaise Int       @default(0) @map("selling_price_paise")
+  discountPaise     Int       @default(0) @map("discount_paise")
+  cgstPaise         Int       @default(0) @map("cgst_paise")
+  sgstPaise         Int       @default(0) @map("sgst_paise")
+  trainerId         Int?      @map("trainer_id")
+  startDate         DateTime? @map("start_date") @db.Date
+  endDate           DateTime? @map("end_date") @db.Date
+  gatewayOrderId    String?   @unique @map("gateway_order_id")
+  gatewayPaymentId  String?   @map("gateway_payment_id")
+  status            String    @default("creating")
+  failureReason     String?   @map("failure_reason")
+  createdBy         Int?      @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([branchId, status])
+  @@index([clientId, createdAt])
+  @@map("payment_orders")
 }
 
 model AiRun {
