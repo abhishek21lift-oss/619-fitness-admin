@@ -18,6 +18,7 @@ import { HealthModule } from "./health/health.module.js";
 import { MembersModule } from "./members/members.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PayrollModule } from "./payroll/payroll.module.js";
+import { PaymentsModule } from "./payments/payments.module.js";
 import { ProgramsModule } from "./programs/programs.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
@@ -50,6 +51,7 @@ import { WalletModule } from "./wallet/wallet.module.js";
     SettingsModule,
     NotificationsModule,
     PayrollModule,
+    PaymentsModule,
     FacilityModule,
     AppContentModule,
     TrainerContentModule,
