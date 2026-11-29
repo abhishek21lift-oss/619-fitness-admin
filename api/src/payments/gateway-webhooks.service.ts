@@ -10,6 +10,7 @@ import { addDays, dateOnly, isoDate, planEndDate, todayISO } from "../common/dat
 import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { RealtimeGateway } from "../realtime/realtime.gateway.js";
 import { gatewayEventId, verifyGatewaySignature } from "./gateway-signature.js";
 import { closeStaffTasks, upsertStaffTask } from "../common/staff-tasks.js";
 
@@ -53,7 +54,8 @@ export class GatewayWebhooksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly billing: BillingService,
-    private readonly settings: BillingSettingsService
+    private readonly settings: BillingSettingsService,
+    private readonly realtime: RealtimeGateway
   ) {}
 
   private readonly logger = new Logger(GatewayWebhooksService.name);
@@ -208,6 +210,30 @@ export class GatewayWebhooksService {
     await this.prisma.webhookEvent.update({
       where: { eventId },
       data: { status: result, processedAt: new Date() }
+    });
+    await this.emitPayment(row.eventType, row.payload);
+  }
+
+  private async emitPayment(eventType: string, payload: Prisma.JsonValue) {
+    if (eventType !== "payment.captured" && eventType !== "subscription.charged") return;
+    const body =
+      isRecord(payload) && isRecord(payload.payload) ? payload.payload : {};
+    const payment = isRecord(body.payment) ? body.payment : null;
+    const entity = payment && isRecord(payment.entity) ? payment.entity : null;
+    const gatewayPaymentId = typeof entity?.id === "string" ? entity.id : null;
+    if (!gatewayPaymentId) return;
+    const row = await this.prisma.payment.findUnique({
+      where: { gatewayPaymentId },
+      select: { id: true, branchId: true }
+    });
+    if (!row) return;
+    const order = await this.prisma.paymentOrder.findFirst({
+      where: { gatewayPaymentId },
+      select: { id: true }
+    });
+    this.realtime.emitToBranch(row.branchId, "payment.received", {
+      paymentId: row.id,
+      orderId: order?.id ?? null
     });
   }
 

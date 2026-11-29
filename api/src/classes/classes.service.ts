@@ -15,6 +15,7 @@ import {
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { clientBaseInclude, serializeClient } from "../members/members.serializer.js";
+import { RealtimeGateway } from "../realtime/realtime.gateway.js";
 import {
   type BatchAttendanceQuery,
   type BatchMembersInput,
@@ -55,7 +56,8 @@ function invalid(fields: Record<string, string>): ApiError {
 export class ClassesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly attendance: AttendanceService
+    private readonly attendance: AttendanceService,
+    private readonly realtime: RealtimeGateway
   ) {}
 
   private branchId(user: SessionUser): number {
@@ -435,7 +437,7 @@ export class ClassesService {
   async book(user: SessionUser, sessionId: number, input: BookInput) {
     const branchId = this.branchId(user);
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const session = await tx.classSession.findFirst({
         where: { id: sessionId, batch: { branchId } },
         select: { id: true, capacity: true, status: true }
@@ -492,6 +494,8 @@ export class ClassesService {
 
       return { booking: serializeBooking(saved) };
     });
+    this.realtime.emitToBranch(branchId, "class.capacity", { sessionId });
+    return result;
   }
 
   async setBookingStatus(user: SessionUser, bookingId: number, input: BookingStatusInput) {
@@ -533,6 +537,9 @@ export class ClassesService {
       }
     }
 
+    this.realtime.emitToBranch(branchId, "class.capacity", {
+      sessionId: updated.sessionId
+    });
     return { booking: serializeBooking(updated) };
   }
 

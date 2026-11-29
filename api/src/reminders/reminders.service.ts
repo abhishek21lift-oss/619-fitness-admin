@@ -5,6 +5,7 @@ import { addDays, isoDate, todayISO } from "../common/dates.js";
 import { upsertStaffTask } from "../common/staff-tasks.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { RealtimeGateway } from "../realtime/realtime.gateway.js";
 import { serializeSubscription, subscriptionInclude } from "../members/members.serializer.js";
 
 const reminderInclude = {
@@ -27,7 +28,8 @@ export class RemindersService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly settings: BillingSettingsService
+    private readonly settings: BillingSettingsService,
+    private readonly realtime: RealtimeGateway
   ) {}
 
   async runForBranch(branchId: number): Promise<ReminderRunResult> {
@@ -142,6 +144,10 @@ export class RemindersService {
     this.logger.log(
       `Reminders ${branchId}: ${result.renewal} renewal, ${result.balance} balance, ${result.closed} closed`
     );
+    const created = result.renewal + result.balance;
+    if (created > 0) {
+      this.realtime.emitToBranch(branchId, "task.created", { count: created });
+    }
     return result;
   }
 }
