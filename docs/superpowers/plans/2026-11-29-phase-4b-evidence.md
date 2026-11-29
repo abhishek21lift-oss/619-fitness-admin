@@ -11,7 +11,7 @@
 | Command | Result |
 | --- | --- |
 | `cd api && npm run openapi:generate` | exit 0; updated `api/openapi.json` and `frontend/src/lib/generated/api.ts` |
-| `cd api && npm test` | 51 files, 414 tests passed; no network calls |
+| `cd api && npm test` | 51 files, 416 tests passed; no network calls |
 | `cd api && npm run build` | pass |
 | `cd api && npm run lint` | pass |
 | `cd frontend && npm run typecheck && npm run lint && npm run build` | pass |
@@ -66,6 +66,37 @@ API on `localhost:3002` with the mock provider, frontend on
 - The manual run mutated the development seed data (extra receipts,
   subscriptions, orders, tasks, mandate). Tests use `ydl_test` and are
   unaffected.
+
+## Whole-branch review
+
+The fresh-context reviewer subagent stopped on a provider usage limit, so the
+fallback self-review was done against the spec and the review focus list.
+
+Fixed:
+
+- A failed UPI Autopay charge opened a `payment_failed` task, but a later
+  successful mandate charge only closed `autopay_halted`, leaving a stale
+  dunning task. `chargeMandate` now also closes `payment_failed` by
+  `mandateId`. Test: "closes the failed-charge task when a later mandate
+  charge succeeds".
+- A delayed `payment.failed` for a payment that had already been captured
+  opened a false dunning task. `failPayment` now returns early when a payment
+  with that gateway id exists. Test: "ignores a late failure for a payment
+  that already succeeded".
+
+Recorded, not fixed:
+
+- The 10-minute order reuse key compares client, purpose, plan/subscription,
+  and amount, but not `startDate` or `trainerId`. Changing either and
+  reopening Checkout within 10 minutes reuses the earlier order snapshot.
+- A failure for an earlier attempt that arrives after a later successful
+  attempt with a different payment id can still open a `payment_failed` task;
+  no event ordering is stored.
+- The migration adds NOT NULL columns to the existing `gateway_subscriptions`
+  table. The table was unused before 4b, so it is empty in every environment;
+  a deployment with manually inserted rows would need a backfill first.
+- Mandate setup does not check `MembershipPlan.active`; the UI only offers
+  active plans.
 
 ## Not verified
 

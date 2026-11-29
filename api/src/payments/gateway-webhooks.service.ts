@@ -441,6 +441,7 @@ export class GatewayWebhooksService {
     if (typeof gatewayPaymentId !== "string") {
       throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The payment payload is incomplete.");
     }
+    if (await tx.payment.findUnique({ where: { gatewayPaymentId } })) return "processed";
     const gatewayOrderId = typeof entity?.order_id === "string" ? entity.order_id : null;
     const gatewaySubscriptionId =
       typeof entity?.subscription_id === "string" ? entity.subscription_id : null;
@@ -740,6 +741,7 @@ export class GatewayWebhooksService {
       }
     });
     await closeStaffTasks(tx, current.branchId, "autopay_halted", ["mandateId"], current.id);
+    await closeStaffTasks(tx, current.branchId, "payment_failed", ["mandateId"], current.id);
     await writeAudit(tx, {
       branchId: current.branchId,
       userId: current.createdBy,

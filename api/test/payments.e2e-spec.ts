@@ -527,6 +527,51 @@ describe("gateway payments", () => {
     expect(await ctx.prisma.payment.count()).toBe(0);
   });
 
+  it("closes the failed-charge task when a later mandate charge succeeds", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed({ event: "payment.failed", payload: { payment: { entity: {
+      id: "pay_fail_then_ok", subscription_id: subId, amount: 200000, currency: "INR",
+      status: "failed", error_description: "Insufficient funds"
+    } } } }, "evt_fail_then_ok").expect(200);
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "payment_failed", status: "open" } })).toBe(1);
+
+    await signed({
+      event: "subscription.charged",
+      payload: {
+        subscription: { entity: { id: subId, status: "active", current_start: 1796085000,
+          current_end: 1798677000, paid_count: 1, total_count: 121 } },
+        payment: { entity: { id: "pay_ok_after_fail", subscription_id: subId, amount: 200000,
+          currency: "INR", fee: 236, tax: 36, status: "captured" } }
+      }
+    }, "evt_charge_after_fail").expect(200);
+
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "payment_failed", status: "open" } })).toBe(0);
+  });
+
+  it("ignores a late failure for a payment that already succeeded", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed({
+      event: "subscription.charged",
+      payload: {
+        subscription: { entity: { id: subId, status: "active", current_start: 1796085000,
+          current_end: 1798677000, paid_count: 1, total_count: 121 } },
+        payment: { entity: { id: "pay_late_fail", subscription_id: subId, amount: 200000,
+          currency: "INR", fee: 236, tax: 36, status: "captured" } }
+      }
+    }, "evt_charge_late_fail").expect(200);
+
+    await signed({ event: "payment.failed", payload: { payment: { entity: {
+      id: "pay_late_fail", subscription_id: subId, amount: 200000, currency: "INR",
+      status: "failed", error_description: "Insufficient funds"
+    } } } }, "evt_late_fail").expect(200);
+
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "payment_failed" } })).toBe(0);
+  });
+
   it("stores a refund and opens one review task without touching the ledger", async () => {
     const sale = await sell({ receivedAmountPaise: 200000 }).expect(201);
     const payment = await ctx.prisma.payment.findFirstOrThrow({ where: { subscriptionId: sale.body.subscription.id } });
