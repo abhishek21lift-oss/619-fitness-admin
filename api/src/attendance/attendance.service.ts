@@ -14,6 +14,7 @@ import {
 } from "../common/dates.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { RealtimeGateway } from "../realtime/realtime.gateway.js";
 import {
   attendanceInclude,
   serializeAttendance,
@@ -30,14 +31,17 @@ import type {
 
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeGateway
+  ) {}
 
   async checkIn(user: SessionUser, input: CheckInInput) {
     const branchId = resolveBranchId(user);
     const source = input.source ?? "manual";
     const today = todayISO();
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const client = await tx.client.findFirst({
         where: { id: input.clientId, branchId, status: { not: "deleted" } },
         select: { id: true }
@@ -111,11 +115,16 @@ export class AttendanceService {
       });
       return { attendance: serializeAttendance(row) };
     });
+    this.realtime.emitToBranch(branchId, "attendance.checkin", {
+      attendanceId: result.attendance.id,
+      clientId: result.attendance.client_id
+    });
+    return result;
   }
 
   async checkOut(user: SessionUser, attendanceId: number) {
     const branchId = resolveBranchId(user);
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.attendance.findFirst({
         where: { id: attendanceId, branchId }
       });
@@ -140,6 +149,11 @@ export class AttendanceService {
       });
       return { attendance: serializeAttendance(row) };
     });
+    this.realtime.emitToBranch(branchId, "attendance.checkout", {
+      attendanceId: result.attendance.id,
+      clientId: result.attendance.client_id
+    });
+    return result;
   }
 
   async traffic(user: SessionUser, query: TrafficQuery) {
