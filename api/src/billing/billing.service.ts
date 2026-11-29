@@ -33,13 +33,35 @@ import type {
 import { CatalogService } from "./catalog.service.js";
 import { NumberingService } from "./numbering.service.js";
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
+export type LedgerContext = {
+  branchId: number;
+  actorUserId: number | null;
+  canDiscount: boolean;
+};
+export type GatewayPaymentMeta = {
+  gatewayPaymentId: string;
+  gatewayOrderId?: string | null;
+  gatewaySubscriptionId?: string | null;
+  gatewayStatus: string;
+  gatewayFeePaise?: number | null;
+};
 type SubscriptionRow = Prisma.SubscriptionGetPayload<{ include: typeof subscriptionInclude }>;
 
 function text(value: string | null | undefined): string | null {
   if (value == null) return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
+}
+
+function gatewayPaymentData(gateway: GatewayPaymentMeta) {
+  return {
+    gatewayPaymentId: gateway.gatewayPaymentId,
+    gatewayOrderId: gateway.gatewayOrderId ?? null,
+    gatewaySubscriptionId: gateway.gatewaySubscriptionId ?? null,
+    gatewayStatus: gateway.gatewayStatus,
+    gatewayFeePaise: gateway.gatewayFeePaise ?? null
+  };
 }
 
 @Injectable()
@@ -52,69 +74,92 @@ export class BillingService {
 
   async sell(user: SessionUser, input: SaleInput) {
     const branchId = resolveBranchId(user);
-    return this.prisma.$transaction((tx) => this.createSale(tx, user, branchId, input));
+    return this.prisma.$transaction((tx) =>
+      this.createSaleInTx(
+        tx,
+        { branchId, actorUserId: user.id, canDiscount: can(user, "payments:discount") },
+        input
+      )
+    );
   }
 
   async addPayment(user: SessionUser, subscriptionId: number, input: PaymentInput) {
     const branchId = resolveBranchId(user);
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: number }>>`
-        SELECT id FROM subscriptions WHERE id = ${subscriptionId} AND branch_id = ${branchId} FOR UPDATE
-      `;
-      if (!locked.length) throw new ApiError(404, "NOT_FOUND", "Subscription not found.");
+    return this.prisma.$transaction((tx) =>
+      this.addPaymentInTx(
+        tx,
+        { branchId, actorUserId: user.id, canDiscount: false },
+        subscriptionId,
+        input
+      )
+    );
+  }
 
-      const subscription = await tx.subscription.findUniqueOrThrow({
-        where: { id: subscriptionId }
-      });
-      const amount = input.amountPaise;
-      if (!Number.isInteger(amount) || amount <= 0) {
-        throw new ApiError(400, "PAYMENT_INVALID", "Payment amount must be greater than zero.");
-      }
-      const balance = await this.balance(tx, subscription.id, subscription.totalAmountPaise);
-      if (amount > balance) {
-        throw new ApiError(
-          400,
-          "PAYMENT_EXCEEDS_BALANCE",
-          "Payment cannot exceed the outstanding balance."
-        );
-      }
+  async addPaymentInTx(
+    tx: Tx,
+    ctx: LedgerContext,
+    subscriptionId: number,
+    input: PaymentInput,
+    gateway?: GatewayPaymentMeta
+  ) {
+    const { branchId } = ctx;
+    const locked = await tx.$queryRaw<Array<{ id: number }>>`
+      SELECT id FROM subscriptions WHERE id = ${subscriptionId} AND branch_id = ${branchId} FOR UPDATE
+    `;
+    if (!locked.length) throw new ApiError(404, "NOT_FOUND", "Subscription not found.");
 
-      const payment = await tx.payment.create({
-        data: {
-          branchId,
-          receiptNo: await this.numbering.nextReceiptNo(tx, branchId),
-          invoiceNo: await this.numbering.nextInvoiceNo(tx, branchId),
-          clientId: subscription.clientId,
-          subscriptionId: subscription.id,
-          amountPaise: amount,
-          totalPaise: subscription.totalAmountPaise,
-          discountPaise: subscription.discountPaise,
-          cgstPaise: subscription.cgstPaise,
-          sgstPaise: subscription.sgstPaise,
-          mode: input.mode || "Cash",
-          status: "paid",
-          paidAt: dateOnly(input.paidAt || todayISO()),
-          nextDueDate: input.nextDueDate ? dateOnly(input.nextDueDate) : null,
-          notes: text(input.notes),
-          createdBy: user.id
-        }
-      });
-
-      await tx.subscription.update({
-        where: { id: subscription.id },
-        data: { paymentStatus: balance - amount <= 0 ? "paid" : "partial" }
-      });
-      await this.recalculateClientStatus(tx, subscription.clientId);
-      await writeAudit(tx, {
-        branchId,
-        userId: user.id,
-        action: "payment.create",
-        entity: "payment",
-        entityId: payment.id,
-        details: { subscriptionId: subscription.id, amount, balance: balance - amount }
-      });
-      return serializePayment(payment);
+    const subscription = await tx.subscription.findUniqueOrThrow({
+      where: { id: subscriptionId }
     });
+    const amount = input.amountPaise;
+    if (!Number.isInteger(amount) || amount <= 0) {
+      throw new ApiError(400, "PAYMENT_INVALID", "Payment amount must be greater than zero.");
+    }
+    const balance = await this.balanceInTx(tx, subscription.id, subscription.totalAmountPaise);
+    if (amount > balance) {
+      throw new ApiError(
+        400,
+        "PAYMENT_EXCEEDS_BALANCE",
+        "Payment cannot exceed the outstanding balance."
+      );
+    }
+
+    const payment = await tx.payment.create({
+      data: {
+        branchId,
+        receiptNo: await this.numbering.nextReceiptNo(tx, branchId),
+        invoiceNo: await this.numbering.nextInvoiceNo(tx, branchId),
+        clientId: subscription.clientId,
+        subscriptionId: subscription.id,
+        amountPaise: amount,
+        totalPaise: subscription.totalAmountPaise,
+        discountPaise: subscription.discountPaise,
+        cgstPaise: subscription.cgstPaise,
+        sgstPaise: subscription.sgstPaise,
+        mode: input.mode || "Cash",
+        status: "paid",
+        paidAt: dateOnly(input.paidAt || todayISO()),
+        nextDueDate: input.nextDueDate ? dateOnly(input.nextDueDate) : null,
+        notes: text(input.notes),
+        createdBy: ctx.actorUserId,
+        ...(gateway ? gatewayPaymentData(gateway) : {})
+      }
+    });
+
+    await tx.subscription.update({
+      where: { id: subscription.id },
+      data: { paymentStatus: balance - amount <= 0 ? "paid" : "partial" }
+    });
+    await this.recalculateClientStatus(tx, subscription.clientId);
+    await writeAudit(tx, {
+      branchId,
+      userId: ctx.actorUserId,
+      action: "payment.create",
+      entity: "payment",
+      entityId: payment.id,
+      details: { subscriptionId: subscription.id, amount, balance: balance - amount }
+    });
+    return serializePayment(payment);
   }
 
   async renew(user: SessionUser, subscriptionId: number, input: RenewInput) {
@@ -125,14 +170,18 @@ export class BillingService {
       });
       if (!previous) throw new ApiError(404, "NOT_FOUND", "Subscription not found.");
 
-      const sale = await this.createSale(tx, user, branchId, {
-        ...input,
-        clientId: previous.clientId,
-        planId: input.planId ?? previous.planId,
-        trainerId: input.trainerId ?? previous.trainerId,
-        startDate: input.startDate || addDays(isoDate(previous.endDate), 1),
-        previousSubscriptionId: previous.id
-      });
+      const sale = await this.createSaleInTx(
+        tx,
+        { branchId, actorUserId: user.id, canDiscount: can(user, "payments:discount") },
+        {
+          ...input,
+          clientId: previous.clientId,
+          planId: input.planId ?? previous.planId,
+          trainerId: input.trainerId ?? previous.trainerId,
+          startDate: input.startDate || addDays(isoDate(previous.endDate), 1),
+          previousSubscriptionId: previous.id
+        }
+      );
       await writeAudit(tx, {
         branchId,
         userId: user.id,
@@ -708,12 +757,13 @@ export class BillingService {
     });
   }
 
-  private async createSale(
+  async createSaleInTx(
     tx: Tx,
-    user: SessionUser,
-    branchId: number,
-    input: SaleInput
+    ctx: LedgerContext,
+    input: SaleInput,
+    gateway?: GatewayPaymentMeta
   ) {
+    const { branchId } = ctx;
     const today = todayISO();
     const client = await tx.client.findFirst({ where: { id: input.clientId, branchId } });
     if (!client) throw new ApiError(404, "NOT_FOUND", "Member not found.");
@@ -752,7 +802,7 @@ export class BillingService {
         )
       : { coupon: null, discountPaise: 0 };
 
-    if ((discount > 0 || coupon.discountPaise > 0) && !can(user, "payments:discount")) {
+    if ((discount > 0 || coupon.discountPaise > 0) && !ctx.canDiscount) {
       throw new ApiError(403, "PERMISSION_DENIED", "You do not have permission to do that.");
     }
 
@@ -788,7 +838,7 @@ export class BillingService {
         couponDiscountPaise: coupon.discountPaise,
         previousSubscriptionId: input.previousSubscriptionId ?? null,
         notes: text(input.notes),
-        createdBy: user.id
+        createdBy: ctx.actorUserId
       }
     });
     const code = `SUB-${100000000 + created.id}`;
@@ -808,7 +858,7 @@ export class BillingService {
       });
       await writeAudit(tx, {
         branchId,
-        userId: user.id,
+        userId: ctx.actorUserId,
         action: "enquiry.convert",
         entity: "enquiry",
         entityId: enquiry.id,
@@ -855,14 +905,15 @@ export class BillingService {
             ? dateOnly(addDays(startDate, 7))
             : null,
         notes: text(input.notes),
-        createdBy: user.id
+        createdBy: ctx.actorUserId,
+        ...(gateway ? gatewayPaymentData(gateway) : {})
       }
     });
 
     await this.recalculateClientStatus(tx, client.id);
     await writeAudit(tx, {
       branchId,
-      userId: user.id,
+      userId: ctx.actorUserId,
       action: "subscription.create",
       entity: "subscription",
       entityId: created.id,
@@ -903,7 +954,7 @@ export class BillingService {
     return subscription;
   }
 
-  private async balance(tx: Tx, subscriptionId: number, total: number) {
+  async balanceInTx(tx: Tx, subscriptionId: number, total: number) {
     const paid = await tx.payment.aggregate({
       where: { subscriptionId, status: { not: "cancelled" } },
       _sum: { amountPaise: true }
