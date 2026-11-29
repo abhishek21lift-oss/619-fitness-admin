@@ -1,4 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
+import { createHmac, randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addDays, planEndDate, todayISO } from "../src/common/dates.js";
@@ -7,6 +8,8 @@ import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
 
 type Agent = ReturnType<typeof request.agent>;
+
+const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? "mock_webhook_secret";
 
 describe("gateway payments", () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -155,5 +158,137 @@ describe("gateway payments", () => {
       .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
       .expect(201);
     await otherDesk.get(`/api/v1/payments/orders/${created.body.order.id}`).expect(404);
+  });
+
+  function capturedEvent(orderId: string, paymentId: string, amount: number) {
+    return { event: "payment.captured", payload: { payment: { entity: {
+      id: paymentId, order_id: orderId, amount, currency: "INR", fee: 100, tax: 18, status: "captured"
+    } } } };
+  }
+
+  function signed(event: unknown, eventId: string | null = randomUUID(), secret = webhookSecret) {
+    const body = JSON.stringify(event);
+    const signature = createHmac("sha256", secret).update(body).digest("hex");
+    const req = request(app.getHttpServer()).post("/api/v1/webhooks/razorpay")
+      .set("content-type", "application/json").set("x-razorpay-signature", signature);
+    if (eventId) req.set("x-razorpay-event-id", eventId);
+    return req.send(body);
+  }
+
+  it("captures a dues order exactly once through the ledger", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    await desk.post(`/api/v1/payments/orders/${created.body.order.id}/mock-pay`)
+      .set("x-csrf-token", deskCsrf).send({ outcome: "captured" }).expect(201);
+
+    const status = await desk.get(`/api/v1/payments/orders/${created.body.order.id}`).expect(200);
+    expect(status.body.order.status).toBe("paid");
+    expect(status.body.receipt_no).toMatch(/^RCPT-\d{6}$/);
+    const payment = await ctx.prisma.payment.findUniqueOrThrow({ where: { id: status.body.payment_id } });
+    expect(payment).toMatchObject({ amountPaise: 100000, mode: "Razorpay", gatewayStatus: "captured" });
+    expect(payment.invoiceNo).toMatch(/^INV-\d{6}$/);
+    expect(payment.gatewayFeePaise).toBe(118);
+    const sub = await ctx.prisma.subscription.findUniqueOrThrow({ where: { id: sale.body.subscription.id } });
+    expect(sub.paymentStatus).toBe("paid");
+    expect(await ctx.prisma.auditLog.count({ where: { action: "payment.gateway.capture" } })).toBe(1);
+  });
+
+  it("ignores the same event id and a second event with the same payment id", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    await desk.post(`/api/v1/payments/orders/${created.body.order.id}/mock-pay`)
+      .set("x-csrf-token", deskCsrf).send({ outcome: "captured" }).expect(201);
+    const order = await ctx.prisma.paymentOrder.findUniqueOrThrow({ where: { id: created.body.order.id } });
+    const payment = await ctx.prisma.payment.findUniqueOrThrow({
+      where: { gatewayPaymentId: order.gatewayPaymentId! }
+    });
+    const event = capturedEvent(order.gatewayOrderId!, payment.gatewayPaymentId!, 100000);
+    await signed(event, "evt_same").expect(200);
+    await signed(event, "evt_same").expect(200);
+    await signed(event, "evt_other").expect(200);
+    expect(await ctx.prisma.payment.count({ where: { clientId: defaultClient.id } })).toBe(2);
+  });
+
+  it("returns 400 and stores nothing for a bad or tampered signature", async () => {
+    const body = JSON.stringify(capturedEvent("order_x", "pay_x", 100));
+    const signature = createHmac("sha256", webhookSecret).update(body).digest("hex");
+    await request(app.getHttpServer()).post("/api/v1/webhooks/razorpay")
+      .set("content-type", "application/json").set("x-razorpay-signature", "0".repeat(64))
+      .send(body).expect(400);
+    await request(app.getHttpServer()).post("/api/v1/webhooks/razorpay")
+      .set("content-type", "application/json").send(body).expect(400);
+    await request(app.getHttpServer()).post("/api/v1/webhooks/razorpay")
+      .set("content-type", "application/json").set("x-razorpay-signature", signature)
+      .send(JSON.stringify(capturedEvent("order_x", "pay_x", 200))).expect(400);
+    expect(await ctx.prisma.webhookEvent.count()).toBe(0);
+  });
+
+  it("dedupes concurrent deliveries of the same payment", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    const order = await ctx.prisma.paymentOrder.findUniqueOrThrow({ where: { id: created.body.order.id } });
+    const event = capturedEvent(order.gatewayOrderId!, "pay_concurrent", order.amountPaise);
+    const [a, b] = await Promise.all([signed(event, "evt_a"), signed(event, "evt_b")]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_concurrent" } })).toBe(1);
+  });
+
+  it("moves an over-balance capture to review after a manual payment", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const order = await ctx.prisma.paymentOrder.create({
+      data: {
+        branchId, clientId: defaultClient.id, purpose: "dues",
+        subscriptionId: sale.body.subscription.id, receipt: "PO-late",
+        amountPaise: 100000, status: "created", gatewayOrderId: "order_late"
+      }
+    });
+    await desk.post(`/api/v1/subscriptions/${sale.body.subscription.id}/payments`)
+      .set("x-csrf-token", deskCsrf)
+      .send({ amountPaise: 100000, mode: "Cash", paidAt: todayISO() }).expect(201);
+    const res = await signed(capturedEvent(order.gatewayOrderId!, "pay_late", 100000), "evt_late");
+    expect(res.status).toBe(200);
+    expect((await ctx.prisma.webhookEvent.findUniqueOrThrow({ where: { eventId: "evt_late" } })).status)
+      .toBe("needs_review");
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "gateway_review" } })).toBe(1);
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_late" } })).toBe(0);
+  });
+
+  it("falls back to the body hash when the event id header is missing", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    const order = await ctx.prisma.paymentOrder.findUniqueOrThrow({ where: { id: created.body.order.id } });
+    const event = capturedEvent(order.gatewayOrderId!, "pay_bodyhash", order.amountPaise);
+    await signed(event, null).expect(200);
+    await signed(event, null).expect(200);
+    expect(await ctx.prisma.webhookEvent.count({ where: { eventId: { startsWith: "body_" } } })).toBe(1);
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_bodyhash" } })).toBe(1);
+  });
+
+  it("does not double-credit when a different body carries the same payment id", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    const order = await ctx.prisma.paymentOrder.findUniqueOrThrow({ where: { id: created.body.order.id } });
+    await signed(capturedEvent(order.gatewayOrderId!, "pay_same", order.amountPaise), "evt_one").expect(200);
+    await signed(capturedEvent(order.gatewayOrderId!, "pay_same", order.amountPaise - 1), "evt_two").expect(200);
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_same" } })).toBe(1);
+  });
+
+  it("rejects a non-JSON webhook body", async () => {
+    const body = "not json";
+    const signature = createHmac("sha256", webhookSecret).update(body).digest("hex");
+    await request(app.getHttpServer()).post("/api/v1/webhooks/razorpay")
+      .set("content-type", "application/json").set("x-razorpay-signature", signature)
+      .send(body).expect(400);
+    expect(await ctx.prisma.webhookEvent.count()).toBe(0);
   });
 });

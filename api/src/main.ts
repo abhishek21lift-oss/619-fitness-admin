@@ -8,7 +8,7 @@ import { buildOpenApiDocument } from "./openapi.js";
 
 async function bootstrap() {
   const env = loadEnv();
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
   if (env.OPENAPI_ENABLED) {
     SwaggerModule.setup("api/docs", app, buildOpenApiDocument(app));

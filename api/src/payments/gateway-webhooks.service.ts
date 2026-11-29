@@ -1,0 +1,439 @@
+import { randomUUID } from "node:crypto";
+import { Injectable } from "@nestjs/common";
+import type { SessionUser } from "../auth/auth.types.js";
+import { resolveBranchId } from "../auth/branch-scope.js";
+import { BillingService, type GatewayPaymentMeta, type Tx } from "../billing/billing.service.js";
+import { ApiError } from "../common/api-error.js";
+import { writeAudit } from "../common/audit.js";
+import { isoDate, todayISO } from "../common/dates.js";
+import { loadEnv } from "../config/env.js";
+import { PrismaService } from "../db/prisma.service.js";
+import type { Prisma } from "../generated/prisma/client.js";
+import { gatewayEventId, verifyGatewaySignature } from "./gateway-signature.js";
+import { closeStaffTasks, upsertStaffTask } from "./staff-tasks.js";
+
+type DispatchResult = "processed" | "ignored" | "needs_review";
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function prismaErrorCode(error: unknown): string | null {
+  return isRecord(error) && typeof error.code === "string" ? error.code : null;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return prismaErrorCode(error) === "P2002";
+}
+
+function isDuplicatePayment(error: unknown): boolean {
+  if (!isUniqueViolation(error) || !isRecord(error)) return false;
+  const meta = isRecord(error.meta) ? error.meta : {};
+  const target = meta.target;
+  if (typeof target === "string") return target.includes("gateway_payment_id");
+  if (Array.isArray(target)) {
+    return target.some((item) => typeof item === "string" && item.includes("gateway_payment_id"));
+  }
+  return false;
+}
+
+function optionalInt(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) ? value : null;
+}
+
+@Injectable()
+export class GatewayWebhooksService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly billing: BillingService
+  ) {}
+
+  async receive(input: { rawBody?: Buffer; signature?: string; eventId?: string }) {
+    if (!input.rawBody) {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The webhook body is missing.");
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(input.rawBody.toString("utf8"));
+    } catch {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The webhook body is not valid JSON.");
+    }
+    if (!isRecord(parsed) || typeof parsed.event !== "string" || !isRecord(parsed.payload)) {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The webhook body is not a gateway event.");
+    }
+    const secret = loadEnv().RAZORPAY_WEBHOOK_SECRET ?? "mock_webhook_secret";
+    if (!verifyGatewaySignature(input.rawBody, input.signature, secret)) {
+      throw new ApiError(400, "INVALID_SIGNATURE", "The webhook signature is invalid.");
+    }
+
+    const eventId = gatewayEventId(input.rawBody, input.eventId);
+    try {
+      await this.prisma.webhookEvent.create({
+        data: {
+          gateway: "razorpay",
+          eventId,
+          eventType: parsed.event,
+          payload: parsed as Prisma.InputJsonValue
+        }
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
+
+    const claimed = await this.prisma.webhookEvent.updateMany({
+      where: {
+        eventId,
+        OR: [
+          { status: { in: ["received", "failed"] } },
+          { status: "processing", createdAt: { lt: new Date(Date.now() - 60_000) } }
+        ]
+      },
+      data: { status: "processing" }
+    });
+    if (!claimed.count) return { ok: true };
+    await this.dispatchAndFinish(eventId);
+    return { ok: true };
+  }
+
+  async processMock(user: SessionUser, orderId: number, outcome: "captured" | "failed") {
+    if (loadEnv().RAZORPAY_PROVIDER !== "mock") {
+      throw new ApiError(403, "MOCK_ONLY", "Mock payments are available only in mock mode.");
+    }
+    const branchId = resolveBranchId(user);
+    const order = await this.prisma.paymentOrder.findFirst({
+      where: { id: orderId, branchId }
+    });
+    if (!order) throw new ApiError(404, "ORDER_NOT_FOUND", "Payment order not found.");
+    if (order.status === "paid" || !order.gatewayOrderId) {
+      throw new ApiError(400, "ORDER_NOT_PAYABLE", "This order can no longer be paid.");
+    }
+
+    const eventType = outcome === "captured" ? "payment.captured" : "payment.failed";
+    const payload = {
+      event: eventType,
+      payload: {
+        payment: {
+          entity: {
+            id: `pay_mock_${randomUUID()}`,
+            order_id: order.gatewayOrderId,
+            amount: order.amountPaise,
+            currency: "INR",
+            fee: 100,
+            tax: 18,
+            status: outcome,
+            notes: { branch_id: String(branchId) }
+          }
+        }
+      }
+    };
+    const eventId = `mock_${randomUUID()}`;
+    await this.prisma.webhookEvent.create({
+      data: {
+        gateway: "mock",
+        eventId,
+        eventType,
+        payload: payload as Prisma.InputJsonValue,
+        status: "processing"
+      }
+    });
+    await this.dispatchAndFinish(eventId);
+    return { ok: true };
+  }
+
+  private async dispatchAndFinish(eventId: string) {
+    const row = await this.prisma.webhookEvent.findUniqueOrThrow({ where: { eventId } });
+    let result: DispatchResult;
+    try {
+      result = await this.prisma.$transaction((tx) =>
+        this.dispatch(tx, row.eventType, row.payload)
+      );
+    } catch (error) {
+      if (isDuplicatePayment(error)) {
+        await this.prisma.webhookEvent.update({
+          where: { eventId },
+          data: { status: "processed", processedAt: new Date() }
+        });
+        return;
+      }
+      await this.prisma.webhookEvent.update({
+        where: { eventId },
+        data: { status: "failed" }
+      });
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(500, "WEBHOOK_FAILED", "The webhook could not be processed.");
+    }
+    await this.prisma.webhookEvent.update({
+      where: { eventId },
+      data: { status: result, processedAt: new Date() }
+    });
+  }
+
+  private dispatch(
+    tx: Tx,
+    eventType: string,
+    payload: Prisma.JsonValue
+  ): Promise<DispatchResult> {
+    const body =
+      isRecord(payload) && isRecord(payload.payload) ? payload.payload : isRecord(payload) ? payload : {};
+    switch (eventType) {
+      case "payment.captured":
+        return this.capturePayment(tx, body);
+      default:
+        return Promise.resolve("ignored");
+    }
+  }
+
+  private async capturePayment(tx: Tx, payload: JsonRecord): Promise<DispatchResult> {
+    const payment = isRecord(payload.payment) ? payload.payment : null;
+    const entity = payment && isRecord(payment.entity) ? payment.entity : null;
+    const gatewayPaymentId = entity?.id;
+    const gatewayOrderId = entity?.order_id;
+    const amount = optionalInt(entity?.amount);
+    if (
+      typeof gatewayPaymentId !== "string" ||
+      typeof gatewayOrderId !== "string" ||
+      amount == null ||
+      typeof entity?.currency !== "string"
+    ) {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The payment payload is incomplete.");
+    }
+
+    const order = await tx.paymentOrder.findFirst({ where: { gatewayOrderId } });
+    if (!order) {
+      if (typeof entity?.subscription_id === "string" && entity.subscription_id) {
+        return "ignored";
+      }
+      const notes = isRecord(entity?.notes) ? entity.notes : {};
+      const branchId = Number(notes.branch_id);
+      if (!Number.isInteger(branchId) || branchId <= 0) return "needs_review";
+      return this.review(tx, {
+        branchId,
+        clientId: null,
+        orderId: null,
+        gatewayOrderId,
+        gatewayPaymentId,
+        amountPaise: amount,
+        reason: "The payment does not match any order.",
+        actorUserId: null
+      });
+    }
+
+    if (order.status === "paid") return "processed";
+    if (await tx.payment.findUnique({ where: { gatewayPaymentId } })) return "processed";
+    if (entity?.currency !== "INR" || amount > order.amountPaise) {
+      return this.review(tx, {
+        branchId: order.branchId,
+        clientId: order.clientId,
+        orderId: order.id,
+        gatewayOrderId,
+        gatewayPaymentId,
+        amountPaise: amount,
+        reason:
+          entity?.currency !== "INR"
+            ? "The captured currency is not INR."
+            : "The captured amount is more than the order amount.",
+        actorUserId: order.createdBy
+      });
+    }
+
+    const locked = await tx.$queryRaw<Array<{ id: number }>>`
+      SELECT id FROM payment_orders WHERE id = ${order.id} FOR UPDATE
+    `;
+    if (!locked.length) throw new ApiError(404, "ORDER_NOT_FOUND", "Payment order not found.");
+    const current = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+    if (current.status === "paid") return "processed";
+    if (await tx.payment.findUnique({ where: { gatewayPaymentId } })) return "processed";
+
+    const ctx = {
+      branchId: current.branchId,
+      actorUserId: current.createdBy,
+      canDiscount: false
+    };
+    const gateway: GatewayPaymentMeta = {
+      gatewayPaymentId,
+      gatewayOrderId: current.gatewayOrderId,
+      gatewaySubscriptionId:
+        typeof entity?.subscription_id === "string" ? entity.subscription_id : null,
+      gatewayStatus: typeof entity?.status === "string" ? entity.status : "captured",
+      gatewayFeePaise:
+        (optionalInt(entity?.fee) ?? 0) + (optionalInt(entity?.tax) ?? 0)
+    };
+
+    if (current.purpose === "dues") {
+      const subscription = current.subscriptionId
+        ? await tx.subscription.findFirst({
+            where: { id: current.subscriptionId, branchId: current.branchId }
+          })
+        : null;
+      if (!subscription) {
+        return this.review(tx, {
+          branchId: current.branchId,
+          clientId: current.clientId,
+          orderId: current.id,
+          gatewayOrderId,
+          gatewayPaymentId,
+          amountPaise: amount,
+          reason: "The order subscription no longer exists.",
+          actorUserId: current.createdBy
+        });
+      }
+      const balance = await this.billing.balanceInTx(
+        tx,
+        subscription.id,
+        subscription.totalAmountPaise
+      );
+      if (amount > balance) {
+        return this.review(tx, {
+          branchId: current.branchId,
+          clientId: current.clientId,
+          orderId: current.id,
+          gatewayOrderId,
+          gatewayPaymentId,
+          amountPaise: amount,
+          reason: "The captured amount is more than the outstanding balance.",
+          actorUserId: current.createdBy
+        });
+      }
+      try {
+        await this.billing.addPaymentInTx(
+          tx,
+          ctx,
+          subscription.id,
+          { amountPaise: amount, mode: "Razorpay", paidAt: todayISO() },
+          gateway
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "PAYMENT_EXCEEDS_BALANCE") {
+          return this.review(tx, {
+            branchId: current.branchId,
+            clientId: current.clientId,
+            orderId: current.id,
+            gatewayOrderId,
+            gatewayPaymentId,
+            amountPaise: amount,
+            reason: "The captured amount is more than the outstanding balance.",
+            actorUserId: current.createdBy
+          });
+        }
+        throw error;
+      }
+    } else if (current.purpose === "renewal") {
+      if (!current.planId) {
+        return this.review(tx, {
+          branchId: current.branchId,
+          clientId: current.clientId,
+          orderId: current.id,
+          gatewayOrderId,
+          gatewayPaymentId,
+          amountPaise: amount,
+          reason: "The renewal order is missing its plan.",
+          actorUserId: current.createdBy
+        });
+      }
+      const previous = await tx.subscription.findFirst({
+        where: {
+          clientId: current.clientId,
+          branchId: current.branchId,
+          status: { not: "cancelled" }
+        },
+        orderBy: { endDate: "desc" }
+      });
+      await this.billing.createSaleInTx(
+        tx,
+        ctx,
+        {
+          clientId: current.clientId,
+          planId: current.planId,
+          trainerId: current.trainerId ?? previous?.trainerId ?? null,
+          startDate: current.startDate ? isoDate(current.startDate) : todayISO(),
+          endDate: current.endDate ? isoDate(current.endDate) : undefined,
+          sellingPricePaise: current.sellingPricePaise,
+          discountPaise: current.discountPaise,
+          cgstPaise: current.cgstPaise,
+          sgstPaise: current.sgstPaise,
+          receivedAmountPaise: amount,
+          paymentMode: "Razorpay",
+          invoiceDate: todayISO(),
+          previousSubscriptionId: previous?.id ?? null
+        },
+        gateway
+      );
+    } else {
+      return this.review(tx, {
+        branchId: current.branchId,
+        clientId: current.clientId,
+        orderId: current.id,
+        gatewayOrderId,
+        gatewayPaymentId,
+        amountPaise: amount,
+        reason: "The order purpose is not supported.",
+        actorUserId: current.createdBy
+      });
+    }
+
+    await tx.paymentOrder.update({
+      where: { id: current.id },
+      data: { status: "paid", gatewayPaymentId }
+    });
+    await closeStaffTasks(tx, current.branchId, "payment_failed", ["orderId"], current.id);
+    await closeStaffTasks(tx, current.branchId, "partial_payment", ["orderId"], current.id);
+    await writeAudit(tx, {
+      branchId: current.branchId,
+      userId: current.createdBy,
+      action: "payment.gateway.capture",
+      entity: "payment_order",
+      entityId: current.id,
+      details: { gatewayPaymentId, amountPaise: amount, purpose: current.purpose }
+    });
+    return "processed";
+  }
+
+  private async review(
+    tx: Tx,
+    input: {
+      branchId: number;
+      clientId: number | null;
+      orderId: number | null;
+      gatewayOrderId: string;
+      gatewayPaymentId: string;
+      amountPaise: number;
+      reason: string;
+      actorUserId: number | null;
+    }
+  ): Promise<DispatchResult> {
+    const dedupePath = input.orderId ? ["orderId"] : ["gatewayPaymentId"];
+    const dedupeValue = input.orderId ?? input.gatewayPaymentId;
+    await upsertStaffTask(tx, {
+      branchId: input.branchId,
+      clientId: input.clientId,
+      kind: "gateway_review",
+      title: "Online payment needs review",
+      body: input.reason,
+      dueDate: todayISO(),
+      metadata: {
+        orderId: input.orderId,
+        gatewayOrderId: input.gatewayOrderId,
+        gatewayPaymentId: input.gatewayPaymentId,
+        amountPaise: input.amountPaise,
+        reason: input.reason
+      },
+      dedupePath,
+      dedupeValue
+    });
+    await writeAudit(tx, {
+      branchId: input.branchId,
+      userId: input.actorUserId,
+      action: "payment.gateway.review",
+      entity: "payment_order",
+      entityId: input.orderId ?? undefined,
+      details: {
+        gatewayOrderId: input.gatewayOrderId,
+        gatewayPaymentId: input.gatewayPaymentId,
+        amountPaise: input.amountPaise,
+        reason: input.reason
+      }
+    });
+    return "needs_review";
+  }
+}

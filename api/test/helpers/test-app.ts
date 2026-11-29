@@ -7,7 +7,7 @@ import { RedisService } from "../../src/db/redis.service.js";
 
 export async function createTestApp() {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication({ rawBody: true });
   configureApp(app);
   await app.init();
   const prisma = app.get(PrismaService);
