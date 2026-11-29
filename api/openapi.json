@@ -70,6 +70,3354 @@
           "Auth"
         ]
       }
+    },
+    "/api/v1/branches": {
+      "get": {
+        "operationId": "BranchesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Branches"
+        ]
+      },
+      "post": {
+        "operationId": "BranchesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Branches"
+        ]
+      }
+    },
+    "/api/v1/branches/{id}": {
+      "patch": {
+        "operationId": "BranchesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Branches"
+        ]
+      }
+    },
+    "/api/v1/lookups": {
+      "get": {
+        "operationId": "MembersController_lookups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members": {
+      "get": {
+        "operationId": "MembersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      },
+      "post": {
+        "operationId": "MembersController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/birthdays": {
+      "get": {
+        "operationId": "MembersController_birthdays",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/referrals": {
+      "get": {
+        "operationId": "MembersController_referrals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/medical": {
+      "get": {
+        "operationId": "MembersController_medical",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      },
+      "put": {
+        "operationId": "MembersController_saveMedical",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/documents": {
+      "get": {
+        "operationId": "MembersController_documents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      },
+      "post": {
+        "operationId": "MembersController_addDocument",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/documents/{documentId}/download": {
+      "get": {
+        "operationId": "MembersController_downloadDocument",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/documents/{documentId}": {
+      "delete": {
+        "operationId": "MembersController_deleteDocument",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/members/{id}": {
+      "get": {
+        "operationId": "MembersController_detail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      },
+      "patch": {
+        "operationId": "MembersController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Members"
+        ]
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "operationId": "CatalogController_listPlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createPlan",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/plans/{id}": {
+      "patch": {
+        "operationId": "CatalogController_updatePlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/plans/{id}/toggle": {
+      "post": {
+        "operationId": "CatalogController_togglePlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "operationId": "CatalogController_listServices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createService",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/services/{id}": {
+      "patch": {
+        "operationId": "CatalogController_updateService",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/services/{id}/toggle": {
+      "post": {
+        "operationId": "CatalogController_toggleService",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/coupons": {
+      "get": {
+        "operationId": "CatalogController_listCoupons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createCoupon",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/coupons/preview": {
+      "post": {
+        "operationId": "CatalogController_previewCoupon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/coupons/{id}": {
+      "patch": {
+        "operationId": "CatalogController_updateCoupon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/coupons/{id}/toggle": {
+      "post": {
+        "operationId": "CatalogController_toggleCoupon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/combos": {
+      "get": {
+        "operationId": "CatalogController_listCombos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogController_createCombo",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
+    "/api/v1/billing/settings": {
+      "get": {
+        "operationId": "BillingSettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BillingSettings"
+        ]
+      },
+      "patch": {
+        "operationId": "BillingSettingsController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BillingSettings"
+        ]
+      }
+    },
+    "/api/v1/subscriptions": {
+      "get": {
+        "operationId": "SubscriptionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      },
+      "post": {
+        "operationId": "SubscriptionsController_sell",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/payments": {
+      "post": {
+        "operationId": "SubscriptionsController_addPayment",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/renew": {
+      "post": {
+        "operationId": "SubscriptionsController_renew",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/freeze": {
+      "post": {
+        "operationId": "SubscriptionsController_freeze",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/extend": {
+      "post": {
+        "operationId": "SubscriptionsController_extend",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/cancel": {
+      "post": {
+        "operationId": "SubscriptionsController_cancel",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/transfer": {
+      "post": {
+        "operationId": "SubscriptionsController_transfer",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{id}/change-plan": {
+      "post": {
+        "operationId": "SubscriptionsController_changePlan",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Subscriptions"
+        ]
+      }
+    },
+    "/api/v1/payments": {
+      "get": {
+        "operationId": "PaymentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "patch": {
+        "operationId": "PaymentsController_edit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/v1/receipts/{id}": {
+      "get": {
+        "operationId": "ReceiptsController_receipt",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Receipts"
+        ]
+      }
+    },
+    "/api/v1/billing/dues": {
+      "get": {
+        "operationId": "BillingLedgerController_dues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BillingLedger"
+        ]
+      }
+    },
+    "/api/v1/billing/write-offs": {
+      "post": {
+        "operationId": "BillingLedgerController_writeOff",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BillingLedger"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/enquiries/lookups": {
+      "get": {
+        "operationId": "EnquiriesController_lookups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/enquiries": {
+      "get": {
+        "operationId": "EnquiriesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      },
+      "post": {
+        "operationId": "EnquiriesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/enquiries/{id}/lost": {
+      "post": {
+        "operationId": "EnquiriesController_lost",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/enquiries/{id}/delete": {
+      "post": {
+        "operationId": "EnquiriesController_remove",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/enquiries/{id}/followups": {
+      "post": {
+        "operationId": "EnquiriesController_addFollowup",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/followups": {
+      "get": {
+        "operationId": "EnquiriesController_listFollowups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      },
+      "post": {
+        "operationId": "EnquiriesController_addStandaloneFollowup",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/followups/transfer": {
+      "post": {
+        "operationId": "EnquiriesController_transfer",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/complete": {
+      "post": {
+        "operationId": "EnquiriesController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/reschedule": {
+      "post": {
+        "operationId": "EnquiriesController_reschedule",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/tap": {
+      "post": {
+        "operationId": "EnquiriesController_tap",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Enquiries"
+        ]
+      }
+    },
+    "/api/v1/expenses": {
+      "get": {
+        "operationId": "ExpensesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Expenses"
+        ]
+      },
+      "post": {
+        "operationId": "ExpensesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Expenses"
+        ]
+      }
+    },
+    "/api/v1/expenses/{id}": {
+      "patch": {
+        "operationId": "ExpensesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Expenses"
+        ]
+      },
+      "delete": {
+        "operationId": "ExpensesController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Expenses"
+        ]
+      }
+    },
+    "/api/v1/attendance/traffic": {
+      "get": {
+        "operationId": "AttendanceController_traffic",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/leaderboard": {
+      "get": {
+        "operationId": "AttendanceController_leaderboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/staff": {
+      "get": {
+        "operationId": "AttendanceController_staffAttendance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/staff/mark": {
+      "post": {
+        "operationId": "AttendanceController_markStaff",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/members/{clientId}": {
+      "get": {
+        "operationId": "AttendanceController_memberAttendance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/check-in": {
+      "post": {
+        "operationId": "AttendanceController_checkIn",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/{id}/check-out": {
+      "post": {
+        "operationId": "AttendanceController_checkOut",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/staff/access-control": {
+      "get": {
+        "operationId": "StaffController_accessControl",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/targets": {
+      "get": {
+        "operationId": "StaffController_targets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      },
+      "put": {
+        "operationId": "StaffController_saveTargets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/leave-requests": {
+      "get": {
+        "operationId": "StaffController_leaveRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      },
+      "post": {
+        "operationId": "StaffController_createLeave",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/leave-requests/{id}/status": {
+      "post": {
+        "operationId": "StaffController_decideLeave",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff": {
+      "get": {
+        "operationId": "StaffController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      },
+      "post": {
+        "operationId": "StaffController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}": {
+      "patch": {
+        "operationId": "StaffController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/toggle": {
+      "post": {
+        "operationId": "StaffController_toggle",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/access": {
+      "patch": {
+        "operationId": "StaffController_updateAccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/appointments/lookups": {
+      "get": {
+        "operationId": "AppointmentsController_lookups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      }
+    },
+    "/api/v1/appointments": {
+      "get": {
+        "operationId": "AppointmentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      },
+      "post": {
+        "operationId": "AppointmentsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      }
+    },
+    "/api/v1/appointments/{id}": {
+      "patch": {
+        "operationId": "AppointmentsController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      },
+      "delete": {
+        "operationId": "AppointmentsController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      }
+    },
+    "/api/v1/appointments/{id}/status": {
+      "post": {
+        "operationId": "AppointmentsController_status",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Appointments"
+        ]
+      }
+    },
+    "/api/v1/batches": {
+      "get": {
+        "operationId": "BatchesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      },
+      "post": {
+        "operationId": "BatchesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/batches/attendance": {
+      "get": {
+        "operationId": "BatchesController_attendance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/batches/{id}": {
+      "get": {
+        "operationId": "BatchesController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      },
+      "patch": {
+        "operationId": "BatchesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/batches/{id}/toggle": {
+      "post": {
+        "operationId": "BatchesController_toggle",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/batches/{id}/members": {
+      "get": {
+        "operationId": "BatchesController_members",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      },
+      "post": {
+        "operationId": "BatchesController_addMembers",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/batches/{id}/members/{clientId}": {
+      "delete": {
+        "operationId": "BatchesController_removeMember",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/api/v1/class-sessions": {
+      "get": {
+        "operationId": "ClassSessionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassSessions"
+        ]
+      },
+      "post": {
+        "operationId": "ClassSessionsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassSessions"
+        ]
+      }
+    },
+    "/api/v1/class-sessions/{id}": {
+      "get": {
+        "operationId": "ClassSessionsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassSessions"
+        ]
+      }
+    },
+    "/api/v1/class-sessions/{id}/status": {
+      "post": {
+        "operationId": "ClassSessionsController_status",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassSessions"
+        ]
+      }
+    },
+    "/api/v1/class-sessions/{id}/bookings": {
+      "post": {
+        "operationId": "ClassSessionsController_book",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassSessions"
+        ]
+      }
+    },
+    "/api/v1/bookings/waiting": {
+      "get": {
+        "operationId": "BookingsController_waiting",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{id}/status": {
+      "post": {
+        "operationId": "BookingsController_status",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/community/posts": {
+      "get": {
+        "operationId": "CommunityController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/posts/{id}/moderate": {
+      "post": {
+        "operationId": "CommunityController_moderate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/challenges": {
+      "get": {
+        "operationId": "CommunityController_listChallenges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      },
+      "post": {
+        "operationId": "CommunityController_createChallenge",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/challenges/{id}": {
+      "patch": {
+        "operationId": "CommunityController_updateChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      },
+      "delete": {
+        "operationId": "CommunityController_removeChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/challenges/{id}/teams": {
+      "get": {
+        "operationId": "CommunityController_listTeams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      },
+      "post": {
+        "operationId": "CommunityController_createTeam",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/challenges/{challengeId}/teams/{teamId}": {
+      "delete": {
+        "operationId": "CommunityController_removeTeam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/challenges/{id}/leaderboard": {
+      "get": {
+        "operationId": "CommunityController_leaderboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/teams/{teamId}/members": {
+      "get": {
+        "operationId": "CommunityController_listMembers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      },
+      "post": {
+        "operationId": "CommunityController_addMember",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/community/teams/{teamId}/members/{clientId}": {
+      "delete": {
+        "operationId": "CommunityController_removeMember",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Community"
+        ]
+      }
+    },
+    "/api/v1/programs": {
+      "get": {
+        "operationId": "ProgramsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      },
+      "post": {
+        "operationId": "ProgramsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/programs/attendance": {
+      "get": {
+        "operationId": "ProgramsController_attendance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/programs/{id}": {
+      "get": {
+        "operationId": "ProgramsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      },
+      "patch": {
+        "operationId": "ProgramsController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/programs/{id}/toggle": {
+      "post": {
+        "operationId": "ProgramsController_toggle",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/programs/{id}/members": {
+      "get": {
+        "operationId": "ProgramsController_members",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      },
+      "post": {
+        "operationId": "ProgramsController_addMembers",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/programs/{id}/members/{clientId}": {
+      "delete": {
+        "operationId": "ProgramsController_removeMember",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Programs"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "operationId": "ReportsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{slug}/csv": {
+      "get": {
+        "operationId": "ReportsController_csv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{slug}": {
+      "get": {
+        "operationId": "ReportsController_detail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/settings/branch": {
+      "get": {
+        "operationId": "SettingsController_getBranch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_updateBranch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/fitness-center": {
+      "get": {
+        "operationId": "SettingsController_getFitnessCenter",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_updateFitnessCenter",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NotificationsController_queue",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/whatsapp": {
+      "get": {
+        "operationId": "WhatsappController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/number": {
+      "post": {
+        "operationId": "WhatsappController_saveNumber",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/logout": {
+      "post": {
+        "operationId": "WhatsappController_logout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/test": {
+      "post": {
+        "operationId": "WhatsappController_test",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/settings": {
+      "get": {
+        "operationId": "WhatsappController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      },
+      "patch": {
+        "operationId": "WhatsappController_updateSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/history": {
+      "get": {
+        "operationId": "WhatsappController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/history/resend": {
+      "post": {
+        "operationId": "WhatsappController_resend",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Whatsapp"
+        ]
+      }
+    },
+    "/api/v1/payroll": {
+      "get": {
+        "operationId": "PayrollController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/generate": {
+      "post": {
+        "operationId": "PayrollController_generate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/{id}": {
+      "patch": {
+        "operationId": "PayrollController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/{id}/pay": {
+      "post": {
+        "operationId": "PayrollController_pay",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payments/orders": {
+      "post": {
+        "operationId": "GatewayPaymentsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayPayments"
+        ]
+      }
+    },
+    "/api/v1/payments/orders/{id}": {
+      "get": {
+        "operationId": "GatewayPaymentsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayPayments"
+        ]
+      }
+    },
+    "/api/v1/payments/orders/{id}/mock-pay": {
+      "post": {
+        "operationId": "GatewayPaymentsController_mockPay",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayPayments"
+        ]
+      }
+    },
+    "/api/v1/payments/mandates": {
+      "post": {
+        "operationId": "GatewayPaymentsController_createMandate",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayPayments"
+        ]
+      },
+      "get": {
+        "operationId": "GatewayPaymentsController_listMandates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayPayments"
+        ]
+      }
+    },
+    "/api/v1/webhooks/razorpay": {
+      "post": {
+        "operationId": "GatewayWebhooksController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "GatewayWebhooks"
+        ]
+      }
+    },
+    "/api/v1/facility/equipment": {
+      "get": {
+        "operationId": "FacilityController_listEquipment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "post": {
+        "operationId": "FacilityController_createEquipment",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/equipment/{id}": {
+      "patch": {
+        "operationId": "FacilityController_updateEquipment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilityController_deleteEquipment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/notices": {
+      "get": {
+        "operationId": "FacilityController_listNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "post": {
+        "operationId": "FacilityController_createNotice",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/notices/{id}": {
+      "patch": {
+        "operationId": "FacilityController_updateNotice",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilityController_deleteNotice",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/rules": {
+      "get": {
+        "operationId": "FacilityController_listRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "post": {
+        "operationId": "FacilityController_createRule",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/rules/{id}": {
+      "patch": {
+        "operationId": "FacilityController_updateRule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilityController_deleteRule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/events": {
+      "get": {
+        "operationId": "FacilityController_listEvents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "post": {
+        "operationId": "FacilityController_createEvent",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/events/{id}": {
+      "patch": {
+        "operationId": "FacilityController_updateEvent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilityController_deleteEvent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/feedback": {
+      "get": {
+        "operationId": "FacilityController_feedback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/facility/feedback/csv": {
+      "get": {
+        "operationId": "FacilityController_feedbackCsv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facility"
+        ]
+      }
+    },
+    "/api/v1/app-content/assets": {
+      "get": {
+        "operationId": "AppContentController_listAssets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      },
+      "post": {
+        "operationId": "AppContentController_createAsset",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      }
+    },
+    "/api/v1/app-content/assets/{id}": {
+      "patch": {
+        "operationId": "AppContentController_updateAsset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      },
+      "delete": {
+        "operationId": "AppContentController_deleteAsset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      }
+    },
+    "/api/v1/app-content/permissions": {
+      "get": {
+        "operationId": "AppContentController_getPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      },
+      "patch": {
+        "operationId": "AppContentController_updatePermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      }
+    },
+    "/api/v1/app-content/social-links": {
+      "get": {
+        "operationId": "AppContentController_getSocialLinks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      },
+      "patch": {
+        "operationId": "AppContentController_updateSocialLinks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AppContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/workouts": {
+      "get": {
+        "operationId": "TrainerContentController_listWorkouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "TrainerContentController_createWorkout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/workouts/{id}": {
+      "patch": {
+        "operationId": "TrainerContentController_updateWorkout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/workouts/{id}/toggle": {
+      "post": {
+        "operationId": "TrainerContentController_toggleWorkout",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/diets": {
+      "get": {
+        "operationId": "TrainerContentController_listDiets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "TrainerContentController_createDiet",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/diets/{id}": {
+      "patch": {
+        "operationId": "TrainerContentController_updateDiet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/diets/{id}/toggle": {
+      "post": {
+        "operationId": "TrainerContentController_toggleDiet",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/exercises": {
+      "get": {
+        "operationId": "TrainerContentController_listExercises",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "TrainerContentController_createExercise",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/exercises/{id}": {
+      "patch": {
+        "operationId": "TrainerContentController_updateExercise",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/exercises/{id}/toggle": {
+      "post": {
+        "operationId": "TrainerContentController_toggleExercise",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/recipes": {
+      "get": {
+        "operationId": "TrainerContentController_listRecipes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "TrainerContentController_createRecipe",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/recipes/{id}": {
+      "patch": {
+        "operationId": "TrainerContentController_updateRecipe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "delete": {
+        "operationId": "TrainerContentController_deleteRecipe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/diet-items": {
+      "get": {
+        "operationId": "TrainerContentController_listDietItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "TrainerContentController_createDietItem",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/diet-items/{id}": {
+      "patch": {
+        "operationId": "TrainerContentController_updateDietItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "delete": {
+        "operationId": "TrainerContentController_deleteDietItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/trainer-content/measurements": {
+      "get": {
+        "operationId": "TrainerContentController_getMeasurements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      },
+      "patch": {
+        "operationId": "TrainerContentController_updateMeasurements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "TrainerContent"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/trainer-content": {
+      "get": {
+        "operationId": "MemberTrainerContentController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MemberTrainerContent"
+        ]
+      },
+      "post": {
+        "operationId": "MemberTrainerContentController_assign",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MemberTrainerContent"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/trainer-content/{kind}/{assignmentId}": {
+      "delete": {
+        "operationId": "MemberTrainerContentController_unassign",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MemberTrainerContent"
+        ]
+      }
+    },
+    "/api/v1/vendors": {
+      "get": {
+        "operationId": "VendorsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Vendors"
+        ]
+      },
+      "post": {
+        "operationId": "VendorsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Vendors"
+        ]
+      }
+    },
+    "/api/v1/vendors/{id}": {
+      "patch": {
+        "operationId": "VendorsController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Vendors"
+        ]
+      },
+      "delete": {
+        "operationId": "VendorsController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Vendors"
+        ]
+      }
+    },
+    "/api/v1/stores": {
+      "get": {
+        "operationId": "StoresController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      },
+      "post": {
+        "operationId": "StoresController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      }
+    },
+    "/api/v1/stores/{id}": {
+      "patch": {
+        "operationId": "StoresController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      }
+    },
+    "/api/v1/stores/{id}/products": {
+      "get": {
+        "operationId": "StoresController_listProducts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      },
+      "post": {
+        "operationId": "StoresController_createProduct",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      }
+    },
+    "/api/v1/stores/{id}/products/{productId}": {
+      "patch": {
+        "operationId": "StoresController_updateProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stores"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "OrdersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Orders"
+        ]
+      },
+      "patch": {
+        "operationId": "OrdersController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/v1/store/course-orders": {
+      "get": {
+        "operationId": "CourseOrdersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "CourseOrders"
+        ]
+      }
+    },
+    "/api/v1/biometrics": {
+      "get": {
+        "operationId": "BiometricsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Biometrics"
+        ]
+      }
+    },
+    "/api/v1/biometrics/settings": {
+      "patch": {
+        "operationId": "BiometricsController_updateSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Biometrics"
+        ]
+      }
+    },
+    "/api/v1/biometrics/devices": {
+      "post": {
+        "operationId": "BiometricsController_createDevice",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Biometrics"
+        ]
+      }
+    },
+    "/api/v1/biometrics/devices/{id}": {
+      "delete": {
+        "operationId": "BiometricsController_deleteDevice",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Biometrics"
+        ]
+      }
+    },
+    "/api/v1/messaging": {
+      "get": {
+        "operationId": "MessagingController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/sms/settings": {
+      "patch": {
+        "operationId": "MessagingController_updateSmsSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/sms/recharges": {
+      "post": {
+        "operationId": "MessagingController_recharge",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/sms/bulk": {
+      "post": {
+        "operationId": "MessagingController_bulk",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/sms/history": {
+      "get": {
+        "operationId": "MessagingController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/email/settings": {
+      "patch": {
+        "operationId": "MessagingController_updateEmailSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/email/test": {
+      "post": {
+        "operationId": "MessagingController_sendTestEmail",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/messaging/email/history": {
+      "get": {
+        "operationId": "MessagingController_emailHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Messaging"
+        ]
+      }
+    },
+    "/api/v1/wallet/categories": {
+      "get": {
+        "operationId": "WalletController_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      },
+      "post": {
+        "operationId": "WalletController_createCategory",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/categories/{id}": {
+      "patch": {
+        "operationId": "WalletController_updateCategory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      },
+      "delete": {
+        "operationId": "WalletController_removeCategory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/activities": {
+      "get": {
+        "operationId": "WalletController_listActivities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      },
+      "post": {
+        "operationId": "WalletController_createActivity",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/activities/{id}": {
+      "patch": {
+        "operationId": "WalletController_updateActivity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      },
+      "delete": {
+        "operationId": "WalletController_removeActivity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/transactions": {
+      "get": {
+        "operationId": "WalletController_listTransactions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      },
+      "post": {
+        "operationId": "WalletController_createTransaction",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/wallet/register": {
+      "get": {
+        "operationId": "WalletController_register",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Wallet"
+        ]
+      }
+    },
+    "/api/v1/class-feedback": {
+      "get": {
+        "operationId": "ClassFeedbackController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassFeedback"
+        ]
+      },
+      "post": {
+        "operationId": "ClassFeedbackController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClassFeedback"
+        ]
+      }
+    },
+    "/api/v1/session-feedback": {
+      "get": {
+        "operationId": "SessionFeedbackController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SessionFeedback"
+        ]
+      },
+      "post": {
+        "operationId": "SessionFeedbackController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SessionFeedback"
+        ]
+      }
+    },
+    "/api/v1/session-feedback/{id}/status": {
+      "post": {
+        "operationId": "SessionFeedbackController_status",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SessionFeedback"
+        ]
+      }
+    },
+    "/api/v1/ai/today": {
+      "get": {
+        "operationId": "AiController_today",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/briefing": {
+      "post": {
+        "operationId": "AiController_briefing",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/draft-message": {
+      "post": {
+        "operationId": "AiController_draft",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ai"
+        ]
+      }
     }
   },
   "info": {
