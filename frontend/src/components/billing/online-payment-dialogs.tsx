@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditCard, RefreshCw } from "lucide-react";
+import { CreditCard, Copy, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/components/session-provider";
@@ -20,7 +20,9 @@ import { apiGet, apiSend } from "@/lib/api";
 import { formatINR } from "@/lib/format";
 import type {
   BillingSettings,
+  GatewayMandate,
   LookupPlan,
+  MandatesResponse,
   Member,
   PaymentOrderCheckout,
   PaymentOrderStatus,
@@ -421,6 +423,227 @@ export function CollectOnlineDialog({
             </DialogFooter>
           </div>
         )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function AutopayDialog({
+  open,
+  onOpenChange,
+  member,
+  plans,
+  settings
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  member: Member;
+  plans: LookupPlan[];
+  settings: BillingSettings;
+}) {
+  const { csrfToken } = useSession();
+  const queryClient = useQueryClient();
+  const [planId, setPlanId] = useState(plans[0] ? String(plans[0].id) : "");
+  const [submitting, setSubmitting] = useState(false);
+  const [created, setCreated] = useState<{
+    mandate: GatewayMandate;
+    provider: string;
+    mock: boolean;
+  } | null>(null);
+
+  const mandatesQuery = useQuery({
+    queryKey: ["mandates", member.id],
+    queryFn: () => apiGet<MandatesResponse>(`/payments/mandates?clientId=${member.id}`),
+    enabled: open
+  });
+
+  const selectedPlan = plans.find((row) => String(row.id) === planId);
+  const sellingPaise = selectedPlan
+    ? selectedPlan.discount_price_paise || selectedPlan.price_paise || 0
+    : 0;
+  const cgstPaise = Math.round((sellingPaise * settings.cgst_rate) / 100);
+  const sgstPaise = Math.round((sellingPaise * settings.sgst_rate) / 100);
+  const totalPaise = sellingPaise + cgstPaise + sgstPaise;
+
+  async function copyLink(url: string | null) {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Authorization link copied.");
+    } catch {
+      toast.error("Could not copy the link.");
+    }
+  }
+
+  async function setup() {
+    if (!selectedPlan) return;
+    setSubmitting(true);
+    try {
+      const result = await apiSend<{
+        mandate: GatewayMandate;
+        provider: string;
+        mock: boolean;
+      }>("/payments/mandates", {
+        csrfToken,
+        body: { clientId: member.id, planId: Number(planId) }
+      });
+      setCreated(result);
+      await queryClient.invalidateQueries({ queryKey: ["mandates", member.id] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Autopay could not be set up.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onOpenChange(false)}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Set up autopay</DialogTitle>
+          <DialogDescription>
+            Create a UPI Autopay mandate for {member.first_name}&apos;s plan.
+          </DialogDescription>
+        </DialogHeader>
+
+        {created ? (
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount per debit</span>
+                <span className="tabular-nums">{formatINR(created.mandate.amount_paise)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <span>{created.mandate.status}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Starts</span>
+                <span>{created.mandate.current_start}</span>
+              </div>
+              {created.mock && (
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Test mode · {created.provider}
+                </p>
+              )}
+            </div>
+            {created.mandate.short_url ? (
+              <div className="space-y-2">
+                <p className="break-all rounded-lg border px-3 py-2 text-xs">
+                  {created.mandate.short_url}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => copyLink(created.mandate.short_url)}
+                >
+                  <Copy />
+                  Copy authorization link
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Share this link with the member to authorize UPI Autopay.
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                The gateway did not return an authorization link.
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" onClick={() => onOpenChange(false)}>
+                Done
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="autopay-plan">Plan</Label>
+              <select
+                id="autopay-plan"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={planId}
+                onChange={(event) => setPlanId(event.target.value)}
+              >
+                {plans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} · {formatINR(plan.discount_price_paise || plan.price_paise || 0)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Plan</span>
+                <span className="tabular-nums">{formatINR(sellingPaise)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">CGST ({settings.cgst_rate}%)</span>
+                <span className="tabular-nums">{formatINR(cgstPaise)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">SGST ({settings.sgst_rate}%)</span>
+                <span className="tabular-nums">{formatINR(sgstPaise)}</span>
+              </div>
+              <div className="flex justify-between font-medium">
+                <span>Per debit</span>
+                <span className="tabular-nums">{formatINR(totalPaise)}</span>
+              </div>
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              The first debit happens after the current plan ends. UPI Autopay needs a plan
+              of at least 7 days.
+            </p>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="button" disabled={!selectedPlan || submitting} onClick={setup}>
+                {submitting ? "Setting up…" : "Set up autopay"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+
+        <div className="space-y-2 border-t pt-4">
+          <p className="text-sm font-medium">Existing mandates</p>
+          {mandatesQuery.isLoading && (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          )}
+          {mandatesQuery.data && mandatesQuery.data.rows.length === 0 && (
+            <p className="text-sm text-muted-foreground">No mandates yet.</p>
+          )}
+          {mandatesQuery.data && mandatesQuery.data.rows.length > 0 && (
+            <div className="space-y-2">
+              {mandatesQuery.data.rows.map((row) => (
+                <div
+                  key={row.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                >
+                  <span>Plan #{row.plan_id}</span>
+                  <span className="tabular-nums">{formatINR(row.amount_paise)}</span>
+                  <span>{row.status}</span>
+                  {row.short_url ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => copyLink(row.short_url)}
+                    >
+                      <Copy />
+                      Copy link
+                    </Button>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

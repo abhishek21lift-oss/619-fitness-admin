@@ -9,6 +9,7 @@ import {
   CreditCard,
   Plus,
   RefreshCw,
+  Repeat,
   Snowflake
 } from "lucide-react";
 import Link from "next/link";
@@ -39,7 +40,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { CollectOnlineDialog } from "@/components/billing/online-payment-dialogs";
+import { AutopayDialog, CollectOnlineDialog } from "@/components/billing/online-payment-dialogs";
 import { apiGet, apiSend } from "@/lib/api";
 import { formatDate, formatINR } from "@/lib/format";
 import type {
@@ -502,6 +503,15 @@ export function BillingPanel({
           >
             <CreditCard />
             Collect online
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!canRenew}
+            onClick={() => setOnline("autopay")}
+          >
+            <Repeat />
+            Set up autopay
           </Button>
         </div>
 
@@ -1035,6 +1045,16 @@ export function BillingPanel({
           onOpenChange={(next) => !next && setOnline(null)}
           member={member}
           subscriptions={subscriptions}
+          plans={lookups.plans}
+          settings={billing}
+        />
+      )}
+
+      {online === "autopay" && (
+        <AutopayDialog
+          open
+          onOpenChange={(next) => !next && setOnline(null)}
+          member={member}
           plans={lookups.plans}
           settings={billing}
         />
