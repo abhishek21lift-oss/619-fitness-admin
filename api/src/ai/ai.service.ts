@@ -237,7 +237,8 @@ export class AiService {
         id: row.id,
         title: row.title,
         kind: row.kind,
-        due_date: row.dueDate ? isoDate(row.dueDate) : null
+        due_date: row.dueDate ? isoDate(row.dueDate) : null,
+        body: row.body
       })),
       briefing
     };

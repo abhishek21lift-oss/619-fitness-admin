@@ -1684,7 +1684,7 @@ export interface AiTodayResponse {
     unanswered_enquiries: Array<{ enquiry_id: number; client_id: number; name: string; date: string }>;
     inactive_members: Array<{ client_id: number; name: string; plan_name: string; start_date: string; last_attendance: string | null }>;
   };
-  tasks: Array<{ id: number; title: string; kind: string; due_date: string | null }>;
+  tasks: Array<{ id: number; title: string; kind: string; due_date: string | null; body: string | null }>;
   briefing: { text: string; generated_at: string } | null;
 }
 

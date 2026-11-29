@@ -43,7 +43,13 @@ export type AiTodayResponse = {
       last_attendance: string | null;
     }>;
   };
-  tasks: Array<{ id: number; title: string; kind: string; due_date: string | null }>;
+  tasks: Array<{
+    id: number;
+    title: string;
+    kind: string;
+    due_date: string | null;
+    body: string | null;
+  }>;
   briefing: { text: string; generated_at: string } | null;
 };
 

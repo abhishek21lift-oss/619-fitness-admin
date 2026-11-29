@@ -249,6 +249,9 @@ export function AiTodayCard({
               <li key={task.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <div>
                   <p className="text-sm font-medium">{task.title}</p>
+                  {task.body && (
+                    <p className="line-clamp-1 text-xs text-muted-foreground">{task.body}</p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
                   </p>

@@ -219,6 +219,7 @@ describe("ai", () => {
     kind: string;
     status?: string;
     dueDate?: Date;
+    body?: string;
   }) {
     return ctx.prisma.staffTask.create({
       data: { branchId, status: "open", ...overrides }
@@ -444,12 +445,22 @@ describe("ai", () => {
 
   it("lists open tasks and keeps contact data out of the response", async () => {
     const member = await createClient();
-    const task = await createTask({ title: "Call the electrician", kind: "Facility" });
+    const task = await createTask({
+      title: "Call the electrician",
+      kind: "Facility",
+      body: "Ask about the broken treadmill."
+    });
     await createTask({ title: "Done task", kind: "Facility", status: "done" });
 
     const res = await desk.get("/api/v1/ai/today").expect(200);
     expect(res.body.tasks).toEqual([
-      { id: task.id, title: "Call the electrician", kind: "Facility", due_date: null }
+      {
+        id: task.id,
+        title: "Call the electrician",
+        kind: "Facility",
+        due_date: null,
+        body: "Ask about the broken treadmill."
+      }
     ]);
     const serialized = JSON.stringify(res.body);
     expect(member.phone).toBeTruthy();
