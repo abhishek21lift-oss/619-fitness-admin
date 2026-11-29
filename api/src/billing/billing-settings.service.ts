@@ -57,11 +57,25 @@ export class BillingSettingsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      const existingRates = await tx.setting.findMany({
+        where: { branchId, key: { in: ["cgst_rate", "sgst_rate"] } }
+      });
+      const rateMap = new Map(existingRates.map((row) => [row.key, Number(row.value) || 0]));
+      const taxChanged =
+        (rateMap.get("cgst_rate") ?? Number(DEFAULTS.cgst_rate)) !== input.cgstRate ||
+        (rateMap.get("sgst_rate") ?? Number(DEFAULTS.sgst_rate)) !== input.sgstRate;
+
       for (const [key, value] of Object.entries(values)) {
         await tx.setting.upsert({
           where: { branchId_key: { branchId, key } },
           create: { branchId, key, value },
           update: { value }
+        });
+      }
+      if (taxChanged) {
+        await tx.membershipPlan.updateMany({
+          where: { branchId, gatewayPlanId: { not: null } },
+          data: { gatewayPlanId: null }
         });
       }
       await writeAudit(tx, {

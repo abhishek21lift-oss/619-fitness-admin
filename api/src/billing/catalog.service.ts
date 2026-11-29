@@ -92,9 +92,15 @@ export class CatalogService {
       const existing = await tx.membershipPlan.findFirst({ where: { id, branchId } });
       if (!existing) throw new ApiError(404, "NOT_FOUND", "Plan not found.");
 
+      const data = this.planData(input);
+      const pricingChanged =
+        data.pricePaise !== existing.pricePaise ||
+        data.discountPricePaise !== existing.discountPricePaise ||
+        data.tenureValue !== existing.tenureValue ||
+        data.tenureUnit !== existing.tenureUnit;
       await tx.membershipPlan.update({
         where: { id: existing.id },
-        data: this.planData(input)
+        data: pricingChanged ? { ...data, gatewayPlanId: null } : data
       });
       await tx.planTrainer.deleteMany({ where: { planId: existing.id } });
       if (trainerIds.length) {

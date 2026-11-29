@@ -545,4 +545,26 @@ describe("gateway payments", () => {
     expect((await ctx.prisma.webhookEvent.findUniqueOrThrow({ where: { eventId: "evt_unknown" } })).status)
       .toBe("ignored");
   });
+
+  it("clears the cached gateway plan when the price or tenure changes", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    expect(mandate.body.mandate.id).toBeTypeOf("number");
+
+    await owner.patch(`/api/v1/plans/${defaultPlan.id}`).set("x-csrf-token", ownerCsrf)
+      .send({ name: "Gold", pricePaise: 250000, discountPricePaise: 250000,
+        tenureValue: 2, tenureUnit: "months" }).expect(200);
+    expect((await ctx.prisma.membershipPlan.findUniqueOrThrow({ where: { id: defaultPlan.id } })).gatewayPlanId)
+      .toBeNull();
+  });
+
+  it("clears branch gateway plans when a tax rate changes", async () => {
+    await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    await owner.patch("/api/v1/billing/settings").set("x-csrf-token", ownerCsrf)
+      .send({ cgstRate: 9, sgstRate: 9, expiringDays: 7, freezeMaxDays: 30,
+        receiptPrefix: "RCPT", invoicePrefix: "INV", dunningRetryDays: 2 }).expect(200);
+    expect((await ctx.prisma.membershipPlan.findUniqueOrThrow({ where: { id: defaultPlan.id } })).gatewayPlanId)
+      .toBeNull();
+  });
 });
