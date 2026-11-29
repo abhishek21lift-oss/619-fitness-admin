@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, Copy, RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/components/session-provider";
@@ -83,6 +84,7 @@ export function CollectOnlineDialog({
 }) {
   const { csrfToken } = useSession();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const payable = subscriptions.filter(
     (row) => row.status !== "cancelled" && row.balance_paise > 0
   );
@@ -118,8 +120,9 @@ export function CollectOnlineDialog({
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
     queryClient.invalidateQueries({ queryKey: ["payments"] });
+    router.refresh();
     onOpenChange(false);
-  }, [statusQuery.data, open, member.id, onOpenChange, queryClient]);
+  }, [statusQuery.data, open, member.id, onOpenChange, queryClient, router]);
 
   const gatewayFailed = statusQuery.data?.order.status === "failed";
   const failedReason =
