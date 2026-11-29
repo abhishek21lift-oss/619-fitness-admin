@@ -15,6 +15,7 @@ import { ExpensesModule } from "./expenses/expenses.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
 import { FacilityModule } from "./facility/facility.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { JobsModule } from "./jobs/jobs.module.js";
 import { MembersModule } from "./members/members.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PayrollModule } from "./payroll/payroll.module.js";
@@ -40,6 +41,7 @@ import { WalletModule } from "./wallet/wallet.module.js";
     MembersModule,
     BillingModule,
     RemindersModule,
+    JobsModule,
     DashboardModule,
     EnquiriesModule,
     ExpensesModule,

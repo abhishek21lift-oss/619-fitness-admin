@@ -5,6 +5,7 @@ import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { JobsService } from "../jobs/jobs.service.js";
 import type { CreateBranchInput, UpdateBranchInput } from "./branches.schemas.js";
 import { serializeBranch } from "./branches.serializer.js";
 
@@ -16,7 +17,10 @@ function duplicateCode() {
 
 @Injectable()
 export class BranchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobsService
+  ) {}
 
   async list(user: SessionUser) {
     const where =
@@ -26,7 +30,7 @@ export class BranchesService {
   }
 
   async create(user: SessionUser, input: CreateBranchInput) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.branch.findFirst({ where: { code: input.code } });
       if (existing) throw duplicateCode();
 
@@ -54,10 +58,12 @@ export class BranchesService {
       });
       return { branch: serializeBranch(row) };
     });
+    await this.jobs.syncBranch({ id: result.branch.id, timezone: result.branch.timezone });
+    return result;
   }
 
   async update(user: SessionUser, id: number, input: UpdateBranchInput) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.branch.findUnique({ where: { id } });
       if (!existing) throw new ApiError(404, "NOT_FOUND", "Branch not found.");
       if (input.code !== undefined) {
@@ -91,5 +97,7 @@ export class BranchesService {
       });
       return { branch: serializeBranch(row) };
     });
+    await this.jobs.syncBranch({ id: result.branch.id, timezone: result.branch.timezone });
+    return result;
   }
 }

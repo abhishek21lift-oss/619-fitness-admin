@@ -4,6 +4,7 @@ import { SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.setup.js";
 import { loadEnv } from "./config/env.js";
+import { JobsService } from "./jobs/jobs.service.js";
 import { buildOpenApiDocument } from "./openapi.js";
 
 async function bootstrap() {
@@ -15,6 +16,7 @@ async function bootstrap() {
   }
   app.enableShutdownHooks();
   await app.listen(env.PORT);
+  await app.get(JobsService).start();
 }
 
 void bootstrap();
