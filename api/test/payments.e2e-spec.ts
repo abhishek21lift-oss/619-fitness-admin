@@ -170,6 +170,13 @@ describe("gateway payments", () => {
     } } } };
   }
 
+  function subscriptionEvent(event: string, subId: string, overrides: Record<string, unknown> = {}) {
+    return { event, payload: { subscription: { entity: {
+      id: subId, status: event.split(".")[1], current_start: 1796085000,
+      current_end: 1798677000, paid_count: 1, total_count: 121, ...overrides
+    } } } };
+  }
+
   function signed(event: unknown, eventId: string | null = randomUUID(), secret = webhookSecret) {
     const body = JSON.stringify(event);
     const signature = createHmac("sha256", secret).update(body).digest("hex");
@@ -427,5 +434,96 @@ describe("gateway payments", () => {
     await otherDesk.post("/api/v1/payments/mandates").set("x-csrf-token", otherDeskCsrf)
       .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(404);
     await otherDesk.get(`/api/v1/payments/mandates?clientId=${defaultClient.id}`).expect(404);
+  });
+
+  it("charges a mandate into one renewal and payment", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    const event = { event: "subscription.charged", payload: {
+      subscription: { entity: { id: subId, status: "active", current_start: 1796085000,
+        current_end: 1798677000, paid_count: 1, total_count: 121 } },
+      payment: { entity: { id: "pay_charge_1", subscription_id: subId, amount: 200000,
+        currency: "INR", fee: 236, tax: 36, status: "captured" } }
+    } };
+    await signed(event, "evt_charge").expect(200);
+    await signed(event, "evt_charge").expect(200);
+    await signed({ ...event, payload: { ...event.payload,
+      payment: { entity: { ...event.payload.payment.entity, id: "pay_charge_1" } } } }, "evt_charge_2")
+      .expect(200);
+
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_charge_1" } })).toBe(1);
+    expect(await ctx.prisma.subscription.count({ where: { clientId: defaultClient.id } })).toBe(1);
+    const row = await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } });
+    expect(row).toMatchObject({ status: "active", paidCount: 1 });
+  });
+
+  it("halts a mandate with one task and cancels without another", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed(subscriptionEvent("subscription.halted", subId), "evt_halt").expect(200);
+    await signed(subscriptionEvent("subscription.halted", subId), "evt_halt_2").expect(200);
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "autopay_halted", status: "open" } })).toBe(1);
+    expect((await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } })).status)
+      .toBe("halted");
+
+    await signed(subscriptionEvent("subscription.cancelled", subId), "evt_cancel").expect(200);
+    expect((await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } })).status)
+      .toBe("cancelled");
+  });
+
+  it("updates mandate dates on authentication without a payment", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed(subscriptionEvent("subscription.authenticated", subId), "evt_auth").expect(200);
+
+    const row = await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } });
+    expect(row.status).toBe("authenticated");
+    expect(row.currentStart.toISOString().slice(0, 10))
+      .toBe(todayISO(new Date(1796085000 * 1000)));
+    expect(row.currentEnd.toISOString().slice(0, 10))
+      .toBe(todayISO(new Date(1798677000 * 1000)));
+    expect(await ctx.prisma.payment.count()).toBe(0);
+  });
+
+  it("closes the halt task when the mandate resumes", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed(subscriptionEvent("subscription.halted", subId), "evt_halt_resume").expect(200);
+    await signed(subscriptionEvent("subscription.resumed", subId), "evt_resume").expect(200);
+
+    expect((await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } })).status)
+      .toBe("resumed");
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "autopay_halted", status: "open" } })).toBe(0);
+  });
+
+  it("dedupes the halt task for a pending mandate", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    await signed(subscriptionEvent("subscription.pending", subId), "evt_pending").expect(200);
+    await signed(subscriptionEvent("subscription.halted", subId), "evt_pending_halt").expect(200);
+
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "autopay_halted", status: "open" } })).toBe(1);
+  });
+
+  it("opens one dunning task for a failed mandate charge", async () => {
+    const mandate = await desk.post("/api/v1/payments/mandates").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, planId: defaultPlan.id }).expect(201);
+    const subId = mandate.body.mandate.gateway_subscription_id;
+    const event = { event: "payment.failed", payload: { payment: { entity: {
+      id: "pay_fail_1", subscription_id: subId, amount: 200000, currency: "INR",
+      status: "failed", error_description: "Insufficient funds"
+    } } } };
+    await signed(event, "evt_fail_1").expect(200);
+    await signed(event, "evt_fail_2").expect(200);
+
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "payment_failed", status: "open" } })).toBe(1);
+    expect((await ctx.prisma.gatewaySubscription.findUniqueOrThrow({ where: { gatewaySubscriptionId: subId } })).status)
+      .toBe("created");
+    expect(await ctx.prisma.payment.count()).toBe(0);
   });
 });

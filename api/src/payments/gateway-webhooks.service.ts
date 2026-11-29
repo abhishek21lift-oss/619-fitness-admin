@@ -6,7 +6,7 @@ import { BillingService, type GatewayPaymentMeta, type Tx } from "../billing/bil
 import { BillingSettingsService } from "../billing/billing-settings.service.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
-import { addDays, isoDate, todayISO } from "../common/dates.js";
+import { addDays, dateOnly, isoDate, planEndDate, todayISO } from "../common/dates.js";
 import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -41,6 +41,11 @@ function isDuplicatePayment(error: unknown): boolean {
 
 function optionalInt(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) ? value : null;
+}
+
+function epochDate(value: unknown): string | null {
+  const seconds = optionalInt(value);
+  return seconds == null ? null : todayISO(new Date(seconds * 1000));
 }
 
 @Injectable()
@@ -183,6 +188,19 @@ export class GatewayWebhooksService {
         return this.capturePayment(tx, body);
       case "payment.failed":
         return this.failPayment(tx, body);
+      case "subscription.authenticated":
+      case "subscription.activated":
+      case "subscription.cancelled":
+      case "subscription.completed":
+      case "subscription.expired":
+      case "subscription.paused":
+      case "subscription.resumed":
+        return this.updateMandate(tx, eventType, body);
+      case "subscription.charged":
+        return this.chargeMandate(tx, body);
+      case "subscription.pending":
+      case "subscription.halted":
+        return this.haltMandate(tx, eventType, body);
       default:
         return Promise.resolve("ignored");
     }
@@ -502,21 +520,316 @@ export class GatewayWebhooksService {
     return "processed";
   }
 
+  private subscriptionEntity(payload: JsonRecord): JsonRecord & { id: string } {
+    const subscription = isRecord(payload.subscription) ? payload.subscription : null;
+    const entity = subscription && isRecord(subscription.entity) ? subscription.entity : null;
+    if (!entity || typeof entity.id !== "string") {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The subscription payload is incomplete.");
+    }
+    return entity as JsonRecord & { id: string };
+  }
+
+  private async updateMandate(
+    tx: Tx,
+    eventType: string,
+    payload: JsonRecord
+  ): Promise<DispatchResult> {
+    const entity = this.subscriptionEntity(payload);
+    const mandate = await tx.gatewaySubscription.findUnique({
+      where: { gatewaySubscriptionId: entity.id }
+    });
+    if (!mandate) return this.reviewMandate(tx, entity, "The mandate is not stored locally.");
+
+    await tx.$queryRaw`
+      SELECT id FROM gateway_subscriptions WHERE id = ${mandate.id} FOR UPDATE
+    `;
+    const current = await tx.gatewaySubscription.findUniqueOrThrow({
+      where: { id: mandate.id }
+    });
+    const status =
+      typeof entity.status === "string" && entity.status
+        ? entity.status
+        : eventType.split(".")[1];
+    const start = epochDate(entity.current_start);
+    const end = epochDate(entity.current_end);
+    const paidCount = optionalInt(entity.paid_count);
+    await tx.gatewaySubscription.update({
+      where: { id: current.id },
+      data: {
+        status,
+        ...(start ? { currentStart: dateOnly(start) } : {}),
+        ...(end ? { currentEnd: dateOnly(end) } : {}),
+        ...(paidCount != null ? { paidCount } : {})
+      }
+    });
+    if (eventType === "subscription.resumed") {
+      await closeStaffTasks(tx, current.branchId, "autopay_halted", ["mandateId"], current.id);
+    }
+    await writeAudit(tx, {
+      branchId: current.branchId,
+      userId: current.createdBy,
+      action: eventType === "subscription.cancelled" ? "mandate.cancel" : "mandate.status",
+      entity: "gateway_subscription",
+      entityId: current.id,
+      details: { event: eventType, status }
+    });
+    return "processed";
+  }
+
+  private async chargeMandate(tx: Tx, payload: JsonRecord): Promise<DispatchResult> {
+    const entity = this.subscriptionEntity(payload);
+    const mandate = await tx.gatewaySubscription.findUnique({
+      where: { gatewaySubscriptionId: entity.id }
+    });
+    if (!mandate) return this.reviewMandate(tx, entity, "The mandate is not stored locally.");
+
+    const paymentWrapper = isRecord(payload.payment) ? payload.payment : null;
+    const pay =
+      paymentWrapper && isRecord(paymentWrapper.entity) ? paymentWrapper.entity : null;
+    const gatewayPaymentId = pay?.id;
+    if (typeof gatewayPaymentId !== "string") return "needs_review";
+    const amount = optionalInt(pay?.amount);
+    if (pay?.currency !== "INR" || amount == null || amount !== mandate.amountPaise) {
+      return this.review(tx, {
+        branchId: mandate.branchId,
+        clientId: mandate.clientId,
+        orderId: null,
+        mandateId: mandate.id,
+        gatewayOrderId: null,
+        gatewayPaymentId,
+        amountPaise: amount ?? 0,
+        reason: "The mandate charge does not match the mandate amount.",
+        actorUserId: mandate.createdBy
+      });
+    }
+
+    const paidCount = optionalInt(entity.paid_count);
+    const start = epochDate(entity.current_start);
+    const end = epochDate(entity.current_end);
+    if (await tx.payment.findUnique({ where: { gatewayPaymentId } })) {
+      await this.refreshMandate(tx, mandate.id, start, end, paidCount);
+      return "processed";
+    }
+
+    await tx.$queryRaw`
+      SELECT id FROM gateway_subscriptions WHERE id = ${mandate.id} FOR UPDATE
+    `;
+    const current = await tx.gatewaySubscription.findUniqueOrThrow({
+      where: { id: mandate.id }
+    });
+    if (await tx.payment.findUnique({ where: { gatewayPaymentId } })) {
+      await this.refreshMandate(tx, current.id, start, end, paidCount);
+      return "processed";
+    }
+
+    const plan = await tx.membershipPlan.findUnique({ where: { id: current.planId } });
+    if (!plan) {
+      return this.review(tx, {
+        branchId: current.branchId,
+        clientId: current.clientId,
+        orderId: null,
+        mandateId: current.id,
+        gatewayOrderId: null,
+        gatewayPaymentId,
+        amountPaise: amount,
+        reason: "The mandate plan no longer exists.",
+        actorUserId: current.createdBy
+      });
+    }
+    const today = todayISO();
+    const nextStart = addDays(isoDate(current.currentEnd), 1);
+    const cycleStart = start ?? (nextStart > today ? nextStart : today);
+    const cycleEnd = end ?? planEndDate(cycleStart, plan.tenureValue, plan.tenureUnit);
+    const previous = await tx.subscription.findFirst({
+      where: {
+        clientId: current.clientId,
+        branchId: current.branchId,
+        status: { not: "cancelled" }
+      },
+      orderBy: { endDate: "desc" }
+    });
+
+    await this.billing.createSaleInTx(
+      tx,
+      { branchId: current.branchId, actorUserId: current.createdBy, canDiscount: false },
+      {
+        clientId: current.clientId,
+        planId: current.planId,
+        trainerId: previous?.trainerId ?? null,
+        startDate: cycleStart,
+        endDate: cycleEnd,
+        sellingPricePaise: current.sellingPricePaise,
+        discountPaise: 0,
+        cgstPaise: current.cgstPaise,
+        sgstPaise: current.sgstPaise,
+        receivedAmountPaise: amount,
+        paymentMode: "Razorpay",
+        invoiceDate: todayISO(),
+        previousSubscriptionId: previous?.id ?? null
+      },
+      {
+        gatewayPaymentId,
+        gatewayOrderId: null,
+        gatewaySubscriptionId: entity.id,
+        gatewayStatus: typeof pay?.status === "string" ? pay.status : "captured",
+        gatewayFeePaise:
+          (optionalInt(pay?.fee) ?? 0) + (optionalInt(pay?.tax) ?? 0)
+      }
+    );
+
+    await tx.gatewaySubscription.update({
+      where: { id: current.id },
+      data: {
+        status: "active",
+        paidCount: paidCount ?? current.paidCount,
+        currentStart: dateOnly(cycleStart),
+        currentEnd: dateOnly(cycleEnd)
+      }
+    });
+    await closeStaffTasks(tx, current.branchId, "autopay_halted", ["mandateId"], current.id);
+    await writeAudit(tx, {
+      branchId: current.branchId,
+      userId: current.createdBy,
+      action: "mandate.charge",
+      entity: "gateway_subscription",
+      entityId: current.id,
+      details: { gatewayPaymentId, amountPaise: amount, paidCount }
+    });
+    return "processed";
+  }
+
+  private async haltMandate(
+    tx: Tx,
+    eventType: string,
+    payload: JsonRecord
+  ): Promise<DispatchResult> {
+    const entity = this.subscriptionEntity(payload);
+    const mandate = await tx.gatewaySubscription.findUnique({
+      where: { gatewaySubscriptionId: entity.id }
+    });
+    if (!mandate) return this.reviewMandate(tx, entity, "The mandate is not stored locally.");
+
+    await tx.$queryRaw`
+      SELECT id FROM gateway_subscriptions WHERE id = ${mandate.id} FOR UPDATE
+    `;
+    const current = await tx.gatewaySubscription.findUniqueOrThrow({
+      where: { id: mandate.id }
+    });
+    const status =
+      typeof entity.status === "string" && entity.status
+        ? entity.status
+        : eventType.split(".")[1];
+    await tx.gatewaySubscription.update({
+      where: { id: current.id },
+      data: { status }
+    });
+
+    const paymentWrapper = isRecord(payload.payment) ? payload.payment : null;
+    const pay =
+      paymentWrapper && isRecord(paymentWrapper.entity) ? paymentWrapper.entity : null;
+    const gatewayPaymentId = typeof pay?.id === "string" ? pay.id : null;
+    const reason =
+      typeof entity.error_description === "string" && entity.error_description.trim()
+        ? entity.error_description.trim().slice(0, 255)
+        : `The mandate is ${status}.`;
+    const days = await this.settings.dunningRetryDays(tx, current.branchId);
+    await upsertStaffTask(tx, {
+      branchId: current.branchId,
+      clientId: current.clientId,
+      kind: "autopay_halted",
+      title: "Autopay needs attention",
+      body: reason,
+      dueDate: addDays(todayISO(), days),
+      metadata: {
+        mandateId: current.id,
+        gatewaySubscriptionId: entity.id,
+        planId: current.planId,
+        amountPaise: current.amountPaise,
+        reason,
+        gatewayPaymentId
+      },
+      dedupePath: ["mandateId"],
+      dedupeValue: current.id
+    });
+    await writeAudit(tx, {
+      branchId: current.branchId,
+      userId: current.createdBy,
+      action: "mandate.halted",
+      entity: "gateway_subscription",
+      entityId: current.id,
+      details: { status, reason, gatewayPaymentId }
+    });
+    return "processed";
+  }
+
+  private async reviewMandate(
+    tx: Tx,
+    entity: JsonRecord,
+    reason: string
+  ): Promise<DispatchResult> {
+    const notes = isRecord(entity.notes) ? entity.notes : {};
+    const branchId = Number(notes.branch_id);
+    if (!Number.isInteger(branchId) || branchId <= 0) return "needs_review";
+    const gatewaySubscriptionId = String(entity.id);
+    await upsertStaffTask(tx, {
+      branchId,
+      clientId: null,
+      kind: "gateway_review",
+      title: "Autopay mandate needs review",
+      body: reason,
+      dueDate: todayISO(),
+      metadata: { gatewaySubscriptionId, reason },
+      dedupePath: ["gatewaySubscriptionId"],
+      dedupeValue: gatewaySubscriptionId
+    });
+    await writeAudit(tx, {
+      branchId,
+      userId: null,
+      action: "mandate.review",
+      entity: "gateway_subscription",
+      details: { gatewaySubscriptionId, reason }
+    });
+    return "needs_review";
+  }
+
+  private async refreshMandate(
+    tx: Tx,
+    mandateId: number,
+    start: string | null,
+    end: string | null,
+    paidCount: number | null
+  ) {
+    if (!start && !end && paidCount == null) return;
+    await tx.gatewaySubscription.update({
+      where: { id: mandateId },
+      data: {
+        ...(start ? { currentStart: dateOnly(start) } : {}),
+        ...(end ? { currentEnd: dateOnly(end) } : {}),
+        ...(paidCount != null ? { paidCount } : {})
+      }
+    });
+  }
+
   private async review(
     tx: Tx,
     input: {
       branchId: number;
       clientId: number | null;
       orderId: number | null;
-      gatewayOrderId: string;
+      mandateId?: number | null;
+      gatewayOrderId: string | null;
       gatewayPaymentId: string;
       amountPaise: number;
       reason: string;
       actorUserId: number | null;
     }
   ): Promise<DispatchResult> {
-    const dedupePath = input.orderId ? ["orderId"] : ["gatewayPaymentId"];
-    const dedupeValue = input.orderId ?? input.gatewayPaymentId;
+    const dedupePath = input.orderId
+      ? ["orderId"]
+      : input.mandateId
+        ? ["mandateId"]
+        : ["gatewayPaymentId"];
+    const dedupeValue = input.orderId ?? input.mandateId ?? input.gatewayPaymentId;
     await upsertStaffTask(tx, {
       branchId: input.branchId,
       clientId: input.clientId,
@@ -526,6 +839,7 @@ export class GatewayWebhooksService {
       dueDate: todayISO(),
       metadata: {
         orderId: input.orderId,
+        mandateId: input.mandateId ?? null,
         gatewayOrderId: input.gatewayOrderId,
         gatewayPaymentId: input.gatewayPaymentId,
         amountPaise: input.amountPaise,
