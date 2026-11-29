@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { BillingService } from "../src/billing/billing.service.js";
 import { addDays, dateOnly, todayISO } from "../src/common/dates.js";
 import { RemindersService } from "../src/reminders/reminders.service.js";
 import { resetDb } from "./helpers/db.js";
@@ -219,5 +220,83 @@ describe("reminders", () => {
     expect(
       await ctx.prisma.staffTask.count({ where: { kind: "renewal_due", status: "open" } })
     ).toBe(1);
+  });
+
+  it("closes a balance task when a desk payment clears the balance", async () => {
+    const { client, subscription } = await member({
+      endDate: addDays(today, 30),
+      totalPaise: 200000,
+      paidPaise: 100000
+    });
+    await service.runForBranch(branchId);
+    const owner = await ctx.prisma.user.create({
+      data: {
+        branchId,
+        role: "owner",
+        name: "Owner",
+        email: "owner@example.com",
+        passwordHash: "x"
+      }
+    });
+    const billing = ctx.app.get(BillingService);
+    await ctx.prisma.$transaction((tx) =>
+      billing.addPaymentInTx(
+        tx,
+        { branchId, actorUserId: owner.id, canDiscount: false },
+        subscription.id,
+        { amountPaise: 100000, mode: "Cash", paidAt: today }
+      )
+    );
+    const task = await ctx.prisma.staffTask.findFirstOrThrow({
+      where: { kind: "balance_due", clientId: client.id }
+    });
+    expect(task.status).toBe("done");
+  });
+
+  it("closes the previous renewal task when a renewal is sold", async () => {
+    const old = await member({ endDate: addDays(today, 3) });
+    await service.runForBranch(branchId);
+    const plan = await ctx.prisma.membershipPlan.create({
+      data: {
+        branchId,
+        name: "Renewal plan",
+        pricePaise: 200000,
+        discountPricePaise: 200000,
+        totalPricePaise: 200000,
+        tenureValue: 1,
+        tenureUnit: "months"
+      }
+    });
+    const owner = await ctx.prisma.user.create({
+      data: {
+        branchId,
+        role: "owner",
+        name: "Owner",
+        email: "owner@example.com",
+        passwordHash: "x"
+      }
+    });
+    const billing = ctx.app.get(BillingService);
+    await ctx.prisma.$transaction((tx) =>
+      billing.createSaleInTx(
+        tx,
+        { branchId, actorUserId: owner.id, canDiscount: true },
+        {
+          clientId: old.client.id,
+          planId: plan.id,
+          startDate: addDays(today, 4),
+          previousSubscriptionId: old.subscription.id
+        }
+      )
+    );
+    const task = await ctx.prisma.staffTask.findFirstOrThrow({
+      where: { kind: "renewal_due", clientId: old.client.id }
+    });
+    expect(task.status).toBe("done");
+    const result = await service.runForBranch(branchId);
+    expect(result.renewal).toBe(0);
+    expect(
+      await ctx.prisma.staffTask.count({ where: { kind: "renewal_due", status: "open" } })
+    ).toBe(0);
   });
 });

@@ -6,6 +6,7 @@ import { can } from "../auth/permissions.js";
 import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
 import { addDays, dateOnly, daysBetween, isoDate, planEndDate, todayISO } from "../common/dates.js";
+import { closeStaffTasks } from "../common/staff-tasks.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import {
@@ -150,6 +151,9 @@ export class BillingService {
       where: { id: subscription.id },
       data: { paymentStatus: balance - amount <= 0 ? "paid" : "partial" }
     });
+    if (balance - amount <= 0) {
+      await closeStaffTasks(tx, branchId, "balance_due", ["subscriptionId"], subscription.id);
+    }
     await this.recalculateClientStatus(tx, subscription.clientId);
     await writeAudit(tx, {
       branchId,
@@ -843,6 +847,15 @@ export class BillingService {
     });
     const code = `SUB-${100000000 + created.id}`;
     await tx.subscription.update({ where: { id: created.id }, data: { code } });
+    if (input.previousSubscriptionId) {
+      await closeStaffTasks(
+        tx,
+        branchId,
+        "renewal_due",
+        ["subscriptionId"],
+        input.previousSubscriptionId
+      );
+    }
 
     if (input.enquiryId) {
       const enquiry = await tx.enquiry.findFirst({
