@@ -39,6 +39,7 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { CollectOnlineDialog } from "@/components/billing/online-payment-dialogs";
 import { apiGet, apiSend } from "@/lib/api";
 import { formatDate, formatINR } from "@/lib/format";
 import type {
@@ -179,6 +180,7 @@ export function BillingPanel({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode | null>(null);
+  const [online, setOnline] = useState<"collect" | "autopay" | null>(null);
   const [form, setForm] = useState<FormState>({});
   const openedEnquiry = useRef(false);
   useEffect(() => {
@@ -492,6 +494,15 @@ export function BillingPanel({
               </Button>
             );
           })}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!canPay && !canRenew}
+            onClick={() => setOnline("collect")}
+          >
+            <CreditCard />
+            Collect online
+          </Button>
         </div>
 
         <Table>
@@ -1017,6 +1028,17 @@ export function BillingPanel({
           )}
         </DialogContent>
       </Dialog>
+
+      {online === "collect" && (
+        <CollectOnlineDialog
+          open
+          onOpenChange={(next) => !next && setOnline(null)}
+          member={member}
+          subscriptions={subscriptions}
+          plans={lookups.plans}
+          settings={billing}
+        />
+      )}
     </Card>
   );
 }
