@@ -526,4 +526,23 @@ describe("gateway payments", () => {
       .toBe("created");
     expect(await ctx.prisma.payment.count()).toBe(0);
   });
+
+  it("stores a refund and opens one review task without touching the ledger", async () => {
+    const sale = await sell({ receivedAmountPaise: 200000 }).expect(201);
+    const payment = await ctx.prisma.payment.findFirstOrThrow({ where: { subscriptionId: sale.body.subscription.id } });
+    const event = { event: "refund.created", payload: { refund: { entity: {
+      id: "rfnd_1", payment_id: payment.gatewayPaymentId ?? "pay_manual", amount: 5000,
+      status: "processed", notes: { branch_id: String(branchId) }
+    } } } };
+    await signed(event, "evt_refund").expect(200);
+    await signed(event, "evt_refund").expect(200);
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "gateway_review", status: "open" } })).toBe(1);
+    expect(await ctx.prisma.payment.count()).toBe(1);
+  });
+
+  it("stores an unknown event as ignored", async () => {
+    await signed({ event: "payment.authorized", payload: {} }, "evt_unknown").expect(200);
+    expect((await ctx.prisma.webhookEvent.findUniqueOrThrow({ where: { eventId: "evt_unknown" } })).status)
+      .toBe("ignored");
+  });
 });

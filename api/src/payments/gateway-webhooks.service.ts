@@ -153,7 +153,7 @@ export class GatewayWebhooksService {
     let result: DispatchResult;
     try {
       result = await this.prisma.$transaction((tx) =>
-        this.dispatch(tx, row.eventType, row.payload)
+        this.dispatch(tx, row.eventId, row.eventType, row.payload)
       );
     } catch (error) {
       if (isDuplicatePayment(error)) {
@@ -178,6 +178,7 @@ export class GatewayWebhooksService {
 
   private dispatch(
     tx: Tx,
+    eventId: string,
     eventType: string,
     payload: Prisma.JsonValue
   ): Promise<DispatchResult> {
@@ -201,6 +202,10 @@ export class GatewayWebhooksService {
       case "subscription.pending":
       case "subscription.halted":
         return this.haltMandate(tx, eventType, body);
+      case "refund.created":
+        return this.reviewEvent(tx, eventId, eventType, body, "refund");
+      case "payment.dispute.created":
+        return this.reviewEvent(tx, eventId, eventType, body, "dispute");
       default:
         return Promise.resolve("ignored");
     }
@@ -516,6 +521,54 @@ export class GatewayWebhooksService {
         amountPaise,
         reason
       }
+    });
+    return "processed";
+  }
+
+  private async reviewEvent(
+    tx: Tx,
+    eventId: string,
+    eventType: string,
+    payload: JsonRecord,
+    kind: "refund" | "dispute"
+  ): Promise<DispatchResult> {
+    const wrapper = isRecord(payload[kind]) ? payload[kind] : null;
+    const entity = wrapper && isRecord(wrapper.entity) ? wrapper.entity : null;
+    if (!entity) {
+      throw new ApiError(400, "WEBHOOK_BAD_PAYLOAD", "The review payload is incomplete.");
+    }
+    const entityId = typeof entity.id === "string" ? entity.id : eventId;
+    const paymentId = typeof entity.payment_id === "string" ? entity.payment_id : null;
+    const amountPaise = optionalInt(entity.amount) ?? 0;
+    const payment = paymentId
+      ? await tx.payment.findUnique({ where: { gatewayPaymentId: paymentId } })
+      : null;
+    const notes = isRecord(entity.notes) ? entity.notes : {};
+    const noteBranchId = Number(notes.branch_id);
+    const branchId =
+      payment?.branchId ??
+      (Number.isInteger(noteBranchId) && noteBranchId > 0 ? noteBranchId : null);
+    if (branchId == null) return "needs_review";
+
+    const reason = `${eventType} ${entityId}`;
+    await upsertStaffTask(tx, {
+      branchId,
+      clientId: payment?.clientId ?? null,
+      kind: "gateway_review",
+      title: kind === "refund" ? "Refund needs review" : "Payment dispute needs review",
+      body: reason,
+      dueDate: todayISO(),
+      metadata: { eventId, entityId, gatewayPaymentId: paymentId, amountPaise, reason },
+      dedupePath: ["eventId"],
+      dedupeValue: eventId
+    });
+    await writeAudit(tx, {
+      branchId,
+      userId: payment?.createdBy ?? null,
+      action: "payment.gateway.review",
+      entity: "payment",
+      entityId: payment?.id,
+      details: { event: eventType, entityId, gatewayPaymentId: paymentId, amountPaise }
     });
     return "processed";
   }
