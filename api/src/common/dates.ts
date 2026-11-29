@@ -1,8 +1,8 @@
 const KOLKATA = "Asia/Kolkata";
 
-export function todayISO(now = new Date()): string {
+export function todayISO(now = new Date(), timeZone = KOLKATA): string {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: KOLKATA,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit"

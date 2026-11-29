@@ -19,7 +19,14 @@ export const clientListInclude = {
 export const subscriptionInclude = {
   client: { select: { firstName: true, lastName: true, code: true, phone: true } },
   plan: {
-    select: { name: true, tenureUnit: true, tenureValue: true, freezeDays: true, terms: true }
+    select: {
+      name: true,
+      tenureUnit: true,
+      tenureValue: true,
+      freezeDays: true,
+      terms: true,
+      isOneTime: true
+    }
   },
   trainer: { select: { name: true } },
   coupon: { select: { code: true } },

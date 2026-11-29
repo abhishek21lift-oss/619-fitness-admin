@@ -90,7 +90,7 @@ export class BillingSettingsService {
     return this.read(branchId);
   }
 
-  private async read(branchId: number): Promise<BillingSettingsJson> {
+  async read(branchId: number): Promise<BillingSettingsJson> {
     const rows = await this.prisma.setting.findMany({
       where: { branchId, key: { in: [...KEYS] } }
     });

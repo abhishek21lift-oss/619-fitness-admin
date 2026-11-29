@@ -12,6 +12,11 @@ describe("dates", () => {
   it("uses the Asia/Kolkata calendar day", () => {
     expect(todayISO(new Date("2026-11-08T19:00:00.000Z"))).toBe("2026-11-09");
   });
+  it("formats the calendar day in a branch timezone", () => {
+    const instant = new Date("2026-11-29T20:00:00.000Z");
+    expect(todayISO(instant, "Asia/Kolkata")).toBe("2026-11-30");
+    expect(todayISO(instant, "America/New_York")).toBe("2026-11-29");
+  });
   it("clamps month-end tenure before subtracting a day", () => {
     expect(planEndDate("2026-11-05", 1, "months")).toBe("2026-12-04");
     expect(planEndDate("2026-01-31", 1, "months")).toBe("2026-02-27");

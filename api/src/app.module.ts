@@ -20,6 +20,7 @@ import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PayrollModule } from "./payroll/payroll.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
 import { ProgramsModule } from "./programs/programs.module.js";
+import { RemindersModule } from "./reminders/reminders.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { StaffModule } from "./staff/staff.module.js";
@@ -38,6 +39,7 @@ import { WalletModule } from "./wallet/wallet.module.js";
     BranchesModule,
     MembersModule,
     BillingModule,
+    RemindersModule,
     DashboardModule,
     EnquiriesModule,
     ExpensesModule,

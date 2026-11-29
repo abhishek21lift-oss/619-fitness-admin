@@ -11,7 +11,7 @@ import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { gatewayEventId, verifyGatewaySignature } from "./gateway-signature.js";
-import { closeStaffTasks, upsertStaffTask } from "./staff-tasks.js";
+import { closeStaffTasks, upsertStaffTask } from "../common/staff-tasks.js";
 
 type DispatchResult = "processed" | "ignored" | "needs_review";
 type JsonRecord = Record<string, unknown>;

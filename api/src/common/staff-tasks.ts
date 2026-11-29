@@ -1,4 +1,4 @@
-import { dateOnly } from "../common/dates.js";
+import { dateOnly } from "./dates.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
 export type StaffTaskInput = {
@@ -30,7 +30,7 @@ function dedupeFilter(
 export async function upsertStaffTask(
   tx: Prisma.TransactionClient,
   input: StaffTaskInput
-): Promise<void> {
+): Promise<{ id: number; created: boolean }> {
   const where = dedupeFilter(input.branchId, input.kind, input.dedupePath, input.dedupeValue);
   const data = {
     clientId: input.clientId ?? null,
@@ -42,9 +42,9 @@ export async function upsertStaffTask(
   const existing = await tx.staffTask.findFirst({ where });
   if (existing) {
     await tx.staffTask.update({ where: { id: existing.id }, data });
-    return;
+    return { id: existing.id, created: false };
   }
-  await tx.staffTask.create({
+  const created = await tx.staffTask.create({
     data: {
       branchId: input.branchId,
       kind: input.kind,
@@ -52,6 +52,7 @@ export async function upsertStaffTask(
       ...data
     }
   });
+  return { id: created.id, created: true };
 }
 
 export async function closeStaffTasks(
