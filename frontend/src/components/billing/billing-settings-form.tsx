@@ -29,6 +29,7 @@ type SettingsForm = {
   freezeMaxDays: string;
   receiptPrefix: string;
   invoicePrefix: string;
+  dunningRetryDays: string;
 };
 
 function toForm(settings: BillingSettings): SettingsForm {
@@ -38,7 +39,8 @@ function toForm(settings: BillingSettings): SettingsForm {
     expiringDays: String(settings.expiring_days),
     freezeMaxDays: String(settings.freeze_max_days),
     receiptPrefix: settings.receipt_prefix,
-    invoicePrefix: settings.invoice_prefix
+    invoicePrefix: settings.invoice_prefix,
+    dunningRetryDays: String(settings.dunning_retry_days)
   };
 }
 
@@ -91,7 +93,8 @@ export function BillingSettingsForm({
           expiringDays: Number(form.expiringDays),
           freezeMaxDays: Number(form.freezeMaxDays),
           receiptPrefix: form.receiptPrefix.trim(),
-          invoicePrefix: form.invoicePrefix.trim()
+          invoicePrefix: form.invoicePrefix.trim(),
+          dunningRetryDays: Number(form.dunningRetryDays)
         }
       }),
     onSuccess: (updated) => {
@@ -220,6 +223,19 @@ export function BillingSettingsForm({
                     disabled={!canWrite}
                     value={form.freezeMaxDays}
                     onChange={(event) => update({ freezeMaxDays: event.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="settings-dunning">Dunning retry days</Label>
+                  <Input
+                    id="settings-dunning"
+                    type="number"
+                    min="1"
+                    max="30"
+                    required
+                    disabled={!canWrite}
+                    value={form.dunningRetryDays}
+                    onChange={(event) => update({ dunningRetryDays: event.target.value })}
                   />
                 </div>
                 <div className="space-y-2">

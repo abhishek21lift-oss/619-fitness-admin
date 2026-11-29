@@ -526,9 +526,32 @@ export interface BillingSettings {
   freeze_max_days: number;
   receipt_prefix: string;
   invoice_prefix: string;
+  dunning_retry_days: number;
   next_receipt_no: string;
   next_invoice_no: string;
 }
+
+export interface PaymentOrderCheckout {
+  order: { id: number; gateway_order_id: string; amount_paise: number;
+    currency: string; purpose: "dues" | "renewal"; status: string };
+  checkout: { provider: "mock" | "razorpay"; key_id: string | null; name: string;
+    prefill: { name: string; email: string | null; contact: string }; mock: boolean };
+}
+
+export interface PaymentOrderStatus {
+  order: { id: number; gateway_order_id: string | null; amount_paise: number;
+    currency: string; purpose: string; status: string; failure_reason: string | null };
+  payment_id: number | null;
+  receipt_no: string | null;
+}
+
+export interface GatewayMandate {
+  id: number; gateway_subscription_id: string; short_url: string | null;
+  status: string; amount_paise: number; plan_id: number;
+  current_start: string; current_end: string;
+}
+
+export interface MandatesResponse { rows: GatewayMandate[]; }
 
 export interface PaymentRow {
   id: number;
