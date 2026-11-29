@@ -291,4 +291,53 @@ describe("gateway payments", () => {
       .send(body).expect(400);
     expect(await ctx.prisma.webhookEvent.count()).toBe(0);
   });
+
+  it("captures a renewal order into a linked subscription", async () => {
+    const sale = await sell({ startDate: addDays(todayISO(), -5) }).expect(201);
+    const expectedStart = addDays(sale.body.subscription.end_date, 1);
+    const expectedEnd = planEndDate(expectedStart, 1, "months");
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "renewal", planId: defaultPlan.id })
+      .expect(201);
+    await desk.post(`/api/v1/payments/orders/${created.body.order.id}/mock-pay`)
+      .set("x-csrf-token", deskCsrf).send({ outcome: "captured" }).expect(201);
+
+    const rows = await ctx.prisma.subscription.findMany({
+      where: { clientId: defaultClient.id }, orderBy: { id: "asc" }
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({
+      previousSubscriptionId: sale.body.subscription.id,
+      totalAmountPaise: 200000,
+      paymentStatus: "paid"
+    });
+    expect(rows[1].startDate.toISOString().slice(0, 10)).toBe(expectedStart);
+    expect(rows[1].endDate.toISOString().slice(0, 10)).toBe(expectedEnd);
+  });
+
+  it("records a partial capture and opens one partial task", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    await signed(capturedEvent(created.body.order.gateway_order_id, "pay_partial", 40000), "evt_partial")
+      .expect(200);
+
+    const sub = await ctx.prisma.subscription.findUniqueOrThrow({ where: { id: sale.body.subscription.id } });
+    expect(sub.paymentStatus).toBe("partial");
+    const payment = await ctx.prisma.payment.findUniqueOrThrow({ where: { gatewayPaymentId: "pay_partial" } });
+    expect(payment.amountPaise).toBe(40000);
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "partial_payment", status: "open" } })).toBe(1);
+  });
+
+  it("reviews an overpayment without allocating it", async () => {
+    const sale = await sell({ receivedAmountPaise: 100000 }).expect(201);
+    const created = await desk.post("/api/v1/payments/orders").set("x-csrf-token", deskCsrf)
+      .send({ clientId: defaultClient.id, purpose: "dues", subscriptionId: sale.body.subscription.id })
+      .expect(201);
+    await signed(capturedEvent(created.body.order.gateway_order_id, "pay_over", 100001), "evt_over")
+      .expect(200);
+    expect(await ctx.prisma.payment.count({ where: { gatewayPaymentId: "pay_over" } })).toBe(0);
+    expect(await ctx.prisma.staffTask.count({ where: { kind: "gateway_review" } })).toBe(1);
+  });
 });

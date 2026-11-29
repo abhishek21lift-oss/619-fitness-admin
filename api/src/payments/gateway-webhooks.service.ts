@@ -378,6 +378,24 @@ export class GatewayWebhooksService {
     });
     await closeStaffTasks(tx, current.branchId, "payment_failed", ["orderId"], current.id);
     await closeStaffTasks(tx, current.branchId, "partial_payment", ["orderId"], current.id);
+    if (amount < current.amountPaise) {
+      await upsertStaffTask(tx, {
+        branchId: current.branchId,
+        clientId: current.clientId,
+        kind: "partial_payment",
+        title: "Online payment is partially paid",
+        body: "The captured amount is less than the order amount.",
+        dueDate: todayISO(),
+        metadata: {
+          orderId: current.id,
+          gatewayPaymentId,
+          amountPaise: amount,
+          expectedPaise: current.amountPaise
+        },
+        dedupePath: ["orderId"],
+        dedupeValue: current.id
+      });
+    }
     await writeAudit(tx, {
       branchId: current.branchId,
       userId: current.createdBy,
