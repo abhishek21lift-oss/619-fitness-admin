@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type { SessionUser } from "../auth/auth.types.js";
 import { resolveBranchId } from "../auth/branch-scope.js";
 import { BillingService, type GatewayPaymentMeta, type Tx } from "../billing/billing.service.js";
@@ -55,6 +55,8 @@ export class GatewayWebhooksService {
     private readonly billing: BillingService,
     private readonly settings: BillingSettingsService
   ) {}
+
+  private readonly logger = new Logger(GatewayWebhooksService.name);
 
   async receive(input: { rawBody?: Buffer; signature?: string; eventId?: string }) {
     if (!input.rawBody) {
@@ -146,6 +148,39 @@ export class GatewayWebhooksService {
     });
     await this.dispatchAndFinish(eventId);
     return { ok: true };
+  }
+
+  async retryFailed(): Promise<{ retried: number; failed: number }> {
+    const events = await this.prisma.webhookEvent.findMany({
+      where: {
+        status: "failed",
+        attempts: { lt: 5 },
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+      },
+      orderBy: { id: "asc" },
+      take: 20,
+      select: { eventId: true }
+    });
+    let retried = 0;
+    let failed = 0;
+    for (const event of events) {
+      const claimed = await this.prisma.webhookEvent.updateMany({
+        where: { eventId: event.eventId, status: "failed", attempts: { lt: 5 } },
+        data: { status: "processing", attempts: { increment: 1 } }
+      });
+      if (!claimed.count) continue;
+      try {
+        await this.dispatchAndFinish(event.eventId);
+        retried += 1;
+      } catch (error) {
+        failed += 1;
+        this.logger.error(
+          `Webhook retry failed for ${event.eventId}`,
+          error instanceof Error ? error.stack : undefined
+        );
+      }
+    }
+    return { retried, failed };
   }
 
   private async dispatchAndFinish(eventId: string) {

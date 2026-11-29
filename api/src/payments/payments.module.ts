@@ -10,6 +10,7 @@ import { GatewayPaymentsController } from "./payments.controller.js";
 @Module({
   imports: [AuthModule, BillingModule],
   controllers: [GatewayPaymentsController, GatewayWebhooksController],
-  providers: [PaymentOrdersService, GatewayWebhooksService, MandatesService]
+  providers: [PaymentOrdersService, GatewayWebhooksService, MandatesService],
+  exports: [GatewayWebhooksService]
 })
 export class PaymentsModule {}

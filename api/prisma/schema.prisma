@@ -1345,6 +1345,7 @@ model WebhookEvent {
   eventType   String    @map("event_type")
   payload     Json
   status      String    @default("received")
+  attempts    Int       @default(0)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
 
