@@ -73,9 +73,10 @@ The split in option 1 is deployment work with no deployment target in the repo y
 
 ### Reminder selection
 
-- Load the branch's subscriptions with `subscriptionInclude` plus `plan.isOneTime`, where subscription status is not `cancelled` or `deleted` and the client is not deleted. `BillingSettingsService.read` becomes public so the job can read `expiring_days` per branch.
-- **Renewal:** status `active`, plan is not one-time, and `endDate` is between today and `today + expiring_days` (branch billing setting, default 7).
-- **Balance due:** `serializeSubscription(row).balance_paise > 0`.
+- Load the branch's subscriptions with `subscriptionInclude` (which gains `plan.isOneTime`), where subscription status is not `cancelled` or `deleted` and the client is not deleted. `BillingSettingsService.read` becomes public so the job can read `expiring_days` per branch.
+- **Renewal:** status `active`, plan is not one-time, `startDate <= today`, `endDate` between today and `today + expiring_days` (branch billing setting, default 7), and no non-cancelled, non-deleted `renewals` child. An early renewal creates a child through `previousSubscriptionId`, so the old subscription leaves the set and its reminder does not reappear.
+- **Balance due:** `serializeSubscription(row).balance_paise > 0`. Any non-cancelled subscription can owe money, including one that has been renewed.
+- `today` is computed in the branch's timezone: `todayISO(new Date(), branch.timezone)`. The existing helper gains an optional timezone parameter defaulting to Kolkata.
 - For each row, call `upsertStaffTask` with:
   - kind `renewal_due` or `balance_due`
   - dedupe path `["subscriptionId"]`, value `subscription.id`
@@ -90,7 +91,7 @@ The split in option 1 is deployment work with no deployment target in the repo y
 ### Reminder lifecycle
 
 - A second run for the same branch and day updates the same open task; dedupe prevents duplicates.
-- A task staff marked done is not reopened by the same run. The next daily run creates a new one if the subscription is still due.
+- 4c has no manual task-completion action. `upsertStaffTask` matches only `status: "open"`, so a done task is never reopened; a later run creates a new task if the subscription is still due.
 - Reconciliation runs before creation: load open `renewal_due` and `balance_due` tasks for the branch, read `metadata.subscriptionId`, and close any whose subscription is no longer in the relevant set (renewed, paid, cancelled, deleted).
 - `BillingService.addPaymentInTx` closes `balance_due` for the subscription when the new balance reaches zero, so a desk or gateway payment clears the reminder immediately.
 - `BillingService.createSaleInTx` closes `renewal_due` for `previousSubscriptionId`, so the Renew button clears the reminder immediately.
@@ -118,6 +119,7 @@ The split in option 1 is deployment work with no deployment target in the repo y
 - The socket joins `branch:<id>` for every accessible branch. Owner and admin join all branches; other roles use `accessibleBranchIds`. The branch switcher reloads the page, and because the socket already holds every accessible branch, no in-socket branch switch is needed.
 - `afterInit` stores the server. `emitToBranch(branchId, type, data)` is a no-op before init and emits one channel, event `"event"`:
   `{ type, branchId, at, data }`.
+- After the room joins, the gateway emits `ready` to the connecting client with `{ branches: ids }`. The browser ignores it; the realtime test waits for it so a check-in cannot race the join.
 - Payloads carry IDs and counts only:
   - `attendance.checkin` / `attendance.checkout`: `{ attendanceId, clientId }`
   - `class.capacity`: `{ sessionId }`
@@ -139,9 +141,9 @@ The split in option 1 is deployment work with no deployment target in the repo y
 - `frontend/src/components/realtime-listener.tsx`, mounted in `AppShell` inside the session provider.
 - Connects with `io(url, { withCredentials: true })` to the gateway namespace, `<url>/realtime`. The URL is `NEXT_PUBLIC_REALTIME_URL`, or `http://localhost:3002` in development, or the page origin otherwise.
 - On `"event"`:
-  - attendance: invalidate `["attendance"]` and `["dashboard"]`.
+  - attendance: invalidate `["attendance"]`, `["dashboard"]`, and `["member"]`.
   - `class.capacity`: invalidate `["class-session"]`, `["class-sessions"]`, and `["bookings"]`.
-  - `payment.received`: invalidate `["subscriptions"]`, `["dues"]`, `["payments"]`, `["member"]`, and `["billing"]`; schedule a refresh.
+  - `payment.received`: invalidate `["subscriptions"]`, `["dues"]`, `["payments"]`, `["member"]`, and `["dashboard"]`; schedule a refresh.
   - `task.created`: schedule a refresh.
 - A single debounced `router.refresh()` (750 ms) serves payment and task events, so server-rendered screens such as the AI card update.
 - After a reconnect, invalidate everything once to catch events missed while offline.
@@ -169,12 +171,14 @@ The split in option 1 is deployment work with no deployment target in the repo y
   - active subscription ending inside `expiring_days` creates one `renewal_due` task with the draft in the body.
   - a subscription with a balance creates one `balance_due` task.
   - a second run keeps one task per subscription.
+  - a renewed subscription with a linked successor is not reminded again.
+  - a future-dated subscription is not reminded.
   - a desk payment that clears the balance closes the task.
   - a renewal closes the previous subscription's task.
   - a cancelled or expired subscription is closed by reconciliation.
-  - a task marked done is recreated on the next run while still due.
-- `api/test/webhook-retry.e2e-spec.ts`: insert a failed `payment.failed` event for a real order, call `retryFailed`, and assert the event becomes `processed` with `attempts = 1`. An event at the attempt cap is skipped. A malformed event stays failed and increments.
-- `api/test/realtime.e2e-spec.ts`: start the app with `listen(0)`, log in, connect a socket with the session cookie, POST a check-in, and expect `attendance.checkin`. An unauthenticated socket is disconnected.
+  - a done task is never reopened; a later run creates a new one while still due. Tests set `done` directly because 4c has no completion endpoint.
+- `api/test/webhook-retry.e2e-spec.ts`: insert a failed `payment.failed` event for a real order, call `retryFailed`, and assert the event becomes `processed` with `attempts = 1`. An event at the attempt cap is skipped. A malformed event stays failed and increments. An event older than 24 hours is skipped.
+- `api/test/realtime.e2e-spec.ts`: start the app with `listen(0)`, log in, connect a socket with the session cookie, wait for `ready`, POST a check-in, and expect `attendance.checkin`. An unauthenticated socket is disconnected.
 - Existing tests keep passing after the staff-task helper move.
 - Full gate: `cd api && npm test && npm run build && npm run lint`, then `cd frontend && npm run typecheck && npm run lint && npm run build`.
 
