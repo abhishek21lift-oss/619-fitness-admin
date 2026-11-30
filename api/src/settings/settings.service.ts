@@ -5,6 +5,7 @@ import { ApiError } from "../common/api-error.js";
 import { writeAudit } from "../common/audit.js";
 import { PrismaService } from "../db/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { JobsService } from "../jobs/jobs.service.js";
 import {
   FC_BOOL_KEYS,
   FC_NUMBER_KEYS,
@@ -83,7 +84,10 @@ function asBoolean(value: unknown): boolean {
 
 @Injectable()
 export class SettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobsService
+  ) {}
 
   async getBranch(user: SessionUser): Promise<BranchJson> {
     const branch = await this.prisma.branch.findUniqueOrThrow({
@@ -134,17 +138,19 @@ export class SettingsService {
     if (input.currency !== undefined) data.currency = input.currency;
     if (input.timezone !== undefined) data.timezone = input.timezone;
 
-    await this.prisma.$transaction(async (tx) => {
-      const branch = await tx.branch.update({ where: { id: branchId }, data });
+    const branch = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.branch.update({ where: { id: branchId }, data });
       await writeAudit(tx, {
         branchId,
         userId: user.id,
         action: "branch.update",
         entity: "branch",
         entityId: branchId,
-        details: { name: branch.name, code: branch.code }
+        details: { name: row.name, code: row.code }
       });
+      return row;
     });
+    await this.jobs.syncBranch({ id: branch.id, timezone: branch.timezone });
 
     return this.getBranch(user);
   }

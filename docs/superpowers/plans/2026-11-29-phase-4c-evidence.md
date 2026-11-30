@@ -78,6 +78,49 @@ This mutates the local development seed only; tests use `ydl_test`.
 - `cd api && npm test` took about 11 minutes on this run; earlier runs of
   the same suite took 3–5 minutes. No test failed.
 
+## Whole-branch review
+
+A fresh review of `05dcac5..9bd63ed` returned FIX FIRST with no Critical
+and three Important findings. All three were fixed before merge.
+
+1. **Branch timezone changes did not reschedule reminders.**
+   `SettingsService.updateBranch` updated the row but never called
+   `JobsService.syncBranch`, so a timezone change kept the old 08:00
+   schedule. The service now injects `JobsService`, returns the updated
+   branch from the transaction, and syncs the scheduler after commit;
+   `SettingsModule` imports `JobsModule`.
+2. **Any string passed timezone validation.** The schemas accepted
+   `timezone: "Mars/Olympus"`, and BullMQ would fail at schedule time.
+   A shared `timezoneSchema` now validates IANA names with
+   `Intl.DateTimeFormat`; settings and branch create/update use it.
+3. **An unexpected retry throw left the webhook claimed.** `retryFailed`
+   moved a row to `processing` before dispatch, but the catch block only
+   logged. The catch now returns `processing` rows for that event to
+   `failed`, so the next sweep can pick them up.
+
+New tests cover all three: invalid timezone rejection in settings and
+branch creation, `syncBranch` called with the updated branch, and an
+unexpected dispatch throw leaving the event `failed` with its attempt
+counted. Targeted run: 3 files / 25 tests passed.
+
+Post-fix gates: `npm run build`, `npm run lint`, and
+`npm run check:schema` (64 legacy tables) pass; `npm test` passes
+55 files / 439 tests.
+
+Minor findings and coverage gaps from the same review were recorded but
+not fixed:
+
+- Reminder reconciliation reads subscriptions outside the transaction
+  that writes tasks.
+- `previousSubscriptionId` ownership is not checked when closing a
+  `renewal_due` task.
+- Task closes do not emit `task.created`.
+- The frontend listener treats the first successful reconnect as the
+  initial connect and refreshes once unnecessarily.
+- Untested paths: duplicate-open-visit rollback, cross-branch socket
+  join, `attendance.checkout` emission, `payment.received` through the
+  signed `receive()` path, scheduler timezone, and the frontend listener.
+
 ## Known limits
 
 - One API instance only. Without the Socket.io Redis adapter, events

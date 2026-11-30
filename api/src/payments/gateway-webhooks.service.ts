@@ -176,6 +176,10 @@ export class GatewayWebhooksService {
         retried += 1;
       } catch (error) {
         failed += 1;
+        await this.prisma.webhookEvent.updateMany({
+          where: { eventId: event.eventId, status: "processing" },
+          data: { status: "failed" }
+        });
         this.logger.error(
           `Webhook retry failed for ${event.eventId}`,
           error instanceof Error ? error.stack : undefined

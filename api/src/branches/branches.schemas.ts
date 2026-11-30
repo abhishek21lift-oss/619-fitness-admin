@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CURRENCIES } from "../settings/settings.schemas.js";
+import { CURRENCIES, timezoneSchema } from "../settings/settings.schemas.js";
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
@@ -20,7 +20,7 @@ const branchFields = {
   email: z.union([z.literal(""), z.null(), z.string().trim().email().max(160)]).optional(),
   logo: z.union([z.literal(""), z.null(), z.string().trim().url().max(500)]).optional(),
   currency: z.enum(CURRENCIES).optional(),
-  timezone: z.string().trim().min(1).max(64).optional()
+  timezone: timezoneSchema.optional()
 };
 
 export const createBranchSchema = z.object(branchFields).strict();

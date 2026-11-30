@@ -194,6 +194,12 @@ describe("multi-branch", () => {
       .send({ name: "Dup", code: "BRANCH-A" })
       .expect(400);
 
+    await owner
+      .post("/api/v1/branches")
+      .set("x-csrf-token", ownerCsrf)
+      .send({ name: "Bad timezone", code: "BAD-TZ", timezone: "Nowhere/Zone" })
+      .expect(400);
+
     await owner.delete(`/api/v1/branches/${branchA.id}`).expect(404);
   });
 

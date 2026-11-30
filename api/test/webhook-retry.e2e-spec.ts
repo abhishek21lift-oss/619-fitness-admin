@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GatewayWebhooksService } from "../src/payments/gateway-webhooks.service.js";
 import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
@@ -15,6 +15,9 @@ describe("webhook retry", () => {
     service = ctx.app.get(GatewayWebhooksService);
   });
   afterAll(async () => ctx.close());
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   beforeEach(async () => {
     await resetDb(ctx.prisma);
     seq = 0;
@@ -107,5 +110,19 @@ describe("webhook retry", () => {
     await expect(service.retryFailed()).resolves.toEqual({ retried: 0, failed: 0 });
     const row = await ctx.prisma.webhookEvent.findUniqueOrThrow({ where: { id: event.id } });
     expect(row.attempts).toBe(0);
+  });
+
+  it("returns an unexpectedly failed retry to the failed pool", async () => {
+    const event = await failedPaymentEvent();
+    vi.spyOn(
+      service as unknown as { dispatchAndFinish: (eventId: string) => Promise<void> },
+      "dispatchAndFinish"
+    ).mockRejectedValueOnce(new Error("boom"));
+
+    await expect(service.retryFailed()).resolves.toEqual({ retried: 0, failed: 1 });
+
+    const row = await ctx.prisma.webhookEvent.findUniqueOrThrow({ where: { id: event.id } });
+    expect(row.status).toBe("failed");
+    expect(row.attempts).toBe(1);
   });
 });

@@ -16,6 +16,20 @@ export const CURRENCIES = [
   "PKR"
 ] as const;
 
+export const timezoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Use a valid IANA timezone, e.g. Asia/Kolkata");
+
 export const branchProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
@@ -33,7 +47,7 @@ export const branchProfileSchema = z
     phone: optionalText(20),
     email: z.union([z.literal(""), z.null(), z.string().trim().email().max(160)]).optional(),
     currency: z.enum(CURRENCIES).optional(),
-    timezone: z.string().trim().min(1).max(64).optional()
+    timezone: timezoneSchema.optional()
   })
   .strict()
   .refine((input) => Object.keys(input).length > 0, "Provide at least one field");

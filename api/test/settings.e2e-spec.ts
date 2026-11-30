@@ -1,9 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser, loginAgent } from "./helpers/auth.js";
 import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
+import { JobsService } from "../src/jobs/jobs.service.js";
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -29,6 +30,10 @@ describe("branch and fitness-center settings", () => {
 
   afterAll(async () => {
     await ctx.close();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   beforeEach(async () => {
@@ -108,6 +113,20 @@ describe("branch and fitness-center settings", () => {
     expect(audit.branchId).toBe(branchA.id);
     expect(audit.userId).toBe(managerId);
     expect(audit.detailsJson).toMatchObject({ name: "Branch A Updated", code: "BRANCH-A" });
+  });
+
+  it("rejects an invalid timezone", async () => {
+    const res = await patchBranch(manager, managerCsrf, { timezone: "Mars/Olympus" }).expect(400);
+    expect(res.body.error.fields).toHaveProperty("timezone");
+  });
+
+  it("syncs the reminder schedule when the timezone changes", async () => {
+    const jobs = app.get(JobsService);
+    const spy = vi.spyOn(jobs, "syncBranch").mockResolvedValue(undefined);
+
+    await patchBranch(manager, managerCsrf, { timezone: "Asia/Dubai" }).expect(200);
+
+    expect(spy).toHaveBeenCalledWith({ id: branchA.id, timezone: "Asia/Dubai" });
   });
 
   it("rejects a code owned by another branch but accepts the branch's own code", async () => {
