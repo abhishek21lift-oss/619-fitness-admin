@@ -30,6 +30,11 @@ export const timezoneSchema = z
     }
   }, "Use a valid IANA timezone, e.g. Asia/Kolkata");
 
+export const gstinSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "Use a valid 15-character GSTIN");
+
 export const branchProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
@@ -46,16 +51,7 @@ export const branchProfileSchema = z
     pincode: optionalText(10),
     phone: optionalText(20),
     email: z.union([z.literal(""), z.null(), z.string().trim().email().max(160)]).optional(),
-    gstNo: z
-      .union([
-        z.literal(""),
-        z.null(),
-        z
-          .string()
-          .trim()
-          .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "Use a valid 15-character GSTIN")
-      ])
-      .optional(),
+    gstNo: z.union([z.literal(""), z.null(), gstinSchema]).optional(),
     currency: z.enum(CURRENCIES).optional(),
     timezone: timezoneSchema.optional()
   })
