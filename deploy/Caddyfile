@@ -1,0 +1,7 @@
+{
+  email {$TLS_EMAIL}
+}
+
+{$DOMAIN} {
+  import routes.caddy
+}

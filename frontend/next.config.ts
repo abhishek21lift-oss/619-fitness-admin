@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   agentRules: false,
   experimental: {
     authInterrupts: true

@@ -1,0 +1,4 @@
+{$DOMAIN} {
+  tls internal
+  import routes.caddy
+}
