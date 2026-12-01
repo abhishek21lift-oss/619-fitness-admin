@@ -46,6 +46,16 @@ export const branchProfileSchema = z
     pincode: optionalText(10),
     phone: optionalText(20),
     email: z.union([z.literal(""), z.null(), z.string().trim().email().max(160)]).optional(),
+    gstNo: z
+      .union([
+        z.literal(""),
+        z.null(),
+        z
+          .string()
+          .trim()
+          .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "Use a valid 15-character GSTIN")
+      ])
+      .optional(),
     currency: z.enum(CURRENCIES).optional(),
     timezone: timezoneSchema.optional()
   })

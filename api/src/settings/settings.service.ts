@@ -61,6 +61,7 @@ export type BranchJson = {
   logo: string | null;
   currency: string;
   timezone: string;
+  gst_no: string | null;
   created_at: string;
 };
 
@@ -93,6 +94,10 @@ export class SettingsService {
     const branch = await this.prisma.branch.findUniqueOrThrow({
       where: { id: resolveBranchId(user) }
     });
+    const settings =
+      branch.settingsJson && typeof branch.settingsJson === "object" && !Array.isArray(branch.settingsJson)
+        ? (branch.settingsJson as Record<string, unknown>)
+        : {};
     return {
       id: branch.id,
       name: branch.name,
@@ -108,6 +113,7 @@ export class SettingsService {
       logo: branch.logo,
       currency: branch.currency,
       timezone: branch.timezone,
+      gst_no: typeof settings.gst_no === "string" && settings.gst_no ? settings.gst_no : null,
       created_at: branch.createdAt.toISOString()
     };
   }
@@ -139,6 +145,19 @@ export class SettingsService {
     if (input.timezone !== undefined) data.timezone = input.timezone;
 
     const branch = await this.prisma.$transaction(async (tx) => {
+      if (input.gstNo !== undefined) {
+        const current = await tx.branch.findUniqueOrThrow({
+          where: { id: branchId },
+          select: { settingsJson: true }
+        });
+        const settings =
+          current.settingsJson && typeof current.settingsJson === "object" && !Array.isArray(current.settingsJson)
+            ? { ...(current.settingsJson as Record<string, unknown>) }
+            : {};
+        if (input.gstNo) settings.gst_no = input.gstNo;
+        else delete settings.gst_no;
+        data.settingsJson = settings as Prisma.InputJsonValue;
+      }
       const row = await tx.branch.update({ where: { id: branchId }, data });
       await writeAudit(tx, {
         branchId,

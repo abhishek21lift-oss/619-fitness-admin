@@ -115,6 +115,34 @@ describe("branch and fitness-center settings", () => {
     expect(audit.detailsJson).toMatchObject({ name: "Branch A Updated", code: "BRANCH-A" });
   });
 
+  it("stores and returns the branch GSTIN", async () => {
+    await patchBranch(manager, managerCsrf, { gstNo: "27AAPFU0939F1ZV" }).expect(200);
+    const res = await manager.get("/api/v1/settings/branch").expect(200);
+    expect(res.body.gst_no).toBe("27AAPFU0939F1ZV");
+    const branch = await ctx.prisma.branch.findUniqueOrThrow({ where: { id: branchA.id } });
+    expect(branch.settingsJson).toMatchObject({ gst_no: "27AAPFU0939F1ZV" });
+  });
+
+  it("rejects an invalid GSTIN", async () => {
+    const res = await patchBranch(manager, managerCsrf, { gstNo: "NOT-A-GSTIN" }).expect(400);
+    expect(res.body.error.fields).toHaveProperty("gstNo");
+  });
+
+  it("preserves other branch settings when the GSTIN changes", async () => {
+    await ctx.prisma.branch.update({
+      where: { id: branchA.id },
+      data: { settingsJson: { keep: "me" } }
+    });
+    await patchBranch(manager, managerCsrf, { gstNo: "27AAPFU0939F1ZV" }).expect(200);
+    const branch = await ctx.prisma.branch.findUniqueOrThrow({ where: { id: branchA.id } });
+    expect(branch.settingsJson).toMatchObject({ keep: "me", gst_no: "27AAPFU0939F1ZV" });
+  });
+
+  it("trusts one proxy hop", () => {
+    const instance = app.getHttpAdapter().getInstance() as { get: (key: string) => unknown };
+    expect(instance.get("trust proxy")).toBe(1);
+  });
+
   it("rejects an invalid timezone", async () => {
     const res = await patchBranch(manager, managerCsrf, { timezone: "Mars/Olympus" }).expect(400);
     expect(res.body.error.fields).toHaveProperty("timezone");

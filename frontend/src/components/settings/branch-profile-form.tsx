@@ -45,6 +45,7 @@ type FormState = {
   pincode: string;
   phone: string;
   email: string;
+  gstNo: string;
   currency: string;
   timezone: string;
 };
@@ -60,6 +61,7 @@ function toForm(branch: BranchProfileJson): FormState {
     pincode: branch.pincode ?? "",
     phone: branch.phone ?? "",
     email: branch.email ?? "",
+    gstNo: branch.gst_no ?? "",
     currency: branch.currency,
     timezone: branch.timezone
   };
@@ -212,6 +214,18 @@ export function BranchProfileForm({ initialBranch }: { initialBranch: BranchProf
                   onChange={(event) => update({ email: event.target.value })}
                   maxLength={160}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="branch-gstin">GSTIN</Label>
+                <Input
+                  id="branch-gstin"
+                  value={form.gstNo}
+                  onChange={(event) => update({ gstNo: event.target.value })}
+                  maxLength={15}
+                />
+                <p className="text-xs text-muted-foreground">
+                  15-character GSTIN, leave blank if not registered
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="branch-currency">Currency</Label>

@@ -978,6 +978,7 @@ export interface BranchProfileJson {
   logo: string | null;
   currency: string;
   timezone: string;
+  gst_no: string | null;
   created_at: string;
 }
 
