@@ -2,7 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Dumbbell } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -66,9 +67,14 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md border-0 shadow-xl shadow-foreground/5">
       <CardHeader className="space-y-2">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Dumbbell className="size-5" />
-        </div>
+        <Image
+          src="/brand/brand-icon.png"
+          alt=""
+          width={512}
+          height={512}
+          className="size-10"
+          priority
+        />
         <CardTitle className="text-2xl">Sign in</CardTitle>
         <CardDescription>Use your staff account to manage the gym.</CardDescription>
       </CardHeader>

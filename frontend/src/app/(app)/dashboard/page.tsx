@@ -17,10 +17,6 @@ export default async function DashboardPage() {
       : Promise.resolve(null)
   ]);
   return (
-    <DashboardClient
-      initialData={initialData}
-      aiToday={aiToday}
-      canBrief={["owner", "manager"].includes(role)}
-    />
+    <DashboardClient initialData={initialData} aiToday={aiToday} />
   );
 }

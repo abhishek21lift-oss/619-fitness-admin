@@ -6,45 +6,59 @@ import { formatChartDate } from "@/lib/format";
 import type { DashboardResponse } from "@/lib/types";
 
 const tooltipStyle = {
-  background: "var(--popover)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--popover-foreground)",
-  fontSize: "0.75rem"
+  background: "#fff",
+  border: "none",
+  borderRadius: 14,
+  boxShadow: "0 12px 40px -12px rgba(16, 24, 40, 0.24)",
+  color: "#1d1d1f",
+  fontSize: "12px",
+  padding: "10px 12px"
 };
 
 export function CheckinsChart({ data }: { data: DashboardResponse["series"]["checkins"] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Check-ins</CardTitle>
+    <Card className="dashboard-panel gap-0 rounded-[2rem] py-0 ring-1 ring-black/5">
+      <CardHeader className="px-6 pt-6">
+        <CardTitle className="text-base font-semibold tracking-tight">Check-ins</CardTitle>
         <CardDescription>Member visits per day</CardDescription>
       </CardHeader>
-      <CardContent className="h-64">
+      <CardContent className="h-64 px-2 pb-4">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <BarChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id="checkins-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ff375f" />
+                <stop offset="100%" stopColor="#ff9f0a" />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="0" stroke="#ececf0" vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={(value: string) => formatChartDate(value)}
               tickLine={false}
               axisLine={false}
-              minTickGap={24}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              minTickGap={28}
+              tick={{ fill: "#6e6e73", fontSize: 11 }}
             />
             <YAxis
               allowDecimals={false}
               tickLine={false}
               axisLine={false}
-              width={32}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              width={28}
+              tick={{ fill: "#6e6e73", fontSize: 11 }}
             />
             <Tooltip
               formatter={(value) => [String(value), "Check-ins"]}
               labelFormatter={(label) => formatChartDate(String(label))}
               contentStyle={tooltipStyle}
+              cursor={{ fill: "rgba(255, 55, 95, 0.06)" }}
             />
-            <Bar dataKey="count" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Bar
+              dataKey="count"
+              fill="url(#checkins-fill)"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={24}
+            />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

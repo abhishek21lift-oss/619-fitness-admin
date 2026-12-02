@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "619 Fitness Studio",
   description: "Gym admin for members, payments and classes.",
-  icons: { icon: "/favicon.svg" }
+  icons: { icon: "/favicon.png" }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

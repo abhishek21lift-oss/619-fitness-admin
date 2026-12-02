@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Printer } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,6 +58,13 @@ export function ReceiptPrint({ receipt }: { receipt: ReceiptResponse }) {
         <CardContent className="space-y-6 p-8 print:p-0">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b pb-6">
             <div className="space-y-1">
+              <Image
+                src="/brand/brand-logo.png"
+                alt="619 Fitness Studio"
+                width={945}
+                height={598}
+                className="mb-2 h-12 w-auto"
+              />
               <h1 className="text-xl font-semibold tracking-tight">{branch.name}</h1>
               {address && <p className="max-w-xs text-sm text-muted-foreground">{address}</p>}
               <p className="text-sm text-muted-foreground">
