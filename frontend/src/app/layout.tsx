@@ -4,7 +4,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Your Digital Lift",
-  description: "Gym admin for members, payments and classes."
+  description: "Gym admin for members, payments and classes.",
+  icons: { icon: "/favicon.svg" }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -4,13 +4,16 @@ const inr = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0
 });
 
+const TIME_ZONE = "Asia/Kolkata";
+
 export function formatINR(paise: number): string {
   return inr.format((Number(paise) || 0) / 100);
 }
 
 export function formatDate(iso?: string | null): string {
   if (!iso) return "—";
-  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: TIME_ZONE,
     day: "2-digit",
     month: "short",
     year: "numeric"
@@ -20,6 +23,7 @@ export function formatDate(iso?: string | null): string {
 export function formatDateTime(iso?: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-IN", {
+    timeZone: TIME_ZONE,
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -28,7 +32,8 @@ export function formatDateTime(iso?: string | null): string {
 }
 
 export function formatChartDate(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: TIME_ZONE,
     day: "2-digit",
     month: "short"
   });
