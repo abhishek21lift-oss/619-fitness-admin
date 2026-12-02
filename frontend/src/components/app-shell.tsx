@@ -1,10 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dumbbell, LogOut, Menu } from "lucide-react";
+import { ChevronRight, Dumbbell, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -50,39 +50,79 @@ function Brand() {
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user } = useSession();
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   return (
-    <nav className="space-y-4">
+    <nav className="space-y-1">
       {navigation.map((group) => {
         const Icon = group.icon;
         const items = group.items.filter(
           (item) => !item.permission || can(user, item.permission)
         );
         if (items.length === 0) return null;
+        const open = openGroup === group.label;
+        const panelId = `nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        const groupActive = items.some((item) => isActive(pathname, item.href));
+        if (items.length === 1) {
+          const item = items[0];
+          return (
+            <Link
+              key={group.label}
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={groupActive ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                groupActive
+                  ? "text-sidebar-foreground"
+                  : "text-sidebar-foreground/40 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              )}
+            >
+              <Icon className="size-3" />
+              <span className="flex-1 text-left">{group.label}</span>
+            </Link>
+          );
+        }
         return (
           <div key={group.label} className="space-y-1">
-            <p className="flex items-center gap-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+            <button
+              type="button"
+              onClick={() => setOpenGroup(open ? null : group.label)}
+              aria-expanded={open}
+              aria-controls={panelId}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                groupActive
+                  ? "text-sidebar-foreground"
+                  : "text-sidebar-foreground/40 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              )}
+            >
               <Icon className="size-3" />
-              {group.label}
-            </p>
-            {items.map(({ href, label }) => {
-              const active = isActive(pathname, href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-                  )}
-                >
-                  {label}
-                </Link>
-              );
-            })}
+              <span className="flex-1 text-left">{group.label}</span>
+              <ChevronRight
+                className={cn("size-3 transition-transform", open && "rotate-90")}
+              />
+            </button>
+            <div id={panelId} hidden={!open} className="space-y-1">
+              {items.map(({ href, label }) => {
+                const active = isActive(pathname, href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         );
       })}
@@ -184,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="px-1 pb-6">
           <Brand />
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div className="sidebar-scroll flex-1 overflow-y-auto">
           <Navigation />
         </div>
         <UserBlock />
@@ -205,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Brand />
               </SheetHeader>
               <div className="flex h-[calc(100%-5rem)] flex-col">
-                <div className="flex-1 overflow-y-auto">
+                <div className="sidebar-scroll flex-1 overflow-y-auto">
                   <Navigation />
                 </div>
                 <UserBlock />
