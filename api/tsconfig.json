@@ -11,6 +11,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "sourceMap": true,
+    // Prisma's generated client imports its own .ts files; rewrite them to .js on emit.
+    "rewriteRelativeImportExtensions": true,
     "outDir": "./dist",
     "types": ["node", "vitest/globals"]
   },

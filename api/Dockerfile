@@ -1,5 +1,7 @@
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
+# Prisma's schema engine needs the OpenSSL CLI to detect the runtime correctly.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 # Nest CLI's dev peer range conflicts with the pinned TypeScript; relax peer resolution.
 RUN npm ci --legacy-peer-deps
