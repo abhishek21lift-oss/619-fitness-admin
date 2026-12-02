@@ -48,9 +48,11 @@ export function PageHeader({
           <Link
             href="/more"
             aria-label="Open more"
-            className="absolute right-2 flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-xs font-semibold uppercase text-white"
+            className="absolute right-0 flex size-11 items-center justify-center"
           >
-            {initial}
+            <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-xs font-semibold uppercase text-white">
+              {initial}
+            </span>
           </Link>
         )}
       </div>
@@ -71,7 +73,7 @@ export function PageHeader({
             <Link
               href="/more"
               aria-label="Open more"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white md:hidden"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white md:hidden"
             >
               {initial}
             </Link>

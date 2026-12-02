@@ -21,12 +21,15 @@ const tabs = [
 
 export function TabBar() {
   const pathname = usePathname();
+  const activeHref =
+    tabs.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))?.href ??
+    "/more";
 
   return (
     <nav aria-label="Primary" className="ios-tabbar md:hidden print:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {tabs.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          const active = href === activeHref;
           return (
             <Link
               key={href}
