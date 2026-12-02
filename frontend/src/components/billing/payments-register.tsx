@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/table";
 import { apiGet } from "@/lib/api";
 import { formatDate, formatINR } from "@/lib/format";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
+import { PageHeader } from "@/components/ios/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { PaymentsResponse, PlanJson } from "@/lib/types";
 
 const pageSize = 25;
@@ -85,52 +88,40 @@ export function PaymentsRegister({
   const lastRow = Math.min(data.total, data.page * data.limit);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Payments</h1>
-        <p className="text-sm text-muted-foreground">Receipts, collections and outstanding bills.</p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Payments" subtitle="Receipts, collections and outstanding bills." />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card size="sm">
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Total billed</p>
-            <p className="text-xl font-semibold tabular-nums">{formatINR(data.summary.total_paise)}</p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Collected</p>
-            <p className="text-xl font-semibold tabular-nums">{formatINR(data.summary.paid_paise)}</p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Cancelled</p>
-            <p className="text-xl font-semibold tabular-nums">
-              {formatINR(data.summary.cancelled_paise)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-xs text-muted-foreground">Balance</p>
-            <p className="text-xl font-semibold tabular-nums">{formatINR(data.summary.balance_paise)}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <section className="ios-group">
+        <div className="grid grid-cols-2 gap-px bg-[var(--ios-separator)] md:grid-cols-4">
+          {[
+            { label: "Total billed", value: data.summary.total_paise },
+            { label: "Collected", value: data.summary.paid_paise },
+            { label: "Cancelled", value: data.summary.cancelled_paise },
+            { label: "Balance", value: data.summary.balance_paise }
+          ].map((metric) => (
+            <div key={metric.label} className="bg-[var(--ios-surface)] px-4 py-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ios-secondary)]">
+                {metric.label}
+              </p>
+              <p className="mt-1 truncate text-[22px] font-semibold tabular-nums tracking-[-0.02em]">
+                {formatINR(metric.value)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <Card>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search receipt, invoice, member or phone"
                 aria-label="Search payments"
-                className="pl-8"
+                className="ios-search w-full pl-9 text-base"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +133,7 @@ export function PaymentsRegister({
                   setFrom(event.target.value);
                   setPage(1);
                 }}
-                className="w-36"
+                className="h-11 w-36 md:h-10"
               />
               <Input
                 type="date"
@@ -152,7 +143,7 @@ export function PaymentsRegister({
                   setTo(event.target.value);
                   setPage(1);
                 }}
-                className="w-36"
+                className="h-11 w-36 md:h-10"
               />
               <Select
                 value={mode || "all"}
@@ -161,7 +152,7 @@ export function PaymentsRegister({
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="w-36" aria-label="Filter by mode">
+                <SelectTrigger className="h-11 w-36 md:h-10" aria-label="Filter by mode">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -180,7 +171,7 @@ export function PaymentsRegister({
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="w-36" aria-label="Filter by status">
+                <SelectTrigger className="h-11 w-36 md:h-10" aria-label="Filter by status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,7 +189,7 @@ export function PaymentsRegister({
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="w-40" aria-label="Filter by plan">
+                <SelectTrigger className="h-11 w-40 md:h-10" aria-label="Filter by plan">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -222,7 +213,8 @@ export function PaymentsRegister({
             </div>
           )}
 
-          <Table>
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Receipt no</TableHead>
@@ -284,15 +276,50 @@ export function PaymentsRegister({
               ))}
             </TableBody>
           </Table>
+          </div>
+
+          <div className="md:hidden">
+            <ListSection>
+              {query.isPending &&
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={`skeleton-${index}`} className="ios-row">
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ))}
+
+              {!query.isPending && data.rows.length === 0 && (
+                <ListEmpty>No payments match these filters.</ListEmpty>
+              )}
+
+              {!query.isPending &&
+                data.rows.map((payment) => (
+                  <ListRow
+                    key={payment.id}
+                    href={`/billing/receipts/${payment.id}`}
+                    title={payment.client_name || `Member #${payment.client_id}`}
+                    subtitle={`${payment.receipt_no} · ${formatDate(payment.paid_at)} · ${payment.mode}`}
+                    trailing={
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="text-[15px] font-semibold tabular-nums">
+                          {formatINR(payment.amount_paise)}
+                        </span>
+                        <StatusBadge status={payment.status} />
+                      </div>
+                    }
+                  />
+                ))}
+            </ListSection>
+          </div>
 
           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-[var(--ios-secondary)] md:text-sm md:text-muted-foreground">
               Showing {firstRow}–{lastRow} of {data.total}
             </p>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="min-h-11 min-w-11"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={data.page <= 1}
               >
@@ -301,7 +328,8 @@ export function PaymentsRegister({
               </Button>
               <Button
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="min-h-11 min-w-11"
                 onClick={() => setPage((current) => current + 1)}
                 disabled={data.page * data.limit >= data.total}
               >
