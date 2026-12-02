@@ -5,6 +5,9 @@ import {
   type LucideIcon
 } from "lucide-react";
 
+import { can } from "./permissions";
+import type { User } from "./types";
+
 export type NavItem = {
   label: string;
   href: string;
@@ -130,3 +133,12 @@ export const navigation: NavGroup[] = [
   ] },
   { label: "Help", icon: HelpCircle, section: "system", items: [{ label: "Help", href: "/help", phase: "3" }] }
 ];
+
+export function visibleNavigation(user: User | null): NavGroup[] {
+  return navigation
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || can(user, item.permission))
+    }))
+    .filter((group) => group.items.length > 0);
+}

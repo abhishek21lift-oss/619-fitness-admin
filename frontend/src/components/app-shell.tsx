@@ -1,19 +1,12 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, LogOut, Menu } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useId, useState } from "react";
+import { BranchSwitcher } from "@/components/branch-switcher";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -24,10 +17,9 @@ import {
 } from "@/components/ui/sheet";
 import { useSession } from "@/components/session-provider";
 import { RealtimeListener } from "@/components/realtime-listener";
-import { apiSend } from "@/lib/api";
-import { clearBranchCookie, readBranchCookie, writeBranchCookie } from "@/lib/branch-cookie";
 import { navigation, navSections, type NavGroup } from "@/lib/navigation";
 import { can } from "@/lib/permissions";
+import { useLogout } from "@/lib/use-logout";
 import { cn } from "@/lib/utils";
 
 const rowClass =
@@ -177,74 +169,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function BranchSwitcher() {
-  const { user, branches } = useSession();
-  const branchId = useId();
-
-  useEffect(() => {
-    const stored = readBranchCookie();
-    if (stored != null && !branches.some((branch) => branch.id === stored)) {
-      writeBranchCookie(user.branch_id);
-      window.location.reload();
-    }
-  }, [branches, user.branch_id]);
-
-  if (branches.length < 2) return null;
-
-  return (
-    <div className="mb-4 space-y-1.5">
-      <label
-        htmlFor={branchId}
-        className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55"
-      >
-        Branch
-      </label>
-      <Select
-        value={String(user.branch_id)}
-        onValueChange={(value) => {
-          writeBranchCookie(Number(value));
-          window.location.reload();
-        }}
-      >
-        <SelectTrigger
-          id={branchId}
-          className="w-full border-white/15 bg-white/8 text-white/80 hover:bg-white/10 focus-visible:ring-white/70"
-          aria-label="Active branch"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {branches.map((branch) => (
-            <SelectItem key={branch.id} value={String(branch.id)}>
-              {branch.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
 function UserBlock() {
-  const { user, csrfToken } = useSession();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  const logout = useMutation({
-    mutationFn: () => {
-      clearBranchCookie();
-      return apiSend<void>("/auth/logout", { csrfToken });
-    },
-    onSuccess: () => {
-      queryClient.clear();
-      router.replace("/login");
-      router.refresh();
-    }
-  });
+  const { user } = useSession();
+  const { logout, isPending } = useLogout();
 
   return (
     <div className="border-t border-white/10 pt-4">
-      <BranchSwitcher />
+      <BranchSwitcher tone="dark" />
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-2.5">
         <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white">
           {user.name.slice(0, 1)}
@@ -258,11 +189,11 @@ function UserBlock() {
         variant="ghost"
         size="sm"
         className="mt-3 w-full justify-start rounded-xl text-white/60 hover:bg-white/10 hover:text-white focus-visible:ring-white/70"
-        onClick={() => logout.mutate()}
-        disabled={logout.isPending}
+        onClick={logout}
+        disabled={isPending}
       >
         <LogOut className="size-4" />
-        {logout.isPending ? "Signing out…" : "Sign out"}
+        {isPending ? "Signing out…" : "Sign out"}
       </Button>
     </div>
   );
