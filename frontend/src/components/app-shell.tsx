@@ -1,20 +1,13 @@
 "use client";
 
-import { ChevronRight, LogOut, Menu } from "lucide-react";
+import { ChevronRight, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { BranchSwitcher } from "@/components/branch-switcher";
+import { TabBar } from "@/components/ios/tab-bar";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger
-} from "@/components/ui/sheet";
 import { useSession } from "@/components/session-provider";
 import { RealtimeListener } from "@/components/realtime-listener";
 import { navigation, navSections, type NavGroup } from "@/lib/navigation";
@@ -215,35 +208,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="md:pl-64 print:pl-0">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-black/5 bg-white/70 px-4 backdrop-blur-xl md:hidden print:hidden">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open navigation">
-                <Menu />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="left"
-              className="sidebar-rail w-72 border-white/10 bg-[#101014] p-4 text-white [&_[data-slot=sheet-close]]:text-white/60 [&_[data-slot=sheet-close]]:hover:bg-white/10 [&_[data-slot=sheet-close]]:hover:text-white [&_[data-slot=sheet-close]]:focus-visible:ring-white/70"
-            >
-              <SheetHeader className="px-0 pt-1 pb-4">
-                <SheetTitle className="sr-only">Navigation</SheetTitle>
-                <SheetDescription className="sr-only">Main menu</SheetDescription>
-                <Brand dark />
-              </SheetHeader>
-              <div className="flex h-[calc(100%-5rem)] flex-col">
-                <div className="sidebar-scroll flex-1 overflow-y-auto">
-                  <Navigation key={pathname} />
-                </div>
-                <UserBlock />
-              </div>
-            </SheetContent>
-          </Sheet>
-          <Brand />
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl p-4 md:p-8 print:max-w-none print:p-0">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:p-8 md:pb-8 print:max-w-none print:p-0">
+          {children}
+        </main>
       </div>
+      <TabBar />
     </div>
   );
 }
