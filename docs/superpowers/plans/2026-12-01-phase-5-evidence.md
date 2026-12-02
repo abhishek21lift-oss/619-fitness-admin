@@ -2,7 +2,7 @@
 
 Date: 2026-12-02 (local workstation)
 Branch: `phase-5-production-launch`
-Commit under test: `1712c54` (docs commit follows)
+Commit under test: `03edc3e` (docs commit follows)
 Host: Linux workstation, not the production VPS
 
 ## Tooling
@@ -40,12 +40,23 @@ Defects found and fixed during rehearsal:
 4. `smoke.sh` originally needed Node on the host for JSON parsing. It now uses `jq`,
    which is already a provisioning requirement.
 
+Post-review fixes (same day, commit `03edc3e`):
+
+- `backup.sh` sets `umask 077`; plaintext dumps are 0600 even if encryption fails.
+- `restore.sh` runs `prisma migrate status` against the restored scratch database.
+- `compose.prod.yml` health-checks Caddy through its admin endpoint.
+- The production env example leaves `BOOTSTRAP_OWNER_PASSWORD` empty so bootstrap fails
+  loudly until a real password is set.
+- The runbook now covers the docker group, backup directory/env ownership, cron log
+  paths, the two-tag rollback drill, and the correct settings pages.
+
 ## Rehearsal stack
 
 `deploy/compose.prod.yml` with `.env.rehearsal.example` (domain `localhost`, internal
 TLS, ports 8080/8443, database `ydl_rehearsal`).
 
-- Postgres, Redis, API, web: healthy. Caddy running. No Postgres/Redis host ports.
+- Postgres, Redis, API, web: healthy. Caddy running and healthy (admin-endpoint
+  healthcheck). No Postgres/Redis host ports.
 - `migrate` and `bootstrap` exited 0. Bootstrap created branch 1 and owner 1 only.
 - `smoke.sh`: `smoke ok`.
 - `ws-check.mjs`: `socket ok` (namespace `/realtime`).
@@ -71,6 +82,9 @@ TLS, ports 8080/8443, database `ydl_rehearsal`).
   - `3caa75b321e4688d8f51e80e505fa1fde70971f9a759bbe47d0f881d8490ac81`
 - Restore into `ydl_restore_check`: `restore ok`, 3 clients and 2 payments.
 - Restore into the live `ydl_rehearsal` database: refused as designed.
+- Re-ran the drill after the post-review fixes (`ydl-2026-12-02T041826.dump.age`):
+  encrypted files 0600, `Database schema is up to date!`, `restore ok: ydl_restore_check`,
+  3 clients and 2 payments.
 - `healthcheck.sh`: passes at `DISK_THRESHOLD=99`, exits 1 at `DISK_THRESHOLD=1`.
   The workstation disk is 86% full, so the default 80% threshold correctly alerts.
 
@@ -89,6 +103,8 @@ TLS, ports 8080/8443, database `ydl_rehearsal`).
 - API: `npm test` — 56 files, 448 tests passed.
 - API: `npm run build`, `npm run lint`, `npm run check:schema` — passed.
 - Frontend: `npm run typecheck`, `npm run lint`, `npm run build` — passed.
+- Deploy scripts: `bash -n`, `shellcheck`, and `docker compose config` passed after the
+  post-review fixes.
 
 ## Known limits
 
