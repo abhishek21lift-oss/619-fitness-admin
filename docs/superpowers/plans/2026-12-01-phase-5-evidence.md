@@ -2,7 +2,7 @@
 
 Date: 2026-12-02 (local workstation)
 Branch: `phase-5-production-launch`
-Commit under test: `03edc3e` (docs commit follows)
+Commit under test: `03edc3e` (rehearsal), `fc83270` (local UI pass), `a51e7b7` (sidebar accordion)
 Host: Linux workstation, not the production VPS
 
 ## Tooling
@@ -106,6 +106,40 @@ TLS, ports 8080/8443, database `ydl_rehearsal`).
 - Deploy scripts: `bash -n`, `shellcheck`, and `docker compose config` passed after the
   post-review fixes.
 
+The first merge-gate suite run failed when the Docker daemon restarted and stopped the
+local test Postgres/Redis mid-run; there were Prisma connection errors and no assertion
+failures. The clean re-run above passed all 56 files and 448 tests.
+
+## Local UI pass (final tree, 2026-12-02)
+
+After the rehearsal, the final tree (`fc83270`) was rebuilt and run as the full local stack
+at `https://localhost:8443` with the rehearsal env. System Chrome via `playwright-core`
+walked login, dashboard, members, memberships, billing, dues, attendance, classes,
+settings/branch, and settings/billing. Every page returned 200; the pass ended with no
+console errors, no failed requests, and no hydration errors.
+
+The sidebar was then changed to groupwise accordion navigation at `a51e7b7` to match the
+legacy app's menu pattern. The final browser check confirmed all 22 group headers fit in
+the viewport, the 15 multi-item groups start collapsed and open one at a time, the 7
+single-item groups are direct links, the active section header is highlighted, and there
+were no console or page errors.
+
+Defects found and fixed in this pass:
+
+1. The login page still advertised `admin@ydl.local / admin123`. The demo hint is gone and
+   the email placeholder is neutral.
+2. The sidebar linked to `/ai`, which fell through to the placeholder. The dead link is
+   removed; the AI card remains on the dashboard.
+3. `/attendance` hydrated with a text mismatch because the container formatted timestamps
+   in UTC while the browser used IST. `format.ts` now pins date and time display to
+   `Asia/Kolkata` (the business timezone already used by `todayISO`).
+4. The browser requested `/favicon.ico`, which did not exist. The root metadata now points
+   at the existing `/favicon.svg`.
+
+The pass also confirmed the bootstrap-preserved GSTIN `27AAPFU0939F1ZV` in
+Settings > Branch. It was read-only; no member, payment, or receipt was written in this
+pass, and the write flow remains covered by the API rehearsal above.
+
 ## Known limits
 
 - No production VPS, domain, DNS, TLS certificate, or off-host backup target yet.
@@ -116,7 +150,10 @@ TLS, ports 8080/8443, database `ydl_rehearsal`).
 - One API instance with in-process workers. No separate worker container and no
   Socket.io Redis adapter, by design for launch.
 - The financial flow was exercised through the API, not clicked through every UI form.
-  The two-tab realtime refresh was exercised in the browser.
+  The two-tab realtime refresh was exercised in the browser, and the final local UI pass
+  was read-only.
+- Displayed dates and times are pinned to `Asia/Kolkata`, matching reports. The branch
+  timezone setting currently drives scheduled jobs, not UI or report formatting.
 - GSTIN `27AAPFU0939F1ZV`, 9% CGST, 9% SGST, and `RCPT`/`INV` prefixes are rehearsal
   values. Production values come from bootstrap and Settings.
 - The legacy app was not touched, migrated, or stopped.
