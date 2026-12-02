@@ -122,6 +122,7 @@
     }
   body {
     @apply bg-background text-foreground;
+    -webkit-tap-highlight-color: transparent;
     }
   html {
     @apply font-sans;
@@ -154,8 +155,108 @@
 }
 
 :root {
-  --dash-ground: #f5f5f7;
-  --dash-ink: #1d1d1f;
+  --ios-ground: #f2f2f7;
+  --ios-surface: #ffffff;
+  --ios-elevated: #ffffff;
+  --ios-label: #1d1d1f;
+  --ios-secondary: #8e8e93;
+  --ios-separator: rgb(60 60 67 / 0.29);
+  --ios-fill: #e9e9eb;
+  --ios-tint: #5e5ce6;
+  --ios-bar: rgb(249 249 249 / 0.82);
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dash-ground: var(--ios-ground);
+  --dash-ink: var(--ios-label);
+}
+
+.ios-group {
+  background: var(--ios-surface);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ios-row {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--ios-label);
+}
+
+.ios-row:active {
+  background: var(--ios-fill);
+}
+
+.ios-search {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  color: var(--ios-label);
+  padding-left: 34px;
+  font-size: 17px;
+}
+
+.ios-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--ios-fill);
+}
+
+.ios-segmented label {
+  flex: 1;
+}
+
+.ios-segmented span {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ios-label);
+  transition: background 180ms var(--ios-ease), box-shadow 180ms var(--ios-ease);
+}
+
+.ios-segmented input:checked + span {
+  background: var(--ios-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.ios-segmented input:focus-visible + span {
+  outline: 2px solid var(--ios-tint);
+  outline-offset: 2px;
+}
+
+.ios-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ios-bar);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--ios-separator);
+}
+
+.ios-titlebar {
+  background: var(--ios-bar);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--ios-separator);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .app-ground {
@@ -165,61 +266,8 @@
     radial-gradient(46rem 32rem at 6% 0%, rgb(255 55 95 / 0.07), transparent 58%);
 }
 
-.dashboard-hero {
-  background:
-    radial-gradient(70% 120% at 0% 0%, rgb(124 108 255 / 0.95) 0%, transparent 55%),
-    radial-gradient(65% 120% at 100% 0%, rgb(255 138 92 / 0.9) 0%, transparent 50%),
-    radial-gradient(55% 100% at 90% 100%, rgb(255 45 146 / 0.85) 0%, transparent 55%),
-    radial-gradient(50% 90% at 12% 100%, rgb(34 211 238 / 0.35) 0%, transparent 55%),
-    linear-gradient(118deg, #4338ca 0%, #7c3aed 42%, #c026d3 72%, #e11d48 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.32),
-    inset 0 0 0 1px rgb(255 255 255 / 0.18),
-    inset 0 -1px 0 rgb(0 0 0 / 0.14),
-    0 30px 70px -45px rgb(75 72 201 / 0.9),
-    0 18px 40px -30px rgb(224 30 90 / 0.55);
-}
-
-.dashboard-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, transparent 42%),
-    radial-gradient(60% 80% at 50% 118%, rgb(255 255 255 / 0.14) 0%, transparent 62%);
-}
-
-.dashboard-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.14;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
-}
-
-.dashboard-hero h1 {
-  background-image: linear-gradient(180deg, #fff 0%, #fff 52%, #ffe6f0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.3)) drop-shadow(0 18px 38px rgb(28 10 70 / 0.4));
-}
-
-@media (forced-colors: active) {
-  .dashboard-hero h1 {
-    background-image: none;
-    color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
-    filter: none;
-  }
-}
-
 .dashboard-panel {
-  background: #fff;
+  background: var(--ios-surface);
   box-shadow:
     0 1px 2px rgb(16 24 40 / 0.04),
     0 18px 50px -30px rgb(16 24 40 / 0.28);
@@ -237,6 +285,58 @@ html {
 input,
 textarea {
   caret-color: #5e5ce6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+    --ios-ground: #000000;
+    --ios-surface: #1c1c1e;
+    --ios-elevated: #2c2c2e;
+    --ios-label: #f5f5f7;
+    --ios-secondary: #98989d;
+    --ios-separator: rgb(84 84 88 / 0.65);
+    --ios-fill: #2c2c2e;
+    --ios-bar: rgb(30 30 32 / 0.82);
+  }
+
+  .app-ground {
+    background-image: none;
+  }
+
+  html {
+    scrollbar-color: #48484a transparent;
+  }
 }
 
 @media print {
