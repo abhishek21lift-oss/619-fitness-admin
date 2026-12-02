@@ -109,6 +109,8 @@ TLS, ports 8080/8443, database `ydl_rehearsal`).
 ## Known limits
 
 - No production VPS, domain, DNS, TLS certificate, or off-host backup target yet.
+- No alert webhook or backup ping URL was configured, so backup monitoring is
+  best-effort until the owner supplies them.
 - Payments and AI ran with `RAZORPAY_PROVIDER=mock` and `AI_PROVIDER=mock`. No live
   Razorpay or AI keys were exercised.
 - One API instance with in-process workers. No separate worker container and no

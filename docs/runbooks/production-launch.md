@@ -56,6 +56,8 @@ Set at least:
 - `SESSION_COOKIE_SECURE=true`, `NODE_ENV=production`, `OPENAPI_ENABLED=false`
 - `RAZORPAY_PROVIDER`/`AI_PROVIDER`: `mock` until real keys are supplied
 
+Record whether payments and AI are `mock` or live in the launch notes.
+
 Keep `deploy/.env` out of git and out of backups.
 
 ## 3. First start
@@ -94,9 +96,10 @@ NODE_TLS_REJECT_UNAUTHORIZED=0 BASE_URL=https://localhost:8443 \
   SMOKE_EMAIL=owner@example.com SMOKE_PASSWORD=rehearsal-password-123 node scripts/ws-check.mjs
 ```
 
-Then run the financial flow (plan, member, sale with GST, check-in) and the two-tab
-check: dashboard open in two tabs, check in a member in tab one, confirm tab two refetches
-and changes. This is rehearsal-only; never run the write flow against production.
+Then run the rehearsal flow: create a plan and member, sell and pay with GST, open the
+receipt, check in, book a class, upload and download a file, open the AI card, and run the
+two-tab check: dashboard open in two tabs, check in a member in tab one, confirm tab two
+refetches and changes. This is rehearsal-only; never run the write flow against production.
 
 ## 5. Production checks
 
@@ -166,7 +169,9 @@ Cron (the logs stay in the deploy directory, which the deploy user owns):
 
 The script dumps Postgres, archives uploads, encrypts both with `age`, checksums the
 encrypted files, deletes plaintext, prunes local files older than 14 days, syncs to the
-remote, and pings the healthcheck URL. A failure posts to the alert webhook.
+remote, and pings the healthcheck URL. A failure posts to the alert webhook. If neither
+`ALERT_WEBHOOK_URL` nor `BACKUP_PING_URL` is set, check the backup log and the remote copy
+daily; monitoring is best-effort until the owner supplies them.
 
 Restore drill (never into the live database):
 
