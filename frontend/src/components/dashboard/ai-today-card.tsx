@@ -86,7 +86,7 @@ export function AiTodayCard({
 
   return (
     <>
-      <section className="dashboard-hero relative overflow-hidden rounded-[2rem] px-6 py-10 text-white md:py-12">
+      <section className="dashboard-hero relative overflow-hidden rounded-[2rem] px-6 py-6 text-white md:py-7">
         <div
           aria-hidden
           className="pointer-events-none absolute -left-16 -top-24 size-56 rounded-full bg-white/20 blur-3xl"
@@ -95,7 +95,7 @@ export function AiTodayCard({
           aria-hidden
           className="pointer-events-none absolute -bottom-24 -right-16 size-56 rounded-full bg-[#ff9f0a]/20 blur-3xl"
         />
-        <h1 className="relative z-10 text-center text-[clamp(2rem,7vw,4.5rem)] font-semibold uppercase leading-none tracking-[-0.04em]">
+        <h1 className="relative z-10 text-center text-[clamp(1.5rem,4.5vw,3rem)] font-semibold uppercase leading-none tracking-[-0.04em]">
           619 Fitness Studio
         </h1>
       </section>
