@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DashboardResponse } from "@/lib/types";
@@ -61,8 +62,55 @@ export function RecentLists({
   recentPayments
 }: Pick<DashboardResponse, "expiring" | "followups" | "recentPayments">) {
   return (
-    <section className="dashboard-panel rounded-[2rem] p-6 ring-1 ring-black/5 md:p-8">
-      <div className="grid gap-8 divide-y divide-black/5 xl:grid-cols-3 xl:divide-x xl:divide-y-0">
+    <>
+      <div className="space-y-5 md:hidden">
+        <ListSection title="Expiring soon">
+          {expiring.length === 0 && (
+            <ListEmpty>No memberships ending this week.</ListEmpty>
+          )}
+          {expiring.map((row) => (
+            <ListRow
+              key={row.id}
+              href={`/members/${row.id}`}
+              title={fullName(row.first_name, row.last_name)}
+              subtitle={`${row.plan_name} · ends ${formatDate(row.end_date)}`}
+            />
+          ))}
+        </ListSection>
+
+        <ListSection title="Open follow-ups">
+          {followups.length === 0 && <ListEmpty>No follow-ups waiting.</ListEmpty>}
+          {followups.map((row) => (
+            <ListRow
+              key={row.id}
+              title={fullName(row.first_name, row.last_name)}
+              subtitle={`${row.phone} · due ${formatDate(row.due_date)}`}
+            />
+          ))}
+        </ListSection>
+
+        <ListSection title="Recent payments">
+          {recentPayments.length === 0 && (
+            <ListEmpty>No payments collected yet.</ListEmpty>
+          )}
+          {recentPayments.map((row) => (
+            <ListRow
+              key={row.id}
+              href={`/billing/receipts/${row.id}`}
+              title={fullName(row.first_name, row.last_name)}
+              subtitle={`${formatDate(row.paid_at)}${row.mode ? ` · ${row.mode}` : ""}`}
+              trailing={
+                <span className="text-[15px] font-semibold tabular-nums">
+                  {formatINR(row.amount_paise)}
+                </span>
+              }
+            />
+          ))}
+        </ListSection>
+      </div>
+
+      <section className="dashboard-panel hidden rounded-[2rem] p-6 ring-1 ring-black/5 md:block md:p-8">
+        <div className="grid gap-8 divide-y divide-black/5 xl:grid-cols-3 xl:divide-x xl:divide-y-0">
         <div className="xl:pr-8">
           <ListHeader
             dot="bg-[#ff9f0a]"
@@ -169,7 +217,8 @@ export function RecentLists({
             </TableBody>
           </Table>
         </div>
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   );
 }

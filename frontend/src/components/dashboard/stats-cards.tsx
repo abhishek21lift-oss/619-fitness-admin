@@ -36,8 +36,8 @@ const metrics = [
 
 export function StatsCards({ stats }: { stats: DashboardStats }) {
   return (
-    <section className="dashboard-panel overflow-hidden rounded-[2rem] ring-1 ring-black/5">
-      <div className="grid grid-cols-2 gap-px bg-black/5 sm:grid-cols-4">
+    <section className="ios-group">
+      <div className="grid grid-cols-2 gap-px bg-[var(--ios-separator)] md:grid-cols-4">
         {metrics.map(({ key, label, note, icon: Icon, chip }) => {
           const money = key === "collected" || key === "pendingPayments";
           const value = money
@@ -45,24 +45,24 @@ export function StatsCards({ stats }: { stats: DashboardStats }) {
             : stats[key].toLocaleString("en-IN");
 
           return (
-            <div key={key} className="flex items-start gap-3 bg-white px-5 py-5">
-              <span
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-2xl",
-                  chip
-                )}
-              >
-                <Icon className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <div key={key} className="bg-[var(--ios-surface)] px-4 py-4 md:px-5 md:py-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-[10px]",
+                    chip
+                  )}
+                >
+                  <Icon className="size-4" />
+                </span>
+                <p className="text-[11px] font-medium uppercase leading-[13px] tracking-[0.12em] text-[var(--ios-secondary)]">
                   {label}
                 </p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.03em]">
-                  {value}
-                </p>
-                <p className="text-xs text-muted-foreground">{note}</p>
               </div>
+              <p className="mt-2 truncate text-[clamp(1.5rem,7vw,1.75rem)] font-semibold leading-none tabular-nums tracking-[-0.03em]">
+                {value}
+              </p>
+              <p className="mt-1 text-xs text-[var(--ios-secondary)]">{note}</p>
             </div>
           );
         })}

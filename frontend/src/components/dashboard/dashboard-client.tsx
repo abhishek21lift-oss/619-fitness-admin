@@ -9,6 +9,8 @@ import { CheckinsChart } from "@/components/dashboard/checkins-chart";
 import { RecentLists } from "@/components/dashboard/recent-lists";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { StatsCards } from "@/components/dashboard/stats-cards";
+import { PageHeader } from "@/components/ios/page-header";
+import { SegmentedControl } from "@/components/ios/segmented-control";
 import { apiGet } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,45 +26,23 @@ const ranges = [
 function PerformanceRail({
   stats,
   range,
-  rangeLabel,
   onRangeChange
 }: {
   stats: DashboardStats;
   range: string;
-  rangeLabel: string;
   onRangeChange: (value: string) => void;
 }) {
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Performance</h2>
-          <p className="text-xs text-muted-foreground">{rangeLabel}</p>
-        </div>
-        <div
-          role="group"
-          aria-label="Date range"
-          className="flex h-9 items-center rounded-full bg-black/[0.05] p-1"
-        >
-          {ranges.map((option) => {
-            const active = range === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => onRangeChange(option.value)}
-                aria-pressed={active}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                  active
-                    ? "bg-white text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {option.label}
-              </button>
-            );
-          })}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Performance</h2>
+        <div className="w-full md:w-80">
+          <SegmentedControl
+            label="Date range"
+            options={ranges}
+            value={range}
+            onChange={onRangeChange}
+          />
         </div>
       </div>
       <StatsCards stats={stats} />
@@ -108,7 +88,6 @@ export function DashboardClient({
       <PerformanceRail
         stats={data.stats}
         range={range}
-        rangeLabel={rangeLabel}
         onRangeChange={setRange}
       />
       <div className="grid gap-4 lg:grid-cols-5">
@@ -138,6 +117,7 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
+      <PageHeader title="Dashboard" subtitle={rangeLabel} />
       {aiToday ? (
         <AiTodayCard initialData={aiToday}>
           {errorBanner}
@@ -145,7 +125,6 @@ export function DashboardClient({
         </AiTodayCard>
       ) : (
         <div className="space-y-6">
-          <h1 className="text-3xl font-semibold tracking-[-0.03em]">Dashboard</h1>
           {errorBanner}
           {content}
         </div>

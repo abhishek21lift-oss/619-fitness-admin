@@ -6,23 +6,23 @@ import { formatChartDate } from "@/lib/format";
 import type { DashboardResponse } from "@/lib/types";
 
 const tooltipStyle = {
-  background: "#fff",
-  border: "none",
-  borderRadius: 14,
+  background: "var(--ios-elevated)",
+  border: "1px solid var(--ios-separator)",
+  borderRadius: 12,
   boxShadow: "0 12px 40px -12px rgba(16, 24, 40, 0.24)",
-  color: "#1d1d1f",
+  color: "var(--ios-label)",
   fontSize: "12px",
   padding: "10px 12px"
 };
 
 export function CheckinsChart({ data }: { data: DashboardResponse["series"]["checkins"] }) {
   return (
-    <Card className="dashboard-panel gap-0 rounded-[2rem] py-0 ring-1 ring-black/5">
+    <Card className="dashboard-panel gap-0 rounded-[22px] py-0 ring-0 md:rounded-[2rem]">
       <CardHeader className="px-6 pt-6">
         <CardTitle className="text-base font-semibold tracking-tight">Check-ins</CardTitle>
         <CardDescription>Member visits per day</CardDescription>
       </CardHeader>
-      <CardContent className="h-64 px-2 pb-4">
+      <CardContent className="h-52 px-2 pb-4 md:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
             <defs>
@@ -31,21 +31,21 @@ export function CheckinsChart({ data }: { data: DashboardResponse["series"]["che
                 <stop offset="100%" stopColor="#ff9f0a" />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="0" stroke="#ececf0" vertical={false} />
+            <CartesianGrid strokeDasharray="0" stroke="var(--ios-separator)" vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={(value: string) => formatChartDate(value)}
               tickLine={false}
               axisLine={false}
               minTickGap={28}
-              tick={{ fill: "#6e6e73", fontSize: 11 }}
+              tick={{ fill: "var(--ios-secondary)", fontSize: 11 }}
             />
             <YAxis
               allowDecimals={false}
               tickLine={false}
               axisLine={false}
               width={28}
-              tick={{ fill: "#6e6e73", fontSize: 11 }}
+              tick={{ fill: "var(--ios-secondary)", fontSize: 11 }}
             />
             <Tooltip
               formatter={(value) => [String(value), "Check-ins"]}

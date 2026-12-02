@@ -21,16 +21,16 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <span className={cn("size-1.5 rounded-full", dot)} />
+    <section className="space-y-1.5">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h3 className="flex items-center gap-2 text-[13px] uppercase tracking-[0.02em] text-[var(--ios-secondary)]">
+          <span className={cn("size-2 rounded-full", dot)} />
           {title}
         </h3>
-        <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+        <span className="text-[13px] tabular-nums text-[var(--ios-secondary)]">{count}</span>
       </div>
-      <ul className="divide-y divide-black/5">{children}</ul>
-    </div>
+      <ul className="ios-group divide-y divide-[var(--ios-separator)]">{children}</ul>
+    </section>
   );
 }
 
@@ -46,17 +46,20 @@ function BucketRow({
   onDraft: () => void;
 }) {
   return (
-    <li className="flex items-center justify-between gap-3 py-3">
-      <div className="min-w-0">
-        <Link href={`/members/${id}`} className="text-sm font-medium hover:underline">
+    <li className="ios-row justify-between">
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/members/${id}`}
+          className="block truncate text-[15px] font-medium hover:underline"
+        >
           {name}
         </Link>
-        <p className="truncate text-xs text-muted-foreground">{meta}</p>
+        <p className="truncate text-[13px] text-[var(--ios-secondary)]">{meta}</p>
       </div>
       <Button
         variant="outline"
         size="sm"
-        className="shrink-0 rounded-full"
+        className="min-h-11 shrink-0 rounded-full"
         onClick={onDraft}
       >
         Draft message
@@ -86,28 +89,14 @@ export function AiTodayCard({
 
   return (
     <>
-      <section className="dashboard-hero relative overflow-hidden rounded-[2rem] px-6 py-6 text-white md:py-7">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-16 -top-24 size-56 rounded-full bg-white/20 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-24 -right-16 size-56 rounded-full bg-[#ff9f0a]/20 blur-3xl"
-        />
-        <h1 className="relative z-10 text-center text-[clamp(1.5rem,4.5vw,3rem)] font-semibold uppercase leading-none tracking-[-0.04em]">
-          619 Fitness Studio
-        </h1>
-      </section>
-
       {children}
 
       {totalOpen > 0 && (
-        <section className="dashboard-panel rounded-[2rem] p-6 ring-1 ring-black/5 md:p-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Needs attention</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Needs attention</h2>
+              <p className="mt-0.5 text-[13px] text-[var(--ios-secondary)]">
                 Open the member or draft the next message.
               </p>
             </div>
@@ -117,7 +106,7 @@ export function AiTodayCard({
           </div>
 
           {hasBuckets && (
-            <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2">
               {buckets.expiring.length > 0 && (
                 <Section title="Expiring soon" count={buckets.expiring.length} dot="bg-[#ff9f0a]">
                   {buckets.expiring.map((row) => (
@@ -211,19 +200,18 @@ export function AiTodayCard({
           )}
 
           {tasks.length > 0 && (
-            <div className={cn(hasBuckets && "mt-6 border-t border-black/5 pt-5")}>
+            <div>
               <Section title="Tasks" count={tasks.length} dot="bg-[#5e5ce6]">
                 {tasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
+                  <li key={task.id} className="ios-row justify-between">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{task.title}</p>
+                      <p className="truncate text-[15px] font-medium">{task.title}</p>
                       {task.body && (
-                        <p className="truncate text-xs text-muted-foreground">{task.body}</p>
+                        <p className="truncate text-[13px] text-[var(--ios-secondary)]">
+                          {task.body}
+                        </p>
                       )}
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[13px] text-[var(--ios-secondary)]">
                         {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
                       </p>
                     </div>
