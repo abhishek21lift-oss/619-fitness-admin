@@ -21,4 +21,5 @@ for _ in $(seq 1 60); do
 done
 if [[ "$ready" != "1" ]]; then echo "health check timed out: $PUBLIC_URL" >&2; exit 1; fi
 BASE_URL="$PUBLIC_URL" SMOKE_EMAIL="${SMOKE_EMAIL:?}" SMOKE_PASSWORD="${SMOKE_PASSWORD:?}" ./smoke.sh
+echo "$PREVIOUS" > releases/current
 echo "rollback ok: $PREVIOUS"

@@ -19,7 +19,6 @@ fi
 IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
 mkdir -p releases
 if [[ -f releases/current ]]; then cp releases/current releases/previous; fi
-echo "$IMAGE_TAG" > releases/current
 
 IMAGE_TAG="$IMAGE_TAG" docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" build --pull
 IMAGE_TAG="$IMAGE_TAG" docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d
@@ -31,4 +30,5 @@ for _ in $(seq 1 60); do
 done
 if [[ "$ready" != "1" ]]; then echo "health check timed out: $PUBLIC_URL" >&2; exit 1; fi
 BASE_URL="$PUBLIC_URL" SMOKE_EMAIL="${SMOKE_EMAIL:?}" SMOKE_PASSWORD="${SMOKE_PASSWORD:?}" ./smoke.sh
+echo "$IMAGE_TAG" > releases/current
 echo "deploy ok: $IMAGE_TAG"

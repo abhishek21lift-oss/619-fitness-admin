@@ -10,8 +10,9 @@ trap 'rm -f "$COOKIE"' EXIT
 
 "${CURL[@]}" "$BASE/api/v1/health/ready" >/dev/null
 CSRF="$("${CURL[@]}" -c "$COOKIE" "$BASE/api/v1/auth/me" | jq -r '.csrfToken')"
+LOGIN="$(jq -nc --arg email "$EMAIL" --arg password "$PASSWORD" '{email: $email, password: $password}')"
 "${CURL[@]}" -b "$COOKIE" -c "$COOKIE" -H "content-type: application/json" -H "x-csrf-token: $CSRF" \
-  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" "$BASE/api/v1/auth/login" >/dev/null
+  -d "$LOGIN" "$BASE/api/v1/auth/login" >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/auth/me" | jq -e '.user.role == "owner"' >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/dashboard?range=today" >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/members?limit=1" >/dev/null
