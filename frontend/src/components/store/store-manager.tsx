@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/components/session-provider";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
+import { PageHeader } from "@/components/ios/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -199,21 +201,19 @@ export function StoreManager({ initialStores }: { initialStores: StoreListRespon
   const queryError = storesQuery.error ?? productsQuery.error;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Store</h1>
-          <p className="text-sm text-muted-foreground">
-            Stores and products for this branch.
-          </p>
-        </div>
-        {canWrite && (
-          <Button onClick={openNewStore}>
-            <Plus />
-            New store
-          </Button>
-        )}
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Store"
+        subtitle="Stores and products for this branch."
+        actions={
+          canWrite ? (
+            <Button className="h-11" onClick={openNewStore}>
+              <Plus />
+              New store
+            </Button>
+          ) : undefined
+        }
+      />
 
       {queryError && (
         <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -234,15 +234,17 @@ export function StoreManager({ initialStores }: { initialStores: StoreListRespon
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search stores"
-              className="max-w-sm"
+              aria-label="Search stores"
+              className="ios-search min-w-0 flex-1 text-base sm:max-w-sm"
               maxLength={100}
             />
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="outline" className="h-11">
               Search
             </Button>
           </form>
 
-          <Table>
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Code</TableHead>
@@ -296,22 +298,69 @@ export function StoreManager({ initialStores }: { initialStores: StoreListRespon
               )}
             </TableBody>
           </Table>
+          </div>
+
+          <div className="md:hidden">
+            <ListSection>
+              {stores.length === 0 && <ListEmpty>No stores yet.</ListEmpty>}
+              {stores.map((row) => (
+                <ListRow
+                  key={row.id}
+                  onClick={() => setSelectedId(row.id)}
+                  leading={
+                    <span className="flex size-5 shrink-0 items-center justify-center">
+                      {row.id === selectedId && (
+                        <Check aria-hidden className="size-5 text-[var(--ios-tint)]" />
+                      )}
+                    </span>
+                  }
+                  title={row.name}
+                  subtitle={`${row.code} · ${row.phone ?? "No phone"}`}
+                  trailing={
+                    <>
+                      <Badge
+                        variant={row.active ? "default" : "secondary"}
+                        className="capitalize"
+                      >
+                        {row.active ? "Active" : "Inactive"}
+                      </Badge>
+                      {canWrite && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11"
+                          aria-label={`Edit store ${row.name}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openEditStore(row);
+                          }}
+                        >
+                          <Pencil />
+                        </Button>
+                      )}
+                    </>
+                  }
+                />
+              ))}
+            </ListSection>
+          </div>
         </CardContent>
       </Card>
 
       {selectedStore && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <CardTitle>Products — {selectedStore.name}</CardTitle>
+            <CardTitle className="min-w-0 truncate">Products — {selectedStore.name}</CardTitle>
             {canWrite && (
-              <Button variant="outline" onClick={openNewProduct}>
+              <Button variant="outline" className="h-11 shrink-0 md:h-8" onClick={openNewProduct}>
                 <Plus />
                 New product
               </Button>
             )}
           </CardHeader>
           <CardContent>
-            <Table>
+            <div className="hidden md:block">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -361,6 +410,41 @@ export function StoreManager({ initialStores }: { initialStores: StoreListRespon
                 )}
               </TableBody>
             </Table>
+            </div>
+
+            <div className="md:hidden">
+              <ListSection>
+                {products.length === 0 && <ListEmpty>No products yet.</ListEmpty>}
+                {products.map((row) => (
+                  <ListRow
+                    key={row.id}
+                    title={row.name}
+                    subtitle={`${formatINR(row.price_paise)} · ${row.stock} in stock`}
+                    trailing={
+                      <>
+                        <Badge
+                          variant={row.active ? "default" : "secondary"}
+                          className="capitalize"
+                        >
+                          {row.active ? "Active" : "Inactive"}
+                        </Badge>
+                        {canWrite && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11"
+                            aria-label={`Edit product ${row.name}`}
+                            onClick={() => openEditProduct(row)}
+                          >
+                            <Pencil />
+                          </Button>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+              </ListSection>
+            </div>
           </CardContent>
         </Card>
       )}
