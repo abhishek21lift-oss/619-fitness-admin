@@ -52,7 +52,7 @@ export default function LoginPage() {
         </p>
       </section>
 
-      <section className="flex items-center justify-center px-6 py-12">
+      <section className="flex items-center justify-center px-4 py-8 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-12 sm:pb-12">
         <LoginForm />
       </section>
     </main>

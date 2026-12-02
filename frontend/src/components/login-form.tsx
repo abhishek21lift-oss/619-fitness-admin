@@ -65,7 +65,7 @@ export function LoginForm() {
         : null;
 
   return (
-    <Card className="w-full max-w-md border-0 shadow-xl shadow-foreground/5">
+    <Card className="w-full max-w-md rounded-[22px] border-0 shadow-none md:shadow-xl md:shadow-foreground/5">
       <CardHeader className="space-y-2">
         <Image
           src="/brand/brand-icon.png"
@@ -75,7 +75,7 @@ export function LoginForm() {
           className="size-10"
           priority
         />
-        <CardTitle className="text-2xl">Sign in</CardTitle>
+        <CardTitle className="text-2xl">Welcome back</CardTitle>
         <CardDescription>Use your staff account to manage the gym.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -85,13 +85,16 @@ export function LoginForm() {
           noValidate
         >
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-[13px]">
+              Email
+            </Label>
             <Input
               id="email"
               type="email"
               autoComplete="username"
               placeholder="you@example.com"
               aria-invalid={Boolean(form.formState.errors.email)}
+              className="h-[52px] text-base"
               {...form.register("email")}
             />
             {form.formState.errors.email && (
@@ -100,13 +103,16 @@ export function LoginForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" className="text-[13px]">
+              Password
+            </Label>
             <Input
               id="password"
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
               aria-invalid={Boolean(form.formState.errors.password)}
+              className="h-[52px] text-base"
               {...form.register("password")}
             />
             {form.formState.errors.password && (
@@ -123,7 +129,7 @@ export function LoginForm() {
           <Button
             type="submit"
             size="lg"
-            className="w-full"
+            className="h-12 w-full rounded-[14px] text-base"
             disabled={login.isPending || meQuery.isLoading}
           >
             {login.isPending ? "Signing in…" : "Sign in"}
