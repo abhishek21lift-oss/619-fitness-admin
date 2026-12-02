@@ -31,9 +31,19 @@ import {
 import { apiGet, apiSend } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
+import { PageHeader } from "@/components/ios/page-header";
 import type { TrafficResponse } from "@/lib/types";
 
 const statuses = ["active", "expired", "frozen", "inactive", "enquiry"];
+
+function fullName(first: string, last: string | null) {
+  return [first, last].filter(Boolean).join(" ");
+}
+
+function initials(first: string, last: string | null) {
+  return `${first.slice(0, 1)}${last ? last.slice(0, 1) : ""}`.toUpperCase();
+}
 
 export function TrafficTable({ initialData }: { initialData: TrafficResponse }) {
   const { user, csrfToken } = useSession();
@@ -89,23 +99,59 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
   const summary = data.summary;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Check-ins</h1>
-          <p className="text-sm text-muted-foreground">
-            Members in the gym right now and daily footfall.
-          </p>
-        </div>
-        {canWrite && (
-          <Button onClick={() => setCheckinOpen(true)}>
-            <LogIn />
-            Check in member
-          </Button>
-        )}
+    <div className="space-y-4">
+      <PageHeader
+        title="Check-ins"
+        subtitle="Members in the gym right now and daily footfall."
+        actions={
+          canWrite ? (
+            <Button className="h-11" onClick={() => setCheckinOpen(true)}>
+              <LogIn />
+              Check in member
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <div className="space-y-3 md:hidden">
+        <section className="ios-group">
+          <div className="grid grid-cols-2 gap-px bg-[var(--ios-separator)]">
+            {[
+              { label: "Check-ins", value: summary.checkins },
+              { label: "Currently in", value: summary.current }
+            ].map((metric) => (
+              <div key={metric.label} className="bg-[var(--ios-surface)] px-4 py-3.5">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ios-secondary)]">
+                  {metric.label}
+                </p>
+                <p className="mt-1 text-[28px] font-semibold leading-none tabular-nums tracking-[-0.03em]">
+                  {metric.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="ios-group">
+          <div className="grid grid-cols-3 gap-px bg-[var(--ios-separator)]">
+            {[
+              { label: "Men", value: summary.men },
+              { label: "Women", value: summary.women },
+              { label: "Other", value: summary.other }
+            ].map((metric) => (
+              <div key={metric.label} className="bg-[var(--ios-surface)] px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ios-secondary)]">
+                  {metric.label}
+                </p>
+                <p className="mt-1 text-[22px] font-semibold leading-none tabular-nums tracking-[-0.02em]">
+                  {metric.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="hidden gap-3 md:grid sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: "Check-ins", value: summary.checkins },
           { label: "Currently in", value: summary.current },
@@ -136,6 +182,7 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
                 type="date"
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
+                className="h-11 md:h-8"
               />
             </div>
             <div className="space-y-1">
@@ -147,6 +194,7 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
                 type="date"
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
+                className="h-11 md:h-8"
               />
             </div>
             <div className="space-y-1">
@@ -154,13 +202,13 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
                 Search
               </Label>
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="trafficSearch"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Name, phone or code"
-                  className="pl-8"
+                  className="ios-search w-full pl-9 text-base"
                 />
               </div>
             </div>
@@ -172,7 +220,7 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
                 value={status || "all"}
                 onValueChange={(value) => setStatus(value === "all" ? "" : value)}
               >
-                <SelectTrigger id="trafficStatus" aria-label="Member status">
+                <SelectTrigger id="trafficStatus" aria-label="Member status" className="h-11 md:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -187,7 +235,7 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
             </div>
           </div>
 
-          <label className="flex w-fit items-center gap-2 text-sm">
+          <label className="flex min-h-11 w-fit items-center gap-2 text-sm">
             <input
               type="checkbox"
               className="size-4"
@@ -211,7 +259,8 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
             </p>
           )}
 
-          <Table>
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
@@ -291,6 +340,73 @@ export function TrafficTable({ initialData }: { initialData: TrafficResponse }) 
                 ))}
             </TableBody>
           </Table>
+          </div>
+
+          <div className="md:hidden">
+            <ListSection>
+              {query.isPending &&
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={`skeleton-${index}`} className="ios-row">
+                    <div className="h-10 w-full animate-pulse rounded bg-muted" />
+                  </div>
+                ))}
+
+              {!query.isPending && data.rows.length === 0 && (
+                <ListEmpty>No check-ins in this range.</ListEmpty>
+              )}
+
+              {!query.isPending &&
+                data.rows.map((row) => {
+                  const name = fullName(row.first_name, row.last_name);
+                  return (
+                    <ListRow
+                      key={row.id}
+                      leading={
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--ios-fill)] text-[13px] font-semibold text-[var(--ios-tint)]">
+                          {initials(row.first_name, row.last_name)}
+                        </span>
+                      }
+                      title={
+                        <Link
+                          href={`/members/${row.client_id}`}
+                          className="hover:underline"
+                        >
+                          {name}
+                        </Link>
+                      }
+                      subtitle={
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate">
+                            {row.client_code} · {row.phone} · {row.source}
+                          </span>
+                          <StatusBadge status={row.client_status} />
+                        </span>
+                      }
+                      trailing={
+                        <div className="flex flex-col items-end gap-1.5">
+                          <span className="text-[11px] text-[var(--ios-secondary)]">
+                            {formatDateTime(row.checkin_at)}
+                          </span>
+                          {canWrite && !row.checkout_at && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11"
+                              aria-label={`Check out ${name}`}
+                              onClick={() => checkOut.mutate(row.id)}
+                              disabled={checkOut.isPending && checkOut.variables === row.id}
+                            >
+                              <LogOut />
+                              Check out
+                            </Button>
+                          )}
+                        </div>
+                      }
+                    />
+                  );
+                })}
+            </ListSection>
+          </div>
         </CardContent>
       </Card>
 
