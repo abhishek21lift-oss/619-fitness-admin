@@ -9,13 +9,10 @@ COOKIE="$(mktemp)"
 trap 'rm -f "$COOKIE"' EXIT
 
 "${CURL[@]}" "$BASE/api/v1/health/ready" >/dev/null
-CSRF="$("${CURL[@]}" -c "$COOKIE" "$BASE/api/v1/auth/me" | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).csrfToken)')"
+CSRF="$("${CURL[@]}" -c "$COOKIE" "$BASE/api/v1/auth/me" | jq -r '.csrfToken')"
 "${CURL[@]}" -b "$COOKIE" -c "$COOKIE" -H "content-type: application/json" -H "x-csrf-token: $CSRF" \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" "$BASE/api/v1/auth/login" >/dev/null
-"${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/auth/me" | node -e '
-  const body = JSON.parse(require("fs").readFileSync(0, "utf8"));
-  if (!body.user || body.user.role !== "owner") process.exit(1);
-'
+"${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/auth/me" | jq -e '.user.role == "owner"' >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/dashboard?range=today" >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/members?limit=1" >/dev/null
 "${CURL[@]}" -b "$COOKIE" "$BASE/api/v1/billing/dues?limit=1" >/dev/null
