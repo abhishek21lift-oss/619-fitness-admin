@@ -1,7 +1,7 @@
 import {
   BarChart3, Bell, Building2, CalendarCheck, CalendarDays, Clock, CreditCard, Dumbbell,
   Fingerprint, GitBranch, HelpCircle, LayoutDashboard, MessageSquare, Receipt,
-  Search, Settings, ShoppingBag, Smartphone, Sparkles, Trophy, UserCog, Users, Wallet,
+  Search, Settings, ShoppingBag, Smartphone, Trophy, UserCog, Users, Wallet,
   type LucideIcon
 } from "lucide-react";
 
@@ -118,6 +118,5 @@ export const navigation: NavGroup[] = [
     { label: "Branch profile", href: "/settings/branch", phase: "3", permission: "settings:read" },
     { label: "Fitness center", href: "/settings/fitness-center", phase: "3", permission: "settings:read" }
   ] },
-  { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] },
-  { label: "AI", icon: Sparkles, items: [{ label: "AI assistant", href: "/ai", phase: "4" }] }
+  { label: "Help", icon: HelpCircle, items: [{ label: "Help", href: "/help", phase: "3" }] }
 ];

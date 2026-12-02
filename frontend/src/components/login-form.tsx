@@ -84,7 +84,7 @@ export function LoginForm() {
               id="email"
               type="email"
               autoComplete="username"
-              placeholder="admin@ydl.local"
+              placeholder="you@example.com"
               aria-invalid={Boolean(form.formState.errors.email)}
               {...form.register("email")}
             />
@@ -124,11 +124,6 @@ export function LoginForm() {
             {!login.isPending && <ArrowRight data-icon="inline-end" />}
           </Button>
         </form>
-
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Demo login: <span className="font-medium text-foreground">admin@ydl.local</span> /{" "}
-          <span className="font-medium text-foreground">admin123</span>
-        </p>
       </CardContent>
     </Card>
   );
