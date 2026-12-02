@@ -1,29 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AiDraftDialog } from "@/components/dashboard/ai-draft-dialog";
-import { useSession } from "@/components/session-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { apiErrorText, apiStream } from "@/lib/api";
-import { formatDate, formatDateTime, formatINR } from "@/lib/format";
-import type { AiBriefingEvent, AiDraftKind, AiTodayResponse } from "@/lib/types";
+import { formatDate, formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { AiDraftKind, AiTodayResponse } from "@/lib/types";
 
-const tiles = [
-  { key: "expiring", label: "Expiring soon" },
-  { key: "overdue_balance", label: "Overdue balances" },
-  { key: "followups_due", label: "Follow-ups due" },
-  { key: "unanswered_enquiries", label: "Unanswered enquiries" },
-  { key: "inactive_members", label: "Inactive members" }
-] as const;
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  count,
+  dot,
+  children
+}: {
+  title: string;
+  count: number;
+  dot: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium">{title}</h3>
-      <ul className="divide-y rounded-lg border">{children}</ul>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <span className={cn("size-1.5 rounded-full", dot)} />
+          {title}
+        </h3>
+        <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+      </div>
+      <ul className="divide-y divide-black/5">{children}</ul>
     </div>
   );
 }
@@ -40,14 +46,19 @@ function BucketRow({
   onDraft: () => void;
 }) {
   return (
-    <li className="flex items-center justify-between gap-3 px-3 py-2">
-      <div>
+    <li className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
         <Link href={`/members/${id}`} className="text-sm font-medium hover:underline">
           {name}
         </Link>
-        <p className="text-xs text-muted-foreground">{meta}</p>
+        <p className="truncate text-xs text-muted-foreground">{meta}</p>
       </div>
-      <Button variant="outline" size="sm" onClick={onDraft}>
+      <Button
+        variant="outline"
+        size="sm"
+        className="shrink-0 rounded-full"
+        onClick={onDraft}
+      >
         Draft message
       </Button>
     </li>
@@ -56,212 +67,176 @@ function BucketRow({
 
 export function AiTodayCard({
   initialData,
-  canBrief
+  children
 }: {
   initialData: AiTodayResponse;
-  canBrief: boolean;
+  children?: React.ReactNode;
 }) {
-  const { csrfToken } = useSession();
   const { counts, buckets, tasks } = initialData;
-  const empty = Object.values(counts).every((count) => count === 0) && tasks.length === 0;
-
-  const [text, setText] = useState(initialData.briefing?.text ?? "");
-  const [generatedAt, setGeneratedAt] = useState<string | null>(
-    initialData.briefing?.generated_at ?? null
-  );
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const controllerRef = useRef<AbortController | null>(null);
+  const totalAttention = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const totalOpen = totalAttention + tasks.length;
+  const hasBuckets = Object.values(buckets).some((rows) => rows.length > 0);
   const [draft, setDraft] = useState<{
     member: { id: number; name: string };
     defaultKind: AiDraftKind;
   } | null>(null);
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
-
-  async function generate(refresh: boolean) {
-    if (generating) return;
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setGenerating(true);
-    setError(null);
-    setGeneratedAt(null);
-    let streamed = "";
-    let finished = false;
-    try {
-      for await (const event of apiStream<AiBriefingEvent>("/ai/briefing", {
-        body: { refresh },
-        csrfToken,
-        signal: controller.signal
-      })) {
-        if (event.type === "delta") {
-          streamed += event.text;
-          setText(streamed);
-        } else if (event.type === "done") {
-          finished = true;
-          setGeneratedAt(new Date().toISOString());
-          break;
-        } else {
-          finished = true;
-          setError(event.message);
-          break;
-        }
-      }
-    } catch (err) {
-      if ((err as Error).name !== "AbortError") setError(apiErrorText(err));
-    } finally {
-      if (!finished && !controller.signal.aborted) {
-        setError((current) => current ?? "The briefing ended unexpectedly.");
-      }
-      setGenerating(false);
-    }
-  }
-
   const openDraft = (id: number, name: string, kind: AiDraftKind) =>
     setDraft({ member: { id, name }, defaultKind: kind });
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div className="flex items-baseline gap-2">
-          <CardTitle>Today</CardTitle>
-          <p className="text-sm text-muted-foreground">{formatDate(initialData.date)}</p>
-        </div>
-        {canBrief && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void generate(Boolean(initialData.briefing || text))}
-            disabled={generating}
-          >
-            {generating
-              ? "Generating…"
-              : initialData.briefing || text
-                ? "Regenerate"
-                : "Generate"}
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {tiles.map(({ key, label }) => (
-            <div key={key} className="rounded-lg border px-3 py-2">
-              <p className="text-xs font-medium text-muted-foreground">{label}</p>
-              <p className="text-xl font-semibold tabular-nums tracking-tight">{counts[key]}</p>
-            </div>
-          ))}
-        </div>
+    <>
+      <section className="dashboard-hero relative overflow-hidden rounded-[2rem] px-6 py-10 text-white md:py-12">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-16 -top-24 size-56 rounded-full bg-white/20 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-24 -right-16 size-56 rounded-full bg-[#ff9f0a]/20 blur-3xl"
+        />
+        <h1 className="relative z-10 text-center text-[clamp(2rem,7vw,4.5rem)] font-semibold uppercase leading-none tracking-[-0.04em]">
+          619 Fitness Studio
+        </h1>
+      </section>
 
-        {empty && <p className="text-sm text-muted-foreground">Nothing needs attention today.</p>}
+      {children}
 
-        {(text || generating || error) && (
-          <div className="rounded-lg border bg-muted/40 p-4" aria-live="polite">
-            {generating && !text && (
-              <p className="text-sm text-muted-foreground">Writing briefing…</p>
-            )}
-            {text && <p className="whitespace-pre-wrap text-sm">{text}</p>}
-            {generatedAt && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Generated {formatDateTime(generatedAt)}
+      {totalOpen > 0 && (
+        <section className="dashboard-panel rounded-[2rem] p-6 ring-1 ring-black/5 md:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Needs attention</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Open the member or draft the next message.
               </p>
-            )}
-            {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+            </div>
+            <span className="rounded-full bg-[#fff0f4] px-3 py-1 text-xs font-semibold tabular-nums text-[#c81e4a]">
+              {totalOpen} open
+            </span>
           </div>
-        )}
 
-        {buckets.expiring.length > 0 && (
-          <Section title="Expiring soon">
-            {buckets.expiring.map((row) => (
-              <BucketRow
-                key={row.client_id}
-                id={row.client_id}
-                name={row.name}
-                meta={`${row.plan_name} · ends ${formatDate(row.end_date)} · ${row.days_left} days left`}
-                onDraft={() => openDraft(row.client_id, row.name, "renewal")}
-              />
-            ))}
-          </Section>
-        )}
+          {hasBuckets && (
+            <div className="mt-5 grid gap-x-8 gap-y-6 lg:grid-cols-2">
+              {buckets.expiring.length > 0 && (
+                <Section title="Expiring soon" count={buckets.expiring.length} dot="bg-[#ff9f0a]">
+                  {buckets.expiring.map((row) => (
+                    <BucketRow
+                      key={row.client_id}
+                      id={row.client_id}
+                      name={row.name}
+                      meta={`${row.plan_name} · ends ${formatDate(row.end_date)} · ${row.days_left} days left`}
+                      onDraft={() => openDraft(row.client_id, row.name, "renewal")}
+                    />
+                  ))}
+                </Section>
+              )}
+  
+              {buckets.overdue_balance.length > 0 && (
+                <Section
+                  title="Overdue balances"
+                  count={buckets.overdue_balance.length}
+                  dot="bg-[#ff375f]"
+                >
+                  {buckets.overdue_balance.map((row) => (
+                    <BucketRow
+                      key={row.client_id}
+                      id={row.client_id}
+                      name={row.name}
+                      meta={`${row.plan_name} · ${formatINR(row.balance_paise)} due${
+                        row.due_date ? ` · ${formatDate(row.due_date)}` : ""
+                      }`}
+                      onDraft={() => openDraft(row.client_id, row.name, "payment")}
+                    />
+                  ))}
+                </Section>
+              )}
+  
+              {buckets.followups_due.length > 0 && (
+                <Section
+                  title="Follow-ups due"
+                  count={buckets.followups_due.length}
+                  dot="bg-[#af52de]"
+                >
+                  {buckets.followups_due.map((row) => (
+                    <BucketRow
+                      key={row.followup_id}
+                      id={row.client_id}
+                      name={row.name}
+                      meta={`${row.type} · due ${formatDate(row.due_date)}`}
+                      onDraft={() => openDraft(row.client_id, row.name, "winback")}
+                    />
+                  ))}
+                </Section>
+              )}
+  
+              {buckets.unanswered_enquiries.length > 0 && (
+                <Section
+                  title="Unanswered enquiries"
+                  count={buckets.unanswered_enquiries.length}
+                  dot="bg-[#0a84ff]"
+                >
+                  {buckets.unanswered_enquiries.map((row) => (
+                    <BucketRow
+                      key={row.enquiry_id}
+                      id={row.client_id}
+                      name={row.name}
+                      meta={`Enquiry · ${formatDate(row.date)}`}
+                      onDraft={() => openDraft(row.client_id, row.name, "winback")}
+                    />
+                  ))}
+                </Section>
+              )}
+  
+              {buckets.inactive_members.length > 0 && (
+                <Section
+                  title="Inactive members"
+                  count={buckets.inactive_members.length}
+                  dot="bg-[#8e8e93]"
+                >
+                  {buckets.inactive_members.map((row) => (
+                    <BucketRow
+                      key={row.client_id}
+                      id={row.client_id}
+                      name={row.name}
+                      meta={`${row.plan_name} · started ${formatDate(row.start_date)} · last visit ${
+                        row.last_attendance ? formatDate(row.last_attendance) : "never"
+                      }`}
+                      onDraft={() => openDraft(row.client_id, row.name, "winback")}
+                    />
+                  ))}
+                </Section>
+              )}
+            </div>
+          )}
 
-        {buckets.overdue_balance.length > 0 && (
-          <Section title="Overdue balances">
-            {buckets.overdue_balance.map((row) => (
-              <BucketRow
-                key={row.client_id}
-                id={row.client_id}
-                name={row.name}
-                meta={`${row.plan_name} · ${formatINR(row.balance_paise)} due${
-                  row.due_date ? ` · ${formatDate(row.due_date)}` : ""
-                }`}
-                onDraft={() => openDraft(row.client_id, row.name, "payment")}
-              />
-            ))}
-          </Section>
-        )}
-
-        {buckets.followups_due.length > 0 && (
-          <Section title="Follow-ups due">
-            {buckets.followups_due.map((row) => (
-              <BucketRow
-                key={row.followup_id}
-                id={row.client_id}
-                name={row.name}
-                meta={`${row.type} · due ${formatDate(row.due_date)}`}
-                onDraft={() => openDraft(row.client_id, row.name, "winback")}
-              />
-            ))}
-          </Section>
-        )}
-
-        {buckets.unanswered_enquiries.length > 0 && (
-          <Section title="Unanswered enquiries">
-            {buckets.unanswered_enquiries.map((row) => (
-              <BucketRow
-                key={row.enquiry_id}
-                id={row.client_id}
-                name={row.name}
-                meta={`Enquiry · ${formatDate(row.date)}`}
-                onDraft={() => openDraft(row.client_id, row.name, "winback")}
-              />
-            ))}
-          </Section>
-        )}
-
-        {buckets.inactive_members.length > 0 && (
-          <Section title="Inactive members">
-            {buckets.inactive_members.map((row) => (
-              <BucketRow
-                key={row.client_id}
-                id={row.client_id}
-                name={row.name}
-                meta={`${row.plan_name} · started ${formatDate(row.start_date)} · last visit ${
-                  row.last_attendance ? formatDate(row.last_attendance) : "never"
-                }`}
-                onDraft={() => openDraft(row.client_id, row.name, "winback")}
-              />
-            ))}
-          </Section>
-        )}
-
-        {tasks.length > 0 && (
-          <Section title="Tasks">
-            {tasks.map((task) => (
-              <li key={task.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <div>
-                  <p className="text-sm font-medium">{task.title}</p>
-                  {task.body && (
-                    <p className="line-clamp-1 text-xs text-muted-foreground">{task.body}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
-                  </p>
-                </div>
-                <Badge variant="secondary">{task.kind}</Badge>
-              </li>
-            ))}
-          </Section>
-        )}
-      </CardContent>
+          {tasks.length > 0 && (
+            <div className={cn(hasBuckets && "mt-6 border-t border-black/5 pt-5")}>
+              <Section title="Tasks" count={tasks.length} dot="bg-[#5e5ce6]">
+                {tasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{task.title}</p>
+                      {task.body && (
+                        <p className="truncate text-xs text-muted-foreground">{task.body}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="shrink-0 rounded-full capitalize">
+                      {task.kind.replace(/_/g, " ")}
+                    </Badge>
+                  </li>
+                ))}
+              </Section>
+            </div>
+          )}
+        </section>
+      )}
 
       <AiDraftDialog
         key={draft?.member.id ?? "closed"}
@@ -269,6 +244,6 @@ export function AiTodayCard({
         defaultKind={draft?.defaultKind ?? "renewal"}
         onClose={() => setDraft(null)}
       />
-    </Card>
+    </>
   );
 }

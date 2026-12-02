@@ -14,46 +14,48 @@ import { formatChartDate, formatINR } from "@/lib/format";
 import type { DashboardResponse } from "@/lib/types";
 
 const tooltipStyle = {
-  background: "var(--popover)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--popover-foreground)",
-  fontSize: "0.75rem"
+  background: "#fff",
+  border: "none",
+  borderRadius: 14,
+  boxShadow: "0 12px 40px -12px rgba(16, 24, 40, 0.24)",
+  color: "#1d1d1f",
+  fontSize: "12px",
+  padding: "10px 12px"
 };
 
 export function RevenueChart({ data }: { data: DashboardResponse["series"]["revenue"] }) {
   const points = data.map((point) => ({ date: point.date, revenue: point.amount_paise / 100 }));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Revenue</CardTitle>
+    <Card className="dashboard-panel gap-0 rounded-[2rem] py-0 ring-1 ring-black/5">
+      <CardHeader className="px-6 pt-6">
+        <CardTitle className="text-base font-semibold tracking-tight">Revenue</CardTitle>
         <CardDescription>Collections in the selected range</CardDescription>
       </CardHeader>
-      <CardContent className="h-64">
+      <CardContent className="h-64 px-2 pb-4">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <AreaChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
             <defs>
               <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                <stop offset="0%" stopColor="#5e5ce6" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#5e5ce6" stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <CartesianGrid strokeDasharray="0" stroke="#ececf0" vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={(value: string) => formatChartDate(value)}
               tickLine={false}
               axisLine={false}
-              minTickGap={24}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              minTickGap={28}
+              tick={{ fill: "#6e6e73", fontSize: 11 }}
             />
             <YAxis
               tickFormatter={(value: number) => `₹${Number(value).toLocaleString("en-IN")}`}
               tickLine={false}
               axisLine={false}
-              width={64}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              width={58}
+              tick={{ fill: "#6e6e73", fontSize: 11 }}
             />
             <Tooltip
               formatter={(value) => [formatINR(Number(value) * 100), "Revenue"]}
@@ -63,9 +65,11 @@ export function RevenueChart({ data }: { data: DashboardResponse["series"]["reve
             <Area
               type="monotone"
               dataKey="revenue"
-              stroke="var(--chart-1)"
-              strokeWidth={2}
+              stroke="#5e5ce6"
+              strokeWidth={2.5}
               fill="url(#revenue-fill)"
+              dot={points.length === 1 ? { r: 4, fill: "#5e5ce6", strokeWidth: 0 } : false}
+              activeDot={{ r: 4, fill: "#5e5ce6", stroke: "#fff", strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>

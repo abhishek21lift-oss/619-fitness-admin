@@ -1,35 +1,72 @@
-import { Activity, CalendarClock, ClipboardList, IndianRupee, Users, Wallet } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Activity, IndianRupee, Users, Wallet } from "lucide-react";
 import { formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { DashboardStats } from "@/lib/types";
 
-const cards = [
-  { key: "activeClients", label: "Active members", icon: Users, money: false },
-  { key: "collected", label: "Collected", icon: IndianRupee, money: true },
-  { key: "pendingPayments", label: "Pending payments", icon: Wallet, money: true },
-  { key: "checkins", label: "Check-ins", icon: Activity, money: false },
-  { key: "expiring", label: "Expiring soon", icon: CalendarClock, money: false },
-  { key: "openFollowups", label: "Open follow-ups", icon: ClipboardList, money: false }
+const metrics = [
+  {
+    key: "collected",
+    label: "Collected",
+    note: "in this range",
+    icon: IndianRupee,
+    chip: "bg-[#e8f8ee] text-[#0a7d32]"
+  },
+  {
+    key: "pendingPayments",
+    label: "Pending",
+    note: "left to collect",
+    icon: Wallet,
+    chip: "bg-[#fff4e5] text-[#b25e00]"
+  },
+  {
+    key: "activeClients",
+    label: "Active members",
+    note: "on the books",
+    icon: Users,
+    chip: "bg-[#e8f2ff] text-[#0a6ed1]"
+  },
+  {
+    key: "checkins",
+    label: "Check-ins",
+    note: "in this range",
+    icon: Activity,
+    chip: "bg-[#fff0f4] text-[#c81e4a]"
+  }
 ] as const;
 
 export function StatsCards({ stats }: { stats: DashboardStats }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-      {cards.map(({ key, label, icon: Icon, money }) => (
-        <Card key={key} className="py-4">
-          <CardContent className="flex items-start justify-between gap-2 px-4">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">{label}</p>
-              <p className="text-xl font-semibold tabular-nums tracking-tight">
-                {money ? formatINR(stats[key]) : stats[key].toLocaleString("en-IN")}
-              </p>
+    <section className="dashboard-panel overflow-hidden rounded-[2rem] ring-1 ring-black/5">
+      <div className="grid grid-cols-2 gap-px bg-black/5 sm:grid-cols-4">
+        {metrics.map(({ key, label, note, icon: Icon, chip }) => {
+          const money = key === "collected" || key === "pendingPayments";
+          const value = money
+            ? formatINR(stats[key])
+            : stats[key].toLocaleString("en-IN");
+
+          return (
+            <div key={key} className="flex items-start gap-3 bg-white px-5 py-5">
+              <span
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-2xl",
+                  chip
+                )}
+              >
+                <Icon className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  {label}
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.03em]">
+                  {value}
+                </p>
+                <p className="text-xs text-muted-foreground">{note}</p>
+              </div>
             </div>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Icon className="size-4" />
-            </span>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

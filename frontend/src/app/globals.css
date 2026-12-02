@@ -65,7 +65,7 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --ring: oklch(0.55 0.2 275);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -128,9 +128,16 @@
     }
 }
 
+.sidebar-rail {
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, rgb(94 92 230 / 0.3), transparent 62%),
+    radial-gradient(90% 70% at 100% 0%, rgb(224 30 90 / 0.14), transparent 60%),
+    linear-gradient(180deg, #1c1b2e 0%, #15151b 48%, #101014 100%);
+}
+
 .sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--sidebar-ring) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
 }
 
 .sidebar-scroll::-webkit-scrollbar {
@@ -142,8 +149,94 @@
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  background: var(--sidebar-ring);
+  background: rgb(255 255 255 / 0.22);
   border-radius: 9999px;
+}
+
+:root {
+  --dash-ground: #f5f5f7;
+  --dash-ink: #1d1d1f;
+}
+
+.app-ground {
+  background-color: var(--dash-ground);
+  background-image:
+    radial-gradient(55rem 38rem at 88% -8%, rgb(94 92 230 / 0.1), transparent 62%),
+    radial-gradient(46rem 32rem at 6% 0%, rgb(255 55 95 / 0.07), transparent 58%);
+}
+
+.dashboard-hero {
+  background:
+    radial-gradient(70% 120% at 0% 0%, rgb(124 108 255 / 0.95) 0%, transparent 55%),
+    radial-gradient(65% 120% at 100% 0%, rgb(255 138 92 / 0.9) 0%, transparent 50%),
+    radial-gradient(55% 100% at 90% 100%, rgb(255 45 146 / 0.85) 0%, transparent 55%),
+    radial-gradient(50% 90% at 12% 100%, rgb(34 211 238 / 0.35) 0%, transparent 55%),
+    linear-gradient(118deg, #4338ca 0%, #7c3aed 42%, #c026d3 72%, #e11d48 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 30px 70px -45px rgb(75 72 201 / 0.9),
+    0 18px 40px -30px rgb(224 30 90 / 0.55);
+}
+
+.dashboard-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, transparent 42%),
+    radial-gradient(60% 80% at 50% 118%, rgb(255 255 255 / 0.14) 0%, transparent 62%);
+}
+
+.dashboard-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+.dashboard-hero h1 {
+  background-image: linear-gradient(180deg, #fff 0%, #fff 52%, #ffe6f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.3)) drop-shadow(0 18px 38px rgb(28 10 70 / 0.4));
+}
+
+@media (forced-colors: active) {
+  .dashboard-hero h1 {
+    background-image: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    filter: none;
+  }
+}
+
+.dashboard-panel {
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 0.04),
+    0 18px 50px -30px rgb(16 24 40 / 0.28);
+}
+
+::selection {
+  background: rgb(94 92 230 / 0.22);
+  color: var(--dash-ink);
+}
+
+html {
+  scrollbar-color: #c7c7cc transparent;
+}
+
+input,
+textarea {
+  caret-color: #5e5ce6;
 }
 
 @media print {
