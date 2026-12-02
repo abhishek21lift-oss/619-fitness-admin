@@ -26,10 +26,12 @@ Do not start the first production write until every item is present.
 
 ## 2. Provision the VPS
 
-Ubuntu 24.04, Docker Engine with the Compose plugin, `age`, `rsync`, `curl`, and `jq`.
-Create a non-root deploy user, then:
+Ubuntu 24.04, Docker Engine with the Compose plugin, `age`, `rsync`, `curl`, `jq`, and
+`git` when deploying from a remote. Create a non-root deploy user and add it to the
+`docker` group (log out and back in to apply), then:
 
 ```bash
+sudo usermod -aG docker "$USER"
 sudo ufw allow 22/tcp
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
@@ -118,9 +120,9 @@ check manually:
 ## 6. Owner setup
 
 After the checks pass, the owner enters real plans, services, trainers, batches, classes,
-and opening data through the UI. Set GSTIN, CGST/SGST rates, and receipt/invoice prefixes
-in Settings → Branch before the first sale. Confirm the first receipt number is
-`RCPT-000001` and the first invoice is `INV-000001`.
+and opening data through the UI. Set the GSTIN in Settings → Branch, and the CGST/SGST
+rates and receipt/invoice prefixes in Settings → Billing, before the first sale. Confirm
+the first receipt number is `RCPT-000001` and the first invoice is `INV-000001`.
 
 ## 7. Backups
 
@@ -132,8 +134,16 @@ and keep the private key off-host:
 age-keygen -o ydl-age-key.txt
 ```
 
-Copy only the public key into `/etc/ydl/backup.env`. For a restore drill, copy the private
-key to the VPS temporarily, run the drill, then remove it and clear shell history.
+Copy the private key to the VPS temporarily (`/tmp/ydl-age-key.txt`) only for a restore
+drill; run the drill, then remove it and clear shell history.
+
+Create the backup directory and env file as the deploy user:
+
+```bash
+sudo install -d -o "$USER" -g "$USER" /var/backups/ydl
+sudo install -d -m 700 -o "$USER" -g "$USER" /etc/ydl
+sudo install -m 600 -o "$USER" -g "$USER" /dev/null /etc/ydl/backup.env
+```
 
 Put the public key and backup settings in `/etc/ydl/backup.env` (0600):
 
@@ -147,11 +157,11 @@ COMPOSE_FILE=compose.prod.yml
 ENV_FILE=.env
 ```
 
-Cron:
+Cron (the logs stay in the deploy directory, which the deploy user owns):
 
 ```cron
-17 2 * * * cd /srv/ydl/deploy && set -a && . /etc/ydl/backup.env && set +a && ./backup.sh >> /var/log/ydl-backup.log 2>&1
-*/15 * * * * cd /srv/ydl/deploy && set -a && . /etc/ydl/backup.env && set +a && ./healthcheck.sh >> /var/log/ydl-health.log 2>&1
+17 2 * * * cd /srv/ydl/deploy && set -a && . /etc/ydl/backup.env && set +a && ./backup.sh >> /srv/ydl/deploy/backup.log 2>&1
+*/15 * * * * cd /srv/ydl/deploy && set -a && . /etc/ydl/backup.env && set +a && ./healthcheck.sh >> /srv/ydl/deploy/health.log 2>&1
 ```
 
 The script dumps Postgres, archives uploads, encrypts both with `age`, checksums the
@@ -163,13 +173,15 @@ Restore drill (never into the live database):
 ```bash
 cd /srv/ydl/deploy
 set -a && . /etc/ydl/backup.env && set +a
-BACKUP_AGE_IDENTITY=/secure/off-host/ydl-age-key.txt \
+BACKUP_AGE_IDENTITY=/tmp/ydl-age-key.txt \
   ./restore.sh /var/backups/ydl/ydl-<stamp>.dump.age ydl_restore_check \
   /var/backups/ydl/uploads-<stamp>.tar.age
 ```
 
-Expected: `restore ok: ydl_restore_check` and non-zero client/payment counts. Do this
-before the first production write and after every schema change.
+Expected: `restore ok: ydl_restore_check`, `Database schema is up to date!`, and
+client/payment counts matching the source. Before the first production write the source
+has no clients or payments, so zeros are expected; later drills must match. Remove the
+temporary private key afterwards.
 
 For a real recovery, copy the verified uploads into the running API container after the
 database swap:
@@ -182,8 +194,9 @@ docker compose -f compose.prod.yml --env-file .env exec -u root api \
 ```
 
 For a real recovery, restore into a scratch database, verify counts, then swap
-`POSTGRES_DB`/`DATABASE_URL` to the verified database with the owner's approval. Do not
-restore over the live database while the API is writing.
+`POSTGRES_DB`/`DATABASE_URL` to the verified database with the owner's approval, and
+recreate the API: `docker compose -f compose.prod.yml --env-file .env up -d api web caddy`.
+Do not restore over the live database while the API is writing.
 
 ## 8. Deploy and rollback
 
@@ -191,19 +204,21 @@ First deploy, then a rollback drill, then the first real write:
 
 ```bash
 cd /srv/ydl/deploy
-./deploy.sh                      # git remote: pulls, builds, smokes
-# no remote: rsync the tree including .git, then SKIP_SYNC=1 ./deploy.sh
-./rollback.sh                    # previous tag from releases/previous
-SKIP_SYNC=1 ./deploy.sh          # return to the new tag
+IMAGE_TAG=launch-1 ./deploy.sh   # first deploy; records releases/current
+IMAGE_TAG=launch-2 ./deploy.sh   # new tag; records releases/previous
+./rollback.sh                    # back to launch-1
+IMAGE_TAG=launch-2 ./deploy.sh   # forward again
 ```
 
-`deploy.sh` builds tagged images, records `releases/current` and `releases/previous`,
-waits for readiness, and runs the smoke. `rollback.sh` switches to the previous tag and
-runs the same smoke. Migrations are additive only; if a release contains a destructive
-migration, stop and restore a backup instead of rolling back the image.
+A fresh host has no `releases/previous`, so the drill needs two tags. `deploy.sh` builds
+tagged images, records `releases/current` and `releases/previous`, waits for readiness, and
+runs the smoke. `rollback.sh` switches to the previous tag and runs the same smoke.
+Migrations are additive only; if a release contains a destructive migration, stop and
+restore a backup instead of rolling back the image. If the previous image was removed,
+check out the previous commit, rebuild its tag, then run `./rollback.sh <tag>`.
 
 With no git remote, rsync the tree including `.git` first, then run
-`SKIP_SYNC=1 ./deploy.sh`.
+`SKIP_SYNC=1 IMAGE_TAG=launch-1 ./deploy.sh`.
 
 ## 9. Launch and 24-hour monitoring
 
