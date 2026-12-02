@@ -24,11 +24,21 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/members/status-badge";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
+import { PageHeader } from "@/components/ios/page-header";
 import { apiGet } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { MembersResponse } from "@/lib/types";
 
 const pageSize = 25;
+
+function fullName(first: string, last: string | null) {
+  return [first, last].filter(Boolean).join(" ");
+}
+
+function initials(first: string, last: string | null) {
+  return `${first.slice(0, 1)}${last ? last.slice(0, 1) : ""}`.toUpperCase();
+}
 
 const statuses = [
   { value: "all", label: "All statuses" },
@@ -71,39 +81,39 @@ export function MembersTable({ initialData }: { initialData: MembersResponse }) 
   const lastRow = Math.min(data.total, data.page * data.limit);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
-          <p className="text-sm text-muted-foreground">Search, filter and open member profiles.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/members/referrals">
-              <Users />
-              Referrals
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/members/new">
-              <Plus />
-              New member
-            </Link>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Members"
+        subtitle="Search, filter and open member profiles."
+        actions={
+          <>
+            <Button variant="outline" asChild className="h-11">
+              <Link href="/members/referrals">
+                <Users />
+                Referrals
+              </Link>
+            </Button>
+            <Button asChild className="h-11">
+              <Link href="/members/new">
+                <Plus />
+                New member
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <Card>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search name, phone, code or email"
                 aria-label="Search members"
-                className="pl-8"
+                className="ios-search w-full pl-9 text-base"
               />
             </div>
             <Select
@@ -113,7 +123,7 @@ export function MembersTable({ initialData }: { initialData: MembersResponse }) 
                 setPage(1);
               }}
             >
-              <SelectTrigger className="sm:w-44" aria-label="Filter by status">
+              <SelectTrigger className="h-11 sm:w-44" aria-label="Filter by status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -135,7 +145,8 @@ export function MembersTable({ initialData }: { initialData: MembersResponse }) 
             </div>
           )}
 
-          <Table>
+          <div className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Code</TableHead>
@@ -190,15 +201,50 @@ export function MembersTable({ initialData }: { initialData: MembersResponse }) 
                 ))}
             </TableBody>
           </Table>
+          </div>
+
+          <div className="md:hidden">
+            <ListSection>
+              {query.isPending &&
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={`skeleton-${index}`} className="ios-row">
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ))}
+
+              {!query.isPending && data.rows.length === 0 && (
+                <ListEmpty>No members match these filters.</ListEmpty>
+              )}
+
+              {!query.isPending &&
+                data.rows.map((member) => (
+                  <ListRow
+                    key={member.id}
+                    href={`/members/${member.id}`}
+                    leading={
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--ios-fill)] text-[13px] font-semibold text-[var(--ios-tint)]">
+                        {initials(member.first_name, member.last_name)}
+                      </span>
+                    }
+                    title={fullName(member.first_name, member.last_name)}
+                    subtitle={`${member.code} · ${member.phone}${
+                      member.trainer_name ? ` · ${member.trainer_name}` : ""
+                    }`}
+                    trailing={<StatusBadge status={member.status} />}
+                  />
+                ))}
+            </ListSection>
+          </div>
 
           <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-[var(--ios-secondary)] md:text-sm md:text-muted-foreground">
               Showing {firstRow}–{lastRow} of {data.total}
             </p>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="min-h-11 min-w-11"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={data.page <= 1}
               >
@@ -207,7 +253,8 @@ export function MembersTable({ initialData }: { initialData: MembersResponse }) 
               </Button>
               <Button
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="min-h-11 min-w-11"
                 onClick={() => setPage((current) => current + 1)}
                 disabled={data.page * data.limit >= data.total}
               >
