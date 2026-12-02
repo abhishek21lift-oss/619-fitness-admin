@@ -29,6 +29,9 @@ export function RealtimeListener() {
   const connected = useRef(false);
 
   useEffect(() => {
+    // Vercel + Render: the session cookie lives on the frontend origin, so the
+    // cross-origin Socket.io handshake has no cookie. Disable it there.
+    if (process.env.NEXT_PUBLIC_REALTIME_ENABLED === "false") return;
     const base =
       process.env.NEXT_PUBLIC_REALTIME_URL ||
       (process.env.NODE_ENV === "development" ? "http://localhost:3002" : "");

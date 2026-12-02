@@ -2,8 +2,14 @@ import type { NextConfig } from "next";
 
 const apiOrigin = process.env.API_ORIGIN || "http://localhost:3002";
 
+if (process.env.VERCEL && !process.env.API_ORIGIN) {
+  throw new Error("API_ORIGIN is required on Vercel; set it to the Render API URL.");
+}
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  output: process.env.VERCEL ? undefined : "standalone",
+  // The repo root has its own lockfile; keep Turbopack rooted in frontend/.
+  turbopack: { root: process.cwd() },
   agentRules: false,
   experimental: {
     authInterrupts: true

@@ -133,6 +133,11 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
+## Deployment
+
+- VPS + Docker Compose (API, web, Postgres, Redis, Caddy): `deploy/`.
+- Frontend on Vercel (API on Render, Postgres on Supabase): `deploy/vercel.md`.
+
 ## Layout
 
 ```
