@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ListEmpty, ListRow, ListSection } from "@/components/ios/list-row";
+import { PageHeader } from "@/components/ios/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGetServer } from "@/lib/api-server";
@@ -32,21 +34,52 @@ export default async function ReportsPage() {
   const { registers, analysis } = await apiGetServer<ReportsIndexResponse>("/reports");
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-        <p className="text-sm text-muted-foreground">Registers and analysis for this branch.</p>
+    <div className="space-y-6">
+      <PageHeader title="Reports" subtitle="Registers and analysis for this branch." />
+
+      <div className="space-y-5 md:hidden">
+        <section className="space-y-2">
+          <h2 className="px-1 text-[17px] font-semibold tracking-[-0.01em]">Registers</h2>
+          <ListSection>
+            {registers.length === 0 && <ListEmpty>No registers yet.</ListEmpty>}
+            {registers.map((item) => (
+              <ListRow
+                key={item.slug}
+                href={`/reports/${item.slug}`}
+                title={item.title}
+                subtitle={item.description}
+              />
+            ))}
+          </ListSection>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="px-1 text-[17px] font-semibold tracking-[-0.01em]">Analysis</h2>
+          <ListSection>
+            {analysis.length === 0 && <ListEmpty>No analysis reports yet.</ListEmpty>}
+            {analysis.map((item) => (
+              <ListRow
+                key={item.slug}
+                href={`/reports/${item.slug}`}
+                title={item.title}
+                subtitle={item.description}
+              />
+            ))}
+          </ListSection>
+        </section>
       </div>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Registers</h2>
-        <ReportGrid items={registers} />
-      </section>
+      <div className="hidden space-y-8 md:block">
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Registers</h2>
+          <ReportGrid items={registers} />
+        </section>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">Analysis</h2>
-        <ReportGrid items={analysis} />
-      </section>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Analysis</h2>
+          <ReportGrid items={analysis} />
+        </section>
+      </div>
     </div>
   );
 }
