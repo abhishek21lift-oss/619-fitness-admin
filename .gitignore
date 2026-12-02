@@ -19,5 +19,6 @@ inspection/*.png
 inspection/assets/
 .env
 *.log
+deploy/releases/
 
 frontend/*.tsbuildinfo
