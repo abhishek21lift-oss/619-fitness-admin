@@ -40,7 +40,7 @@ function Brand() {
         <Dumbbell className="size-4" />
       </div>
       <div className="leading-tight">
-        <p className="text-sm font-semibold tracking-tight">Your Digital Lift</p>
+        <p className="text-sm font-semibold tracking-tight">619 Fitness Studio</p>
         <p className="text-xs text-sidebar-foreground/60">Gym operations</p>
       </div>
     </div>

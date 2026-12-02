@@ -3,7 +3,7 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Your Digital Lift",
+  title: "619 Fitness Studio",
   description: "Gym admin for members, payments and classes.",
   icons: { icon: "/favicon.svg" }
 };

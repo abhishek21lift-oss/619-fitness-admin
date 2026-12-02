@@ -16,7 +16,7 @@ export default function LoginPage() {
             <Dumbbell className="size-5" />
           </div>
           <div>
-            <p className="font-semibold tracking-tight">Your Digital Lift</p>
+            <p className="font-semibold tracking-tight">619 Fitness Studio</p>
             <p className="text-xs text-sidebar-foreground/60">Gym operations</p>
           </div>
         </div>
@@ -42,7 +42,7 @@ export default function LoginPage() {
         </div>
 
         <p className="relative text-xs text-sidebar-foreground/40">
-          Your Digital Lift · 619 Fitness Studio
+          619 Fitness Studio · Gym operations
         </p>
       </section>
 
