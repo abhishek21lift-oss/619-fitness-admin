@@ -4,6 +4,7 @@ import { bootstrapProduction } from "../src/bootstrap/production.js";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 
 const required = [
+  "DATABASE_URL",
   "BOOTSTRAP_BRANCH_CODE",
   "BOOTSTRAP_BRANCH_NAME",
   "BOOTSTRAP_OWNER_EMAIL",

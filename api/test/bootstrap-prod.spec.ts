@@ -73,4 +73,11 @@ describe("production bootstrap", () => {
     expect(after.passwordHash).toBe(before.passwordHash);
     expect(await ctx.prisma.user.count()).toBe(1);
   });
+
+  it("keeps an existing GSTIN when a later bootstrap omits it", async () => {
+    await bootstrapProduction(ctx.prisma, input);
+    await bootstrapProduction(ctx.prisma, { ...input, gstin: undefined });
+    const branch = await ctx.prisma.branch.findUniqueOrThrow({ where: { code: input.branchCode } });
+    expect(branch.settingsJson).toMatchObject({ gst_no: input.gstin });
+  });
 });

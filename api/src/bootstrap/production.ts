@@ -33,20 +33,21 @@ export async function bootstrapProduction(
     create: { code: input.branchCode, name: input.branchName }
   });
 
-  const current = await prisma.branch.findUniqueOrThrow({
-    where: { id: branch.id },
-    select: { settingsJson: true }
-  });
-  const settings =
-    current.settingsJson && typeof current.settingsJson === "object" && !Array.isArray(current.settingsJson)
-      ? { ...(current.settingsJson as Record<string, unknown>) }
-      : {};
-  if (gstin) settings.gst_no = gstin;
-  else delete settings.gst_no;
-  await prisma.branch.update({
-    where: { id: branch.id },
-    data: { settingsJson: settings as Prisma.InputJsonValue }
-  });
+  if (gstin) {
+    const current = await prisma.branch.findUniqueOrThrow({
+      where: { id: branch.id },
+      select: { settingsJson: true }
+    });
+    const settings =
+      current.settingsJson && typeof current.settingsJson === "object" && !Array.isArray(current.settingsJson)
+        ? { ...(current.settingsJson as Record<string, unknown>) }
+        : {};
+    settings.gst_no = gstin;
+    await prisma.branch.update({
+      where: { id: branch.id },
+      data: { settingsJson: settings as Prisma.InputJsonValue }
+    });
+  }
 
   const existing = await prisma.user.findUnique({ where: { email: input.ownerEmail } });
   const passwordHash = existing ? existing.passwordHash : await hashArgon2(input.ownerPassword);
