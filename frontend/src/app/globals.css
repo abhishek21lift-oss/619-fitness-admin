@@ -260,6 +260,38 @@
   }
 }
 
+.brand-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background:
+    radial-gradient(70% 120% at 10% 0%, #5e5ce6 0%, transparent 60%),
+    radial-gradient(70% 120% at 90% 0%, #ff375f 0%, transparent 58%),
+    radial-gradient(80% 130% at 88% 100%, #ff9f0a 0%, transparent 60%),
+    radial-gradient(70% 110% at 10% 100%, #0a84ff 0%, transparent 62%),
+    linear-gradient(135deg, #241b4d 0%, #3b1240 55%, #4a1524 100%);
+  box-shadow:
+    0 28px 60px -30px rgb(94 92 230 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+.brand-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 120% at 50% 42%, transparent 42%, rgb(12 6 24 / 0.3) 100%),
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.18),
+      transparent 40%,
+      transparent 62%,
+      rgb(255 255 255 / 0.08)
+    );
+  pointer-events: none;
+}
+
 .app-ground {
   background-color: var(--dash-ground);
   background-image:

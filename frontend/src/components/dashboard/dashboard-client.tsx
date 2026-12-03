@@ -23,6 +23,21 @@ const ranges = [
   { value: "90", label: "90 days" }
 ];
 
+function BrandHero() {
+  return (
+    <section className="brand-hero">
+      <div className="relative z-10 flex flex-col items-center justify-center px-6 py-12 md:flex-row md:items-baseline md:gap-5 md:py-16">
+        <span className="text-[clamp(3.5rem,17vw,6.5rem)] font-bold leading-[0.85] tracking-[-0.04em] text-white">
+          619
+        </span>{" "}
+        <span className="mt-2 text-[clamp(0.75rem,3.4vw,1.15rem)] font-bold uppercase tracking-[0.32em] text-white/90 md:mt-0">
+          Fitness Studio
+        </span>
+      </div>
+    </section>
+  );
+}
+
 function PerformanceRail({
   stats,
   range,
@@ -118,6 +133,7 @@ export function DashboardClient({
   return (
     <div className="space-y-6">
       <PageHeader title="Dashboard" subtitle={rangeLabel} />
+      <BrandHero />
       {aiToday ? (
         <AiTodayCard initialData={aiToday}>
           {errorBanner}
