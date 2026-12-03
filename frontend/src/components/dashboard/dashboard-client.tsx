@@ -133,8 +133,8 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" subtitle={rangeLabel} />
       <BrandHero />
+      <PageHeader title="Dashboard" subtitle={rangeLabel} />
       {aiToday ? (
         <AiTodayCard initialData={aiToday}>
           {errorBanner}
