@@ -9,64 +9,65 @@ const metrics = [
     label: "Collected",
     note: "in this range",
     icon: IndianRupee,
-    chip: "bg-[#e8f8ee] text-[#0a7d32]"
+    chip: "bg-emerald-400/15 text-emerald-600 dark:text-emerald-300"
   },
   {
     key: "pendingPayments",
     label: "Pending",
     note: "left to collect",
     icon: Wallet,
-    chip: "bg-[#fff4e5] text-[#b25e00]"
+    chip: "bg-amber-400/18 text-amber-700 dark:text-amber-300"
   },
   {
     key: "activeClients",
     label: "Active members",
     note: "on the books",
     icon: Users,
-    chip: "bg-[#e8f2ff] text-[#0a6ed1]"
+    chip: "bg-sky-400/15 text-sky-600 dark:text-sky-300"
   },
   {
     key: "checkins",
     label: "Check-ins",
     note: "in this range",
     icon: Activity,
-    chip: "bg-[#fff0f4] text-[#c81e4a]"
+    chip: "bg-rose-400/15 text-rose-600 dark:text-rose-300"
   }
 ] as const;
 
 export function StatsCards({ stats }: { stats: DashboardStats }) {
   return (
-    <section className="ios-group">
-      <div className="grid grid-cols-2 gap-px bg-[var(--ios-separator)] md:grid-cols-4">
-        {metrics.map(({ key, label, note, icon: Icon, chip }) => {
-          const money = key === "collected" || key === "pendingPayments";
-          const value = money
-            ? formatINR(stats[key])
-            : stats[key].toLocaleString("en-IN");
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {metrics.map(({ key, label, note, icon: Icon, chip }) => {
+        const money = key === "collected" || key === "pendingPayments";
+        const value = money
+          ? formatINR(stats[key])
+          : stats[key].toLocaleString("en-IN");
 
-          return (
-            <div key={key} className="bg-[var(--ios-surface)] px-4 py-4 md:px-5 md:py-5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-[10px]",
-                    chip
-                  )}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <p className="text-[11px] font-medium uppercase leading-[13px] tracking-[0.12em] text-[var(--ios-secondary)]">
-                  {label}
-                </p>
-              </div>
-              <p className="mt-2 truncate text-[clamp(1.5rem,7vw,1.75rem)] font-semibold leading-none tabular-nums tracking-[-0.03em]">
-                {value}
+        return (
+          <div
+            key={key}
+            className="glass-panel group rounded-3xl px-4 py-4 transition-transform duration-200 hover:-translate-y-0.5 md:px-5 md:py-5"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-2xl border border-white/50 shadow-[inset_0_1px_0_rgb(255_255_255_/_0.6)] backdrop-blur-md dark:border-white/10",
+                  chip
+                )}
+              >
+                <Icon className="size-4" />
+              </span>
+              <p className="text-[11px] font-semibold uppercase leading-[13px] tracking-[0.12em] text-muted-foreground">
+                {label}
               </p>
-              <p className="mt-1 text-xs text-[var(--ios-secondary)]">{note}</p>
             </div>
-          );
-        })}
-      </div>
+            <p className="mt-3 truncate text-[clamp(1.5rem,7vw,1.75rem)] font-semibold leading-none tabular-nums tracking-[-0.03em]">
+              {value}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+          </div>
+        );
+      })}
     </section>
   );
 }

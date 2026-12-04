@@ -70,7 +70,7 @@ export function MoreScreen() {
           title={user.name}
           subtitle={user.role}
           leading={
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#5b4df0,#d946ef)] shadow-[0_6px_16px_-8px_rgba(217,70,239,0.9)] text-sm font-semibold uppercase text-white">
               {user.name.slice(0, 1)}
             </span>
           }

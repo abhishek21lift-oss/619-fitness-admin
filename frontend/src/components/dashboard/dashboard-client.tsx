@@ -9,10 +9,8 @@ import { CheckinsChart } from "@/components/dashboard/checkins-chart";
 import { RecentLists } from "@/components/dashboard/recent-lists";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { StatsCards } from "@/components/dashboard/stats-cards";
-import { PageHeader } from "@/components/ios/page-header";
 import { SegmentedControl } from "@/components/ios/segmented-control";
 import { apiGet } from "@/lib/api";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AiTodayResponse, DashboardResponse, DashboardStats } from "@/lib/types";
 
@@ -22,22 +20,6 @@ const ranges = [
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" }
 ];
-
-function BrandHero() {
-  return (
-    <section className="brand-hero">
-      <div className="relative z-10 flex items-center gap-3 px-5 py-5 md:gap-5 md:px-7 md:py-6">
-        <span className="text-[36px] font-bold leading-none tracking-[-0.03em] text-white md:text-[44px]">
-          619
-        </span>{" "}
-        <span aria-hidden className="h-7 w-px shrink-0 bg-white/20 md:h-9" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.34em] text-white/75 md:text-[13px]">
-          Fitness Studio
-        </span>
-      </div>
-    </section>
-  );
-}
 
 function PerformanceRail({
   stats,
@@ -82,10 +64,6 @@ export function DashboardClient({
   });
 
   const data = query.data ?? initialData;
-  const rangeLabel =
-    data.from === data.to
-      ? formatDate(data.from)
-      : `${formatDate(data.from)} – ${formatDate(data.to)}`;
 
   const content = query.isPending ? (
     <div className="space-y-6">
@@ -118,7 +96,7 @@ export function DashboardClient({
   );
 
   const errorBanner = query.isError ? (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ff375f]/20 bg-[#fff0f4] px-4 py-3 text-sm text-[#a4133c]">
+    <div className="glass-panel flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm text-destructive">
       <span>{query.error.message}</span>
       <Button
         variant="outline"
@@ -132,28 +110,29 @@ export function DashboardClient({
   ) : null;
 
   return (
-    <div className="space-y-6">
-      <BrandHero />
-      <PageHeader title="Dashboard" subtitle={rangeLabel} />
-      {aiToday ? (
-        <AiTodayCard initialData={aiToday}>
-          {errorBanner}
-          {content}
-        </AiTodayCard>
-      ) : (
-        <div className="space-y-6">
-          {errorBanner}
-          {content}
-        </div>
-      )}
+    <div>
+      <h1 className="sr-only">Dashboard</h1>
+      <div className="space-y-6">
+        {aiToday ? (
+          <AiTodayCard initialData={aiToday}>
+            {errorBanner}
+            {content}
+          </AiTodayCard>
+        ) : (
+          <>
+            {errorBanner}
+            {content}
+          </>
+        )}
 
-      {!query.isPending && (
-        <RecentLists
-          expiring={data.expiring}
-          followups={data.followups}
-          recentPayments={data.recentPayments}
-        />
-      )}
+        {!query.isPending && (
+          <RecentLists
+            expiring={data.expiring}
+            followups={data.followups}
+            recentPayments={data.recentPayments}
+          />
+        )}
+      </div>
     </div>
   );
 }

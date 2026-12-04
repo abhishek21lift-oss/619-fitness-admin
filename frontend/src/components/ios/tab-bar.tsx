@@ -27,7 +27,7 @@ export function TabBar() {
 
   return (
     <nav aria-label="Primary" className="ios-tabbar md:hidden print:hidden">
-      <div className="mx-auto grid max-w-lg grid-cols-5">
+      <div className="mx-auto grid max-w-lg grid-cols-5 px-1.5 py-1">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = href === activeHref;
           return (
@@ -36,15 +36,23 @@ export function TabBar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-[49px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium",
+                "relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
                 active ? "text-[var(--ios-tint)]" : "text-[var(--ios-secondary)]"
               )}
             >
-              <Icon
-                aria-hidden
-                className="size-[22px]"
-                strokeWidth={active ? 2.2 : 1.8}
-              />
+              <span
+                className={cn(
+                  "flex h-7 w-11 items-center justify-center rounded-full transition-all",
+                  active &&
+                    "bg-[linear-gradient(135deg,rgb(91_77_240_/_0.16),rgb(217_70_239_/_0.16))] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.5)]"
+                )}
+              >
+                <Icon
+                  aria-hidden
+                  className="size-[22px]"
+                  strokeWidth={active ? 2.2 : 1.8}
+                />
+              </span>
               <span>{label}</span>
             </Link>
           );

@@ -100,7 +100,7 @@ export function AiTodayCard({
                 Open the member or draft the next message.
               </p>
             </div>
-            <span className="rounded-full bg-[#fff0f4] px-3 py-1 text-xs font-semibold tabular-nums text-[#c81e4a]">
+            <span className="rounded-full border border-rose-400/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold tabular-nums text-rose-600 backdrop-blur-md dark:text-rose-300">
               {totalOpen} open
             </span>
           </div>
@@ -108,7 +108,7 @@ export function AiTodayCard({
           {hasBuckets && (
             <div className="grid gap-5 lg:grid-cols-2">
               {buckets.expiring.length > 0 && (
-                <Section title="Expiring soon" count={buckets.expiring.length} dot="bg-[#ff9f0a]">
+                <Section title="Expiring soon" count={buckets.expiring.length} dot="bg-amber-400">
                   {buckets.expiring.map((row) => (
                     <BucketRow
                       key={row.client_id}
@@ -125,7 +125,7 @@ export function AiTodayCard({
                 <Section
                   title="Overdue balances"
                   count={buckets.overdue_balance.length}
-                  dot="bg-[#ff375f]"
+                  dot="bg-rose-500"
                 >
                   {buckets.overdue_balance.map((row) => (
                     <BucketRow
@@ -145,7 +145,7 @@ export function AiTodayCard({
                 <Section
                   title="Follow-ups due"
                   count={buckets.followups_due.length}
-                  dot="bg-[#af52de]"
+                  dot="bg-fuchsia-500"
                 >
                   {buckets.followups_due.map((row) => (
                     <BucketRow
@@ -163,7 +163,7 @@ export function AiTodayCard({
                 <Section
                   title="Unanswered enquiries"
                   count={buckets.unanswered_enquiries.length}
-                  dot="bg-[#0a84ff]"
+                  dot="bg-sky-500"
                 >
                   {buckets.unanswered_enquiries.map((row) => (
                     <BucketRow
@@ -181,7 +181,7 @@ export function AiTodayCard({
                 <Section
                   title="Inactive members"
                   count={buckets.inactive_members.length}
-                  dot="bg-[#8e8e93]"
+                  dot="bg-slate-400"
                 >
                   {buckets.inactive_members.map((row) => (
                     <BucketRow
@@ -201,7 +201,7 @@ export function AiTodayCard({
 
           {tasks.length > 0 && (
             <div>
-              <Section title="Tasks" count={tasks.length} dot="bg-[#5e5ce6]">
+              <Section title="Tasks" count={tasks.length} dot="bg-violet-500">
                 {tasks.map((task) => (
                   <li key={task.id} className="ios-row justify-between">
                     <div className="min-w-0">

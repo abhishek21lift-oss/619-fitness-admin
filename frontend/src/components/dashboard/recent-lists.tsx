@@ -35,7 +35,7 @@ function ListHeader({
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       </div>
-      <span className="rounded-full bg-black/[0.04] px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+      <span className="rounded-full border border-glass-border bg-white/35 px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground backdrop-blur-md dark:bg-white/8">
         {count}
       </span>
     </div>
@@ -53,7 +53,7 @@ function EmptyRow({ colSpan, children }: { colSpan: number; children: React.Reac
 }
 
 const headClass = "h-8 text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground";
-const rowClass = "border-black/5 hover:bg-black/[0.02]";
+const rowClass = "border-white/30 hover:bg-white/25 dark:border-white/8 dark:hover:bg-white/5";
 const cellClass = "py-2.5";
 
 export function RecentLists({
@@ -109,18 +109,18 @@ export function RecentLists({
         </ListSection>
       </div>
 
-      <section className="dashboard-panel hidden rounded-[2rem] p-6 ring-1 ring-black/5 md:block md:p-8">
+      <section className="glass-panel hidden rounded-3xl p-6 md:block md:p-8">
         <div className="grid gap-8 divide-y divide-black/5 xl:grid-cols-3 xl:divide-x xl:divide-y-0">
         <div className="xl:pr-8">
           <ListHeader
-            dot="bg-[#ff9f0a]"
+            dot="bg-amber-400"
             title="Expiring soon"
             description="Memberships ending this week"
             count={expiring.length}
           />
           <Table>
             <TableHeader>
-              <TableRow className="border-black/5 hover:bg-transparent">
+              <TableRow className="border-white/30 hover:bg-transparent dark:border-white/8">
                 <TableHead className={headClass}>Member</TableHead>
                 <TableHead className={headClass}>Plan</TableHead>
                 <TableHead className={cn(headClass, "text-right")}>Ends</TableHead>
@@ -149,14 +149,14 @@ export function RecentLists({
 
         <div className="pt-8 xl:px-8 xl:pt-0">
           <ListHeader
-            dot="bg-[#5e5ce6]"
+            dot="bg-violet-500"
             title="Open follow-ups"
             description="Calls waiting on the front desk"
             count={followups.length}
           />
           <Table>
             <TableHeader>
-              <TableRow className="border-black/5 hover:bg-transparent">
+              <TableRow className="border-white/30 hover:bg-transparent dark:border-white/8">
                 <TableHead className={headClass}>Member</TableHead>
                 <TableHead className={headClass}>Phone</TableHead>
                 <TableHead className={cn(headClass, "text-right")}>Due</TableHead>
@@ -185,14 +185,14 @@ export function RecentLists({
 
         <div className="pt-8 xl:pl-8 xl:pt-0">
           <ListHeader
-            dot="bg-[#30d158]"
+            dot="bg-emerald-400"
             title="Recent payments"
             description="Latest collections"
             count={recentPayments.length}
           />
           <Table>
             <TableHeader>
-              <TableRow className="border-black/5 hover:bg-transparent">
+              <TableRow className="border-white/30 hover:bg-transparent dark:border-white/8">
                 <TableHead className={headClass}>Member</TableHead>
                 <TableHead className={cn(headClass, "text-right")}>Amount</TableHead>
               </TableRow>

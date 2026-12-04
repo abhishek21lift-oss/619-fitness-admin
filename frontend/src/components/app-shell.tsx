@@ -4,8 +4,9 @@ import { ChevronRight, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { BranchSwitcher } from "@/components/branch-switcher";
+import { BrandHero } from "@/components/brand-hero";
 import { TabBar } from "@/components/ios/tab-bar";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/components/session-provider";
@@ -20,11 +21,37 @@ const rowClass =
 const iconTileClass =
   "flex size-[22px] shrink-0 items-center justify-center rounded-[7px] bg-white/[0.07] text-white/60";
 const activePageClass =
-  "bg-gradient-to-r from-[#5e5ce6] to-[#8b2fd6] text-white shadow-[0_4px_14px_-5px_rgba(139,47,214,0.7)]";
-const activeTileClass = "bg-white/[0.16] text-white";
+  "bg-[linear-gradient(135deg,#5b4df0_0%,#7c3aed_60%,#a21caf_100%)] text-white shadow-[0_8px_20px_-8px_rgba(124,58,237,0.85)]";
+const activeTileClass = "bg-white/[0.18] text-white";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// Nav labels are menu names; these routes use a different on-page title.
+const pageTitles: Record<string, string> = {
+  "/settings": "Settings",
+  "/app-content": "App content",
+  "/memberships": "Memberships",
+  "/more": "More",
+  "/members/referrals": "Referrals",
+  "/help": "Help & FAQ",
+  "/forbidden": "Access denied",
+  "/wallet/transactions": "Wallet transactions",
+  "/attendance/leaderboard": "Check-in leaderboard",
+  "/classes/calendar": "Class calendar",
+  "/classes/bookings": "Class bookings",
+  "/classes/feedback": "Class feedback",
+  "/staff/leave": "Leave requests"
+};
+
+function pageTitle(pathname: string) {
+  if (pageTitles[pathname]) return pageTitles[pathname];
+  const match = navigation
+    .flatMap((group) => group.items)
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return match?.label ?? "Dashboard";
 }
 
 function Brand({ dark = false }: { dark?: boolean }) {
@@ -69,6 +96,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     visibleGroups.find((group) => group.items.some((item) => isActive(pathname, item.href)))
       ?.label ?? null;
   const [openGroup, setOpenGroup] = useState<string | null>(activeGroup);
+
+  // The navigation remounts per route; keep the current page inside the rail's scroll viewport.
+  useEffect(() => {
+    document.querySelector('aside [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   function renderGroup(group: NavGroup) {
     const Icon = group.icon;
@@ -169,8 +201,8 @@ function UserBlock() {
   return (
     <div className="border-t border-white/10 pt-4">
       <BranchSwitcher tone="dark" />
-      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-2.5">
-        <div className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white">
+      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5 backdrop-blur-xl">
+        <div className="flex size-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,#5b4df0,#d946ef)] text-sm font-semibold uppercase text-white shadow-[0_6px_16px_-8px_rgba(217,70,239,0.9)]">
           {user.name.slice(0, 1)}
         </div>
         <div className="min-w-0 flex-1 leading-tight">
@@ -194,10 +226,14 @@ function UserBlock() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const heroHeading =
+    pathname !== "/dashboard" &&
+    (pathname in pageTitles ||
+      navigation.some((group) => group.items.some((item) => item.href === pathname)));
   return (
     <div className="app-ground min-h-svh">
       <RealtimeListener />
-      <aside className="sidebar-rail fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#101014] p-4 text-white md:flex print:hidden">
+      <aside className="sidebar-rail fixed inset-y-3 left-3 z-20 hidden w-64 flex-col rounded-[28px] border border-white/10 p-4 text-white shadow-[0_30px_80px_-40px_rgba(5,4,16,0.9)] md:flex print:hidden">
         <div className="px-1 pb-6">
           <Brand dark />
         </div>
@@ -207,9 +243,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <UserBlock />
       </aside>
 
-      <div className="md:pl-64 print:pl-0">
-        <main className="mx-auto w-full max-w-6xl px-4 pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:p-8 md:pb-8 print:max-w-none print:p-0">
-          {children}
+      <div className="md:pl-[17.5rem] print:pl-0">
+        <main
+          className={cn(
+            "mx-auto w-full max-w-6xl px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:p-8 md:pb-10 print:max-w-none print:p-0",
+            heroHeading && "hero-heading"
+          )}
+        >
+          <BrandHero brand={pathname === "/dashboard"} title={pageTitle(pathname)} />
+          <div className={pathname === "/dashboard" ? undefined : "mt-6"}>{children}</div>
         </main>
       </div>
       <TabBar />

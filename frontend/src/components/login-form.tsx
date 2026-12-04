@@ -65,17 +65,17 @@ export function LoginForm() {
         : null;
 
   return (
-    <Card className="w-full max-w-md rounded-[22px] border-0 shadow-none md:shadow-xl md:shadow-foreground/5">
+    <Card className="relative w-full max-w-md rounded-[28px]">
       <CardHeader className="space-y-2">
         <Image
           src="/brand/brand-icon.png"
           alt=""
           width={512}
           height={512}
-          className="size-10"
+          className="size-11 rounded-2xl shadow-[0_10px_24px_-14px_rgba(23,22,42,0.6)]"
           priority
         />
-        <CardTitle className="text-2xl">Welcome back</CardTitle>
+        <CardTitle className="text-[1.75rem] tracking-[-0.03em]">Welcome back</CardTitle>
         <CardDescription>Use your staff account to manage the gym.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -129,7 +129,7 @@ export function LoginForm() {
           <Button
             type="submit"
             size="lg"
-            className="h-12 w-full rounded-[14px] text-base"
+            className="h-12 w-full rounded-2xl text-base"
             disabled={login.isPending || meQuery.isLoading}
           >
             {login.isPending ? "Signing in…" : "Sign in"}

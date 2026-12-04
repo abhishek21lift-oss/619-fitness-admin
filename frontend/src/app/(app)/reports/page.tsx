@@ -13,9 +13,9 @@ function ReportGrid({ items }: { items: ReportListItem[] }) {
         <Link
           key={item.slug}
           href={`/reports/${item.slug}`}
-          className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="rounded-3xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <Card className="h-full transition-colors hover:bg-muted/40">
+          <Card className="h-full transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-white/70 dark:hover:bg-white/10">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <CardTitle>{item.title}</CardTitle>

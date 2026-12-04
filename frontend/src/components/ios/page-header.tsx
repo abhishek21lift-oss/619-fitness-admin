@@ -50,7 +50,7 @@ export function PageHeader({
             aria-label="Open more"
             className="absolute right-0 flex size-11 items-center justify-center"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-xs font-semibold uppercase text-white">
+            <span className="flex size-8 items-center justify-center rounded-full bg-[linear-gradient(135deg,#5b4df0,#d946ef)] text-xs font-semibold uppercase text-white shadow-[0_6px_16px_-8px_rgba(217,70,239,0.9)]">
               {initial}
             </span>
           </Link>
@@ -60,7 +60,7 @@ export function PageHeader({
       <header className="px-1 pb-4 pt-2 md:pb-6 md:pt-0">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[34px] font-bold leading-[41px] tracking-[-0.02em] md:text-2xl md:font-semibold md:leading-tight md:tracking-tight">
+            <h1 className="text-[34px] font-bold leading-[41px] tracking-[-0.035em] md:text-[2rem] md:font-semibold md:leading-tight md:tracking-[-0.03em]">
               {title}
             </h1>
             {subtitle && (
@@ -73,7 +73,7 @@ export function PageHeader({
             <Link
               href="/more"
               aria-label="Open more"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5e5ce6] to-[#e01e5a] text-sm font-semibold uppercase text-white md:hidden"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#5b4df0,#d946ef)] text-sm font-semibold uppercase text-white shadow-[0_6px_16px_-8px_rgba(217,70,239,0.9)] md:hidden"
             >
               {initial}
             </Link>
