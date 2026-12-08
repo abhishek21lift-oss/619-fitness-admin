@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays, addMonths, planEndDate, todayISO } from "../src/common/dates.js";
 import { createUser, loginAgent } from "./helpers/auth.js";
 import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
@@ -8,6 +9,8 @@ import { createTestApp } from "./helpers/test-app.js";
 type Agent = ReturnType<typeof request.agent>;
 
 describe("billing ledger", () => {
+  const today = todayISO();
+  const planEnd = planEndDate(today, 1, "months");
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let app: INestApplication;
   let branchId: number;
@@ -86,7 +89,7 @@ describe("billing ledger", () => {
       .send({
         clientId: client.id,
         planId: plan.id,
-        startDate: "2026-11-05",
+        startDate: today,
         ...body
       });
   }
@@ -101,7 +104,7 @@ describe("billing ledger", () => {
     ).expect(201);
 
     expect(res.body.subscription.status).toBe("active");
-    expect(res.body.subscription.end_date).toBe("2026-12-04");
+    expect(res.body.subscription.end_date).toBe(planEnd);
     expect(res.body.subscription.code).toBe(`SUB-${100000000 + res.body.subscription.id}`);
     expect(res.body.subscription.total_amount_paise).toBe(200000);
     expect(res.body.subscription.paid_paise).toBe(100000);
@@ -111,7 +114,7 @@ describe("billing ledger", () => {
     expect(res.body.payment.status).toBe("pending");
     expect(res.body.payment.amount_paise).toBe(100000);
     expect(res.body.payment.total_paise).toBe(200000);
-    expect(res.body.payment.paid_at).toBe("2026-11-05");
+    expect(res.body.payment.paid_at).toBe(today);
     expect(res.body.client.status).toBe("active");
 
     const receipt = await owner.get(`/api/v1/receipts/${res.body.payment.id}`).expect(200);
@@ -152,7 +155,7 @@ describe("billing ledger", () => {
       .send({
         clientId: defaultClient.id,
         planId: defaultPlan.id,
-        startDate: "2026-11-05",
+        startDate: today,
         sellingPricePaise: 200000,
         couponCode: "new10"
       })
@@ -248,10 +251,10 @@ describe("billing ledger", () => {
     const frozen = await desk
       .post(`/api/v1/subscriptions/${id}/freeze`)
       .set("x-csrf-token", deskCsrf)
-      .send({ fromDate: "2026-11-10", toDate: "2026-11-16", feePaise: 500, reason: "Travel" })
+      .send({ fromDate: addDays(today, 5), toDate: addDays(today, 11), feePaise: 500, reason: "Travel" })
       .expect(201);
     expect(frozen.body.status).toBe("frozen");
-    expect(frozen.body.end_date).toBe("2026-12-11");
+    expect(frozen.body.end_date).toBe(addDays(planEnd, 7));
     expect(frozen.body.freeze_days_used).toBe(7);
     const client = await ctx.prisma.client.findUniqueOrThrow({
       where: { id: sale.body.subscription.client_id }
@@ -283,7 +286,7 @@ describe("billing ledger", () => {
       .set("x-csrf-token", deskCsrf)
       .send({ days: 10, amountPaise: 1000, feePaise: 100, reason: "Goodwill" })
       .expect(201);
-    expect(extended.body.end_date).toBe("2026-12-14");
+    expect(extended.body.end_date).toBe(addDays(planEnd, 10));
     expect(extended.body.status).toBe("active");
     const event = await ctx.prisma.subscriptionEvent.findFirstOrThrow({
       where: { subscriptionId: id, type: "extend" }
@@ -363,11 +366,11 @@ describe("billing ledger", () => {
       .expect(201);
     expect(renewed.body.subscription.id).not.toBe(oldId);
     expect(renewed.body.subscription.previous_subscription_id).toBe(oldId);
-    expect(renewed.body.subscription.start_date).toBe("2026-12-05");
+    expect(renewed.body.subscription.start_date).toBe(addMonths(today, 1));
     expect(renewed.body.payment.receipt_no).not.toBe(sale.body.payment.receipt_no);
     const old = await ctx.prisma.subscription.findUniqueOrThrow({ where: { id: oldId } });
     expect(old.status).toBe("active");
-    expect(old.endDate.toISOString().slice(0, 10)).toBe("2026-12-04");
+    expect(old.endDate.toISOString().slice(0, 10)).toBe(planEnd);
   });
 
   it("recalculates expired subscriptions by date", async () => {

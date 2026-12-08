@@ -4,12 +4,21 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test backend/tests/*.test.js",
-    "start": "node backend/server.js",
-    "dev": "node --watch backend/server.js",
-    "install:web": "npm --prefix frontend install",
+    "test": "npm --prefix api test",
+    "test:web": "npm --prefix frontend run typecheck && npm --prefix frontend run lint",
+    "test:e2e": "playwright test",
+    "start": "npm --prefix api run start",
+    "dev": "npm --prefix api run start:dev",
+    "dev:api": "npm --prefix api run start:dev",
     "dev:web": "npm --prefix frontend run dev",
-    "build:web": "npm --prefix frontend run build"
+    "start:web": "npm --prefix frontend run start",
+    "build:api": "npm --prefix api run build",
+    "build:web": "npm --prefix frontend run build",
+    "install:api": "npm --prefix api install",
+    "install:web": "npm --prefix frontend install",
+    "legacy:start": "node backend/server.js",
+    "legacy:dev": "node --watch backend/server.js",
+    "legacy:test": "node --test backend/tests/*.test.js"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +28,8 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

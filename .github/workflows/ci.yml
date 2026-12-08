@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ydl
+          POSTGRES_PASSWORD: ydl
+          POSTGRES_DB: ydl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ydl -d ydl"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ydl:ydl@localhost:5432/ydl?schema=public
+      TEST_DATABASE_URL: postgresql://ydl:ydl@localhost:5432/ydl_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      SESSION_COOKIE_SECURE: "false"
+      OPENAPI_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: PGPASSWORD=ydl psql -h localhost -U ydl -d ydl -c "CREATE DATABASE ydl_test;"
+      - run: npm --prefix api ci
+      - run: npm --prefix api run db:generate
+      - run: npm --prefix api test
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run typecheck
+      - run: npm --prefix frontend run lint
+      - run: npm --prefix frontend run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ydl
+          POSTGRES_PASSWORD: ydl
+          POSTGRES_DB: ydl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ydl -d ydl"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ydl:ydl@localhost:5432/ydl?schema=public
+      REDIS_URL: redis://localhost:6379
+      PORT: "3002"
+      REALTIME_ORIGIN: http://localhost:3001
+      SESSION_COOKIE_SECURE: "false"
+      OPENAPI_ENABLED: "false"
+      UPLOAD_DIR: ../uploads
+      AI_PROVIDER: mock
+      RAZORPAY_PROVIDER: mock
+      MESSAGING_PROVIDER: outbox
+      API_ORIGIN: http://localhost:3002
+      NEXT_PUBLIC_REALTIME_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+      - run: npm --prefix api ci
+      - run: npm --prefix frontend ci
+      - run: npm --prefix api run db:generate
+      - run: npm --prefix api run build
+      - run: npm --prefix api run db:deploy
+      - run: npm --prefix api run db:seed
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

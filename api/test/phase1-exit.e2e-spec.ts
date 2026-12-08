@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays, planEndDate, todayISO } from "../src/common/dates.js";
 import { createUser, loginAgent } from "./helpers/auth.js";
 import { resetDb } from "./helpers/db.js";
 import { createTestApp } from "./helpers/test-app.js";
@@ -8,6 +9,9 @@ import { createTestApp } from "./helpers/test-app.js";
 type Agent = ReturnType<typeof request.agent>;
 
 describe("Phase 1 exit scenario", () => {
+  const today = todayISO();
+  const saleStart = addDays(today, -15);
+  const renewalEnd = planEndDate(today, 1, "months");
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let app: INestApplication;
   let branchId: number;
@@ -64,7 +68,7 @@ describe("Phase 1 exit scenario", () => {
       .send({
         clientId: member.body.member.id,
         planId,
-        startDate: "2026-11-05",
+        startDate: saleStart,
         sellingPricePaise: 200000,
         receivedAmountPaise: 100000
       })
@@ -77,33 +81,33 @@ describe("Phase 1 exit scenario", () => {
     const payment = await desk
       .post(`/api/v1/subscriptions/${sale.body.subscription.id}/payments`)
       .set("x-csrf-token", csrf)
-      .send({ amountPaise: 100000, paidAt: "2026-11-06" })
+      .send({ amountPaise: 100000, paidAt: saleStart })
       .expect(201);
     expect(payment.body.amount_paise).toBe(100000);
 
     const renewed = await desk
       .post(`/api/v1/subscriptions/${sale.body.subscription.id}/renew`)
       .set("x-csrf-token", csrf)
-      .send({ planId, startDate: "2026-12-05", receivedAmountPaise: 200000 })
+      .send({ planId, startDate: today, receivedAmountPaise: 200000 })
       .expect(201);
     expect(renewed.body.subscription.previous_subscription_id).toBe(sale.body.subscription.id);
-    expect(renewed.body.subscription.start_date).toBe("2026-12-05");
-    expect(renewed.body.subscription.end_date).toBe("2027-01-04");
+    expect(renewed.body.subscription.start_date).toBe(today);
+    expect(renewed.body.subscription.end_date).toBe(renewalEnd);
     expect(renewed.body.subscription.balance_paise).toBe(0);
 
     const frozen = await desk
       .post(`/api/v1/subscriptions/${renewed.body.subscription.id}/freeze`)
       .set("x-csrf-token", csrf)
-      .send({ fromDate: "2026-12-10", toDate: "2026-12-16", reason: "Travel" })
+      .send({ fromDate: addDays(today, 5), toDate: addDays(today, 11), reason: "Travel" })
       .expect(201);
     expect(frozen.body.status).toBe("frozen");
-    expect(frozen.body.end_date).toBe("2027-01-11");
+    expect(frozen.body.end_date).toBe(addDays(renewalEnd, 7));
     expect(frozen.body.freeze_days_used).toBe(7);
     const freezeEvent = await ctx.prisma.subscriptionEvent.findFirstOrThrow({
       where: { subscriptionId: renewed.body.subscription.id, type: "freeze" }
     });
-    expect(freezeEvent.fromDate.toISOString().slice(0, 10)).toBe("2026-12-10");
-    expect(freezeEvent.toDate.toISOString().slice(0, 10)).toBe("2026-12-16");
+    expect(freezeEvent.fromDate.toISOString().slice(0, 10)).toBe(addDays(today, 5));
+    expect(freezeEvent.toDate.toISOString().slice(0, 10)).toBe(addDays(today, 11));
 
     const receipt = await desk.get(`/api/v1/receipts/${renewed.body.payment.id}`).expect(200);
     expect(receipt.body.payment.receipt_no).toMatch(/^RCPT-\d{6}$/);
@@ -126,7 +130,7 @@ describe("Phase 1 exit scenario", () => {
     const discount = await desk
       .post("/api/v1/subscriptions")
       .set("x-csrf-token", csrf)
-      .send({ clientId, planId, startDate: "2026-11-05", discountPaise: 1000 })
+      .send({ clientId, planId, startDate: today, discountPaise: 1000 })
       .expect(403);
     expect(discount.body.error.code).toBe("PERMISSION_DENIED");
     expect(await ctx.prisma.subscription.count({ where: { clientId } })).toBe(0);
@@ -144,7 +148,7 @@ describe("Phase 1 exit scenario", () => {
     const sale = await desk
       .post("/api/v1/subscriptions")
       .set("x-csrf-token", csrf)
-      .send({ clientId, planId, startDate: "2026-11-05", receivedAmountPaise: 100000 })
+      .send({ clientId, planId, startDate: today, receivedAmountPaise: 100000 })
       .expect(201);
     const subscriptionId = sale.body.subscription.id as number;
     const paymentId = sale.body.payment.id as number;

@@ -6,6 +6,13 @@ api/dist/
 uploads/
 frontend/next-env.d.ts
 frontend/.env*.local
+frontend/.open-next/
+frontend/.wrangler/
+frontend/.wrangler-dry-run/
+frontend/cloudflare-env.d.ts
+api/.wrangler/
+api/cloudflare-env.d.ts
+**/.dev.vars
 backend/data/*.sqlite
 backend/data/*.sqlite-*
 frontend/public/uploads/*
@@ -21,5 +28,7 @@ inspection/assets/
 .env
 *.log
 deploy/releases/
+test-results/
+playwright-report/
 
 frontend/*.tsbuildinfo
