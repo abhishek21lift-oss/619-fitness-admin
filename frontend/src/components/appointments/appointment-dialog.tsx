@@ -295,7 +295,7 @@ export function AppointmentDialog({
               checked={form.notifyClient}
               onChange={(event) => update("notifyClient", event.target.checked)}
             />
-            Queue WhatsApp notification (local outbox)
+            Queue WhatsApp notification
           </label>
 
           {form.endTime <= form.startTime && (

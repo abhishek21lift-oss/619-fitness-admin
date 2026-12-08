@@ -6,6 +6,7 @@ import { MessagingService } from "./messaging.service.js";
 @Module({
   imports: [AuthModule],
   controllers: [MessagingController],
-  providers: [MessagingService]
+  providers: [MessagingService],
+  exports: [MessagingService]
 })
 export class MessagingModule {}

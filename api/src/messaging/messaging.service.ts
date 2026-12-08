@@ -17,6 +17,7 @@ import type {
   SmsSettingsInput
 } from "./messaging.schemas.js";
 import { serializeMessage, serializeRecharge } from "./messaging.serializers.js";
+import { deliver, deliveryMode, providerName } from "./delivery.js";
 
 const SMS_ACTIVATION_DEFAULTS = { entity_id: "", sender_id: "", template_id: "" };
 
@@ -156,8 +157,33 @@ export class MessagingService {
         history: emailHistory.map(serializeMessage)
       },
       groups: NOTIFICATION_GROUPS.map((group) => ({ ...group })),
-      services
+      services,
+      delivery: deliveryMode()
     };
+  }
+
+  async processQueue(limit = 25) {
+    const rows = await this.prisma.message.findMany({
+      where: { status: "queued", provider: "http" },
+      orderBy: { id: "asc" },
+      take: limit
+    });
+    let sent = 0;
+    let failed = 0;
+    for (const row of rows) {
+      const result = await deliver(row);
+      if (result === "skipped") continue;
+      await this.prisma.message.update({
+        where: { id: row.id },
+        data:
+          result === "sent"
+            ? { status: "sent", sentAt: new Date(), error: null }
+            : { status: "failed", error: "Delivery failed" }
+      });
+      if (result === "sent") sent += 1;
+      else failed += 1;
+    }
+    return { processed: sent + failed, sent, failed };
   }
 
   async updateSmsSettings(user: SessionUser, input: SmsSettingsInput) {
@@ -268,7 +294,7 @@ export class MessagingService {
             subject: "Bulk campaign",
             body: input.body.replace(/\{\{\s*name\s*\}\}/gi, client.firstName || "member"),
             status: "queued",
-            provider: "local-outbox",
+            provider: providerName(),
             relatedType: "campaign",
             createdBy: user.id
           }))
@@ -373,9 +399,9 @@ export class MessagingService {
           channel: "email",
           recipient: input.recipient,
           subject: "Test email",
-          body: "This is a local test message. Configure an SMTP provider to deliver it.",
+          body: "This is a test message. It is delivered when MESSAGING_PROVIDER=http.",
           status: "queued",
-          provider: "local-outbox",
+          provider: providerName(),
           relatedType: "test",
           createdBy: user.id
         }

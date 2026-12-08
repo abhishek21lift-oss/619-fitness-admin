@@ -1002,10 +1002,16 @@ export interface MessageJson {
   created_at: string;
 }
 
+export interface DeliveryMode {
+  provider: "outbox" | "http";
+  webhook_configured: boolean;
+}
+
 export interface NotificationsResponse {
   groups: { value: string; label: string }[];
   services: { id: number; name: string }[];
   recent: MessageJson[];
+  delivery?: DeliveryMode;
 }
 
 export interface WhatsAppSettings {
@@ -1035,6 +1041,7 @@ export interface WhatsAppResponse {
   linked_at: string;
   settings: WhatsAppSettings;
   tests: MessageJson[];
+  delivery?: DeliveryMode;
 }
 
 export interface WhatsAppSettingsResponse {
@@ -1665,6 +1672,7 @@ export interface MessagingResponse {
   };
   groups: { value: string; label: string }[];
   services: { id: number; name: string }[];
+  delivery?: DeliveryMode;
 }
 
 export type AiDraftKind = "renewal" | "winback" | "payment";

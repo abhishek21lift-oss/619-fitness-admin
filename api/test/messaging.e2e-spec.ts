@@ -388,7 +388,7 @@ describe("messaging", () => {
     expect(row).toMatchObject({
       recipient: "ops@example.com",
       subject: "Test email",
-      body: "This is a local test message. Configure an SMTP provider to deliver it.",
+      body: "This is a test message. It is delivered when MESSAGING_PROVIDER=http.",
       status: "queued",
       provider: "local-outbox"
     });

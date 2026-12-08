@@ -11,6 +11,11 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  SESSION_COOKIE_DOMAIN: z.string().optional(),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
   OPENAPI_ENABLED: z
     .enum(["true", "false"])
     .default("false")
@@ -28,17 +33,29 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
-  RAZORPAY_BASE_URL: z.string().url().default("https://api.razorpay.com/v1")
+  RAZORPAY_BASE_URL: z.string().url().default("https://api.razorpay.com/v1"),
+  MESSAGING_PROVIDER: z.enum(["outbox", "http"]).default("outbox"),
+  MESSAGING_WEBHOOK_URL: z.string().url().optional(),
+  MESSAGING_WEBHOOK_TOKEN: z.string().optional(),
+  BIOMETRIC_PUSH_TOKEN: z.string().optional()
 }).superRefine((value, ctx) => {
-  if (value.RAZORPAY_PROVIDER !== "razorpay") return;
-  for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {
-    if (!value[key]) {
-      ctx.addIssue({
-        code: "custom",
-        path: [key],
-        message: `${key} is required when RAZORPAY_PROVIDER=razorpay.`
-      });
+  if (value.RAZORPAY_PROVIDER === "razorpay") {
+    for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] as const) {
+      if (!value[key]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} is required when RAZORPAY_PROVIDER=razorpay.`
+        });
+      }
     }
+  }
+  if (value.MESSAGING_PROVIDER === "http" && !value.MESSAGING_WEBHOOK_URL) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["MESSAGING_WEBHOOK_URL"],
+      message: "MESSAGING_WEBHOOK_URL is required when MESSAGING_PROVIDER=http."
+    });
   }
 });
 

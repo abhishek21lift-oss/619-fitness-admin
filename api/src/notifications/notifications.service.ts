@@ -10,6 +10,7 @@ import {
   type NotificationInput
 } from "./notifications.schemas.js";
 import { findRecipients } from "./recipients.js";
+import { deliveryMode, providerName } from "../messaging/delivery.js";
 
 function invalid(fields: Record<string, string>): ApiError {
   return new ApiError(400, "VALIDATION_FAILED", "Validation failed", fields);
@@ -37,7 +38,8 @@ export class NotificationsService {
     return {
       groups: NOTIFICATION_GROUPS.map((group) => ({ ...group })),
       services,
-      recent: recent.map(serializeMessage)
+      recent: recent.map(serializeMessage),
+      delivery: deliveryMode()
     };
   }
 
@@ -70,7 +72,7 @@ export class NotificationsService {
             subject: input.title,
             body: input.body.replace(/\{\{\s*name\s*\}\}/gi, client.firstName || "member"),
             status: "queued",
-            provider: "local-outbox",
+            provider: providerName(),
             relatedType: "notification",
             createdBy: user.id
           }))

@@ -43,13 +43,13 @@ const tutorials = [
     ]
   },
   {
-    title: "Use the local message outbox",
+    title: "Send messages",
     minutes: 3,
     steps: [
       "Notification & WhatsApp → Notification queues an in-app message for a member group.",
       "WhatsApp Settings chooses which events create a message and stores the templates.",
       "Messages History shows every row and its status. Re-queue resets local status only.",
-      "No SMS, WhatsApp, email or push provider is connected in this build, so nothing leaves the server."
+      "Delivery depends on the server setting: MESSAGING_PROVIDER=outbox keeps rows local; MESSAGING_PROVIDER=http posts them to the configured webhook."
     ]
   },
   {
@@ -83,7 +83,7 @@ const faqs = [
   {
     question: "Why are messages marked queued?",
     answer:
-      "No external provider is configured in this build. Queued means the message is saved in the local outbox and waiting for a provider. It has not been delivered."
+      "Queued means the message is saved and waiting for delivery. With MESSAGING_PROVIDER=outbox nothing leaves the server. With MESSAGING_PROVIDER=http the delivery worker posts it to the webhook and marks it sent or failed."
   },
   {
     question: "How do I change the currency?",

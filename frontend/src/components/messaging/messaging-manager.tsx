@@ -27,6 +27,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { apiErrorText, apiGet, apiSend } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { DeliveryNotice } from "@/components/delivery-notice";
 import { can } from "@/lib/permissions";
 import type {
   DltOtpSettingsJson,
@@ -153,7 +154,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
         }
       }),
     onSuccess: (data) => {
-      toast.success(`${data.queued} SMS queued in the local outbox`);
+      toast.success(`${data.queued} SMS queued`);
       setBulkBody("");
       setError(null);
       refresh();
@@ -210,10 +211,11 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Messaging</h1>
         <p className="text-sm text-muted-foreground">
-          SMS and email settings, campaigns and history. Every message stays in the local outbox;
-          no SMS or SMTP provider is connected.
+          SMS and email settings, campaigns and history.
         </p>
       </div>
+
+      <DeliveryNotice delivery={messaging.data.delivery} />
 
       {error ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -298,7 +300,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
           <CardHeader>
             <CardTitle>Bulk SMS</CardTitle>
             <CardDescription>
-              Queue a campaign in the local outbox. No OTP provider is connected.
+              Queue a campaign for this branch.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -360,7 +362,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
         <CardHeader>
           <CardTitle>DLT OTP settings</CardTitle>
           <CardDescription>
-            OTP templates and app hashes. No OTP provider is connected.
+            OTP templates and app hashes.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -437,7 +439,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
       <Card>
         <CardHeader>
           <CardTitle>SMS history</CardTitle>
-          <CardDescription>Newest first, local outbox only.</CardDescription>
+          <CardDescription>Newest first.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -614,7 +616,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
           <CardHeader>
             <CardTitle>Test email</CardTitle>
             <CardDescription>
-              Queue a local test message. No SMTP provider is connected.
+              Queue a test email.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -644,7 +646,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
       <Card>
         <CardHeader>
           <CardTitle>Email history</CardTitle>
-          <CardDescription>Newest first, local outbox only.</CardDescription>
+          <CardDescription>Newest first.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -661,7 +663,7 @@ export function MessagingManager({ initialData }: { initialData: MessagingRespon
               {messaging.data.email.history.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-muted-foreground">
-                    No emails in the local outbox.
+                    No emails queued.
                   </TableCell>
                 </TableRow>
               ) : (

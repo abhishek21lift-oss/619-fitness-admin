@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { Queue, Worker } from "bullmq";
 import { loadEnv } from "../config/env.js";
 import { PrismaService } from "../db/prisma.service.js";
+import { MessagingService } from "../messaging/messaging.service.js";
 import { GatewayWebhooksService } from "../payments/gateway-webhooks.service.js";
 import { RemindersService } from "../reminders/reminders.service.js";
 
@@ -15,13 +16,15 @@ export class JobsService implements OnModuleDestroy {
   private readonly logger = new Logger(JobsService.name);
   private remindersQueue?: Queue;
   private webhooksQueue?: Queue;
+  private messagesQueue?: Queue;
   private workers: Worker[] = [];
   private started = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly reminders: RemindersService,
-    private readonly webhooks: GatewayWebhooksService
+    private readonly webhooks: GatewayWebhooksService,
+    private readonly messaging: MessagingService
   ) {}
 
   async start(): Promise<void> {
@@ -31,6 +34,7 @@ export class JobsService implements OnModuleDestroy {
       const connection = { url: loadEnv().REDIS_URL };
       this.remindersQueue = new Queue("reminders", { connection });
       this.webhooksQueue = new Queue("webhooks", { connection });
+      this.messagesQueue = new Queue("messages", { connection });
       const branches = await this.prisma.branch.findMany({
         select: { id: true, timezone: true }
       });
@@ -40,6 +44,11 @@ export class JobsService implements OnModuleDestroy {
         { pattern: "*/10 * * * *" },
         { name: "retry", opts: JOB_OPTIONS }
       );
+      await this.messagesQueue.upsertJobScheduler(
+        "message-delivery",
+        { pattern: "*/1 * * * *" },
+        { name: "deliver", opts: JOB_OPTIONS }
+      );
       this.workers = [
         new Worker<{ branchId: number }>(
           "reminders",
@@ -47,6 +56,10 @@ export class JobsService implements OnModuleDestroy {
           { connection, concurrency: 2 }
         ),
         new Worker("webhooks", () => this.webhooks.retryFailed(), {
+          connection,
+          concurrency: 1
+        }),
+        new Worker("messages", () => this.messaging.processQueue(), {
           connection,
           concurrency: 1
         })
@@ -82,6 +95,10 @@ export class JobsService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     await Promise.all(this.workers.map((worker) => worker.close()));
-    await Promise.all([this.remindersQueue?.close(), this.webhooksQueue?.close()]);
+    await Promise.all([
+      this.remindersQueue?.close(),
+      this.webhooksQueue?.close(),
+      this.messagesQueue?.close()
+    ]);
   }
 }

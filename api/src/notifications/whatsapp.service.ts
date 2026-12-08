@@ -16,6 +16,7 @@ import {
   type WhatsappSettingsInput,
   type WhatsappTestInput
 } from "./notifications.schemas.js";
+import { deliveryMode, providerName } from "../messaging/delivery.js";
 
 export const WA_DEFAULTS: Record<string, boolean | string> = {
   birthday: true,
@@ -86,7 +87,8 @@ export class WhatsappService {
       number: values.get("whatsapp_number") ?? "",
       linked_at: values.get("whatsapp_linked_at") ?? "",
       settings: this.view(values.get("whatsapp_settings")),
-      tests: tests.map(serializeMessage)
+      tests: tests.map(serializeMessage),
+      delivery: deliveryMode()
     };
   }
 
@@ -152,7 +154,7 @@ export class WhatsappService {
           subject: "Test message",
           body: input.body,
           status: "queued",
-          provider: "local-outbox",
+          provider: providerName(),
           relatedType: "test",
           createdBy: user.id
         }
@@ -283,7 +285,7 @@ export class WhatsappService {
     const count = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.message.updateMany({
         where: { id: { in: ids }, branchId, channel: "whatsapp" },
-        data: { status: "queued", sentAt: null, error: null }
+        data: { status: "queued", provider: providerName(), sentAt: null, error: null }
       });
       await writeAudit(tx, {
         branchId,

@@ -19,6 +19,7 @@ import {
   serializeAppointment,
   type AppointmentWithRelations
 } from "./appointments.serializer.js";
+import { providerName } from "../messaging/delivery.js";
 
 function text(value: string | null | undefined): string | null {
   if (value == null) return null;
@@ -155,7 +156,7 @@ export class AppointmentsService {
             subject: "Appointment scheduled",
             body: `Hello ${client.firstName}, your ${input.purpose} appointment is booked for ${input.date} at ${input.startTime}.`,
             status: "queued",
-            provider: "local-outbox",
+            provider: providerName(),
             relatedType: "appointment",
             relatedId: row.id,
             createdBy: user.id
@@ -219,7 +220,7 @@ export class AppointmentsService {
             subject: "Appointment scheduled",
             body: `Hello ${client.firstName}, your ${input.purpose ?? existing.purpose} appointment is booked for ${input.date ?? isoDate(existing.date)} at ${input.startTime ?? existing.startTime}.`,
             status: "queued",
-            provider: "local-outbox",
+            provider: providerName(),
             relatedType: "appointment",
             relatedId: row.id,
             createdBy: user.id

@@ -24,6 +24,7 @@ import { ApiError, apiGet, apiSend } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import type { MessageJson, WhatsAppResponse } from "@/lib/types";
+import { DeliveryNotice } from "@/components/delivery-notice";
 
 function errorMessage(error: Error) {
   if (error instanceof ApiError) {
@@ -86,7 +87,7 @@ export function WhatsappPanel({ initialData }: { initialData: WhatsAppResponse }
         body: { countryCode, mobile, body: testBody.trim() }
       }),
     onSuccess: () => {
-      toast.success("Test message queued in the local outbox");
+      toast.success("Test message queued");
       setMobile("");
       setTestBody("");
       refresh();
@@ -107,9 +108,11 @@ export function WhatsappPanel({ initialData }: { initialData: WhatsAppResponse }
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">WhatsApp</h1>
         <p className="text-sm text-muted-foreground">
-          Messages are queued in the local outbox. Nothing is sent until a provider is connected.
+          Messages are queued for this branch and delivered when a provider is configured.
         </p>
       </div>
+
+      <DeliveryNotice delivery={data.delivery} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>

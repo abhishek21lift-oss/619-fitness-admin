@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiGet, apiSend } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { NotificationsResponse } from "@/lib/types";
+import { DeliveryNotice } from "@/components/delivery-notice";
 
 function errorMessage(error: Error) {
   if (error instanceof ApiError) {
@@ -66,7 +67,7 @@ export function ComposeForm({ initialData }: { initialData: NotificationsRespons
       }),
     onSuccess: (result) => {
       toast.success(
-        `${result.queued} notification${result.queued === 1 ? "" : "s"} queued in the local outbox`
+        `${result.queued} notification${result.queued === 1 ? "" : "s"} queued`
       );
       setTitle("");
       setBody("");
@@ -80,10 +81,11 @@ export function ComposeForm({ initialData }: { initialData: NotificationsRespons
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Send notification</h1>
         <p className="text-sm text-muted-foreground">
-          Queue in-app messages for a group of members. Nothing is delivered until a provider is
-          connected.
+          Queue messages for a group of members. They are delivered when a provider is configured.
         </p>
       </div>
+
+      <DeliveryNotice delivery={data.delivery} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>

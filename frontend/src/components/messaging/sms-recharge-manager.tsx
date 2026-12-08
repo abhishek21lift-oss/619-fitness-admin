@@ -73,7 +73,7 @@ export function SmsRechargeManager({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">SMS recharges</h1>
         <p className="text-sm text-muted-foreground">
-          Credits are recorded locally in the outbox ledger. No SMS provider is connected.
+          Credits are recorded locally for this branch.
         </p>
       </div>
 
