@@ -167,9 +167,14 @@ export function BiometricsManager({ initialData }: { initialData: BiometricsResp
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Biometrics</h1>
         <p className="text-sm text-muted-foreground">
-          Basic and extended attendance settings, plus local device records. No biometric device
-          connection is attempted.
+          Basic and extended attendance settings, plus device records and the push endpoint.
         </p>
+      </div>
+
+      <div className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+        Device push endpoint: <code>POST /api/v1/iclock/cdata</code> with{" "}
+        <code>SN=&lt;serial&gt;</code>. Add <code>&amp;key=…</code> when{" "}
+        <code>BIOMETRIC_PUSH_TOKEN</code> is set. Only registered, active serials are accepted.
       </div>
 
       {error ? (
@@ -320,7 +325,7 @@ export function BiometricsManager({ initialData }: { initialData: BiometricsResp
           <div>
             <CardTitle>Devices</CardTitle>
             <CardDescription>
-              Local device records only. Nothing is sent to a device or server.
+              Register the serial numbers that may push attendance.
             </CardDescription>
           </div>
           {canWrite ? (
